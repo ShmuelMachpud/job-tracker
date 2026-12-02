@@ -24,6 +24,11 @@
   --badge-fg: #0c447c;
 }
 
+:host([data-status='cvReceived']) {
+  --badge-bg: #e1f0f5;
+  --badge-fg: #134e63;
+}
+
 :host([data-status='screening']) {
   --badge-bg: #eeedfe;
   --badge-fg: #3c3489;

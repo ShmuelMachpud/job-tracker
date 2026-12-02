@@ -34,7 +34,10 @@ function followUpReason(application: JobApplication, today: IsoDate): FollowUpRe
     return daysLate >= 0 ? { kind: 'nextActionDue', action: application.nextAction, daysLate } : null;
   }
 
-  if (application.status === 'applied' && application.nextAction === null) {
+  if (
+    (application.status === 'applied' || application.status === 'cvReceived') &&
+    application.nextAction === null
+  ) {
     const days = daysBetween(application.appliedAt, today);
     return days >= WAITING_DAYS_THRESHOLD ? { kind: 'waiting', days } : null;
   }
