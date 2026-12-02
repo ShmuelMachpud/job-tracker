@@ -27,6 +27,11 @@ import { InteractionTimeline } from '../../recruiters/components/interaction-tim
 import { interactionsFor } from '../../recruiters/logic/interactions';
 import { InteractionsStore } from '../../recruiters/state/interactions-store';
 import { RecruitersStore } from '../../recruiters/state/recruiters-store';
+import { RECRUITER_KIND_LABELS } from '../../recruiters/models/recruiter';
+import { AgenciesStore, CompaniesStore, PlatformsStore } from '../../catalogs/state/catalog-store';
+import { channelContactId } from '../logic/contacts';
+import { isBeforeApplying } from '../logic/status-groups';
+import { APPLY_METHOD_LABELS, POSTING_KIND_LABELS, WORK_MODE_LABELS } from '../models/posting';
 
 /** כל מה שידוע על משרה אחת: הפרטים, היסטוריית הסטטוסים ויומן הקשר עם המגייס. */
 @Component({
@@ -55,6 +60,37 @@ export class JobDetailsPage implements OnInit {
   protected readonly store = inject(ApplicationsStore);
   protected readonly recruiters = inject(RecruitersStore);
   protected readonly interactions = inject(InteractionsStore);
+  protected readonly companies = inject(CompaniesStore);
+  protected readonly agencies = inject(AgenciesStore);
+  protected readonly platforms = inject(PlatformsStore);
+  protected readonly kindLabels = RECRUITER_KIND_LABELS;
+  protected readonly postingKindLabels = POSTING_KIND_LABELS;
+  protected readonly applyMethodLabels = APPLY_METHOD_LABELS;
+  protected readonly workModeLabels = WORK_MODE_LABELS;
+
+  /** הכותרת של התאריך: מתי הוגשה, או מתי נשמרה או התקבלה הפנייה כשעוד לא הוגשה. */
+  protected dateLabel(job: JobApplication): string {
+    if (job.status === 'recruiterOutreach') {
+      return 'פנייה';
+    }
+    return isBeforeApplying(job.status) ? 'נשמרה' : 'הוגשה';
+  }
+
+  /** "מודעה בלינקדאין", או רק שם הפלטפורמה. */
+  protected platformLabel(job: JobApplication): string {
+    const platform = this.platforms.nameOf(job.platformId);
+    if (!platform) {
+      return '-';
+    }
+    return job.postingKind ? `${this.postingKindLabels[job.postingKind]} ב־${platform}` : platform;
+  }
+
+  /** "מהמשרד · תל אביב" */
+  protected placeLabel(job: JobApplication): string | null {
+    const parts = [job.workMode ? this.workModeLabels[job.workMode] : null, job.location];
+    const known = parts.filter((part): part is string => !!part);
+    return known.length > 0 ? known.join(' · ') : null;
+  }
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly router = inject(Router);
@@ -67,9 +103,25 @@ export class JobDetailsPage implements OnInit {
     () => this.store.applications().find((application) => application.id === this.id()) ?? null,
   );
 
+  /** איש הקשר שדרכו הגעתי למשרה (הערוץ). היומן במשרה מתנהל מולו. */
   protected readonly recruiter = computed(() => {
-    const recruiterId = this.job()?.recruiterId;
+    const job = this.job();
+    const recruiterId = job ? channelContactId(job) : null;
     return recruiterId ? (this.recruiters.byId().get(recruiterId) ?? null) : null;
+  });
+
+  /** כל אנשי הקשר של המשרה, הערוץ ראשון. */
+  protected readonly contacts = computed(() => {
+    const job = this.job();
+    if (!job) {
+      return [];
+    }
+    return [...job.contacts]
+      .sort((a, b) => Number(b.isChannel) - Number(a.isChannel))
+      .flatMap((contact) => {
+        const recruiter = this.recruiters.byId().get(contact.recruiterId);
+        return recruiter ? [{ recruiter, isChannel: contact.isChannel }] : [];
+      });
   });
 
   protected readonly title = computed(() => {
@@ -91,6 +143,9 @@ export class JobDetailsPage implements OnInit {
     this.store.ensureLoaded();
     this.recruiters.ensureLoaded();
     this.interactions.ensureLoaded();
+    this.companies.ensureLoaded();
+    this.agencies.ensureLoaded();
+    this.platforms.ensureLoaded();
   }
 
   /** החזרה למקום שממנו הגיעו: משרה בארכיון חוזרת לרשימת הארכיון. */
@@ -124,7 +179,7 @@ export class JobDetailsPage implements OnInit {
         if (result?.kind === 'updated') {
           this.snackBar.open('השינויים נשמרו', 'סגור', { duration: 4000 });
         } else if (result?.kind === 'deleted') {
-          this.snackBar.open(`המשרה ב־${result.application.company} נמחקה`, 'סגור', {
+          this.snackBar.open(`המשרה ב־${jobTitle(result.application)} נמחקה`, 'סגור', {
             duration: 4000,
           });
           this.router.navigate(['/']);

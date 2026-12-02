@@ -27,8 +27,8 @@
           <!-- בטלפון עמודת המגייס מוסתרת, והשם (או המקור) מופיע כאן -->
           @if (recruiterFor(row); as recruiter) {
             <div class="secondary mobile-recruiter">דרך {{ recruiter.name }}</div>
-          } @else if (row.source) {
-            <div class="secondary mobile-recruiter">מקור: {{ row.source }}</div>
+          } @else if (platformFor(row); as platform) {
+            <div class="secondary mobile-recruiter">מקור: {{ platform }}</div>
           }
         </div>
       </div>
@@ -66,19 +66,19 @@
   </ng-container>
 
   <ng-container matColumnDef="recruiter">
-    <th mat-header-cell *matHeaderCellDef>מגייס / מקור</th>
+    <th mat-header-cell *matHeaderCellDef>דרך מי / מקור</th>
     <td mat-cell *matCellDef="let row">
       @if (recruiterFor(row); as recruiter) {
         <a
           class="recruiter-link"
-          [routerLink]="['/recruiters', recruiter.id]"
+          [routerLink]="['/contacts', recruiter.id]"
           (click)="$event.stopPropagation()"
           (keydown.enter)="$event.stopPropagation()"
           >{{ recruiter.name }}</a
         >
-      } @else if (row.source) {
-        <!-- בלי מגייס, המקור עונה על אותה שאלה: מאיפה הגיעה המשרה -->
-        <span class="source">{{ row.source }}</span>
+      } @else if (platformFor(row); as platform) {
+        <!-- בלי איש קשר, הפלטפורמה עונה על אותה שאלה: מאיפה הגיעה המשרה -->
+        <span class="source">{{ platform }}</span>
       } @else {
         <span class="secondary">-</span>
       }

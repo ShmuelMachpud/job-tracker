@@ -66,12 +66,18 @@
                 </dd>
 
                 <dt>חברה</dt>
-                <dd>{{ job.company }}</dd>
+                <dd>
+                  @if (job.companyId && job.companyName) {
+                    <a [routerLink]="['/companies', job.companyId]">{{ job.companyName }}</a>
+                  } @else {
+                    חברה לא ידועה
+                  }
+                </dd>
 
                 <dt>תפקיד</dt>
                 <dd>{{ job.role }}</dd>
 
-                <dt>{{ job.status === 'notApplied' ? 'נשמרה' : 'הוגשה' }}</dt>
+                <dt>{{ dateLabel(job) }}</dt>
                 <dd>
                   {{ job.appliedAt | date: 'dd/MM/yyyy' }}
                   @if (job.appliedTime) {
@@ -79,22 +85,55 @@
                   }
                 </dd>
 
-                <dt>מגייס</dt>
+                <dt>מקור</dt>
+                <dd>{{ platformLabel(job) }}</dd>
+
+                @if (job.applyMethod) {
+                  <dt>הגשה</dt>
+                  <dd>
+                    @if (job.applyUrl && job.applyMethod === 'externalSite') {
+                      <a [href]="job.applyUrl" target="_blank" rel="noopener noreferrer">{{
+                        applyMethodLabels[job.applyMethod]
+                      }}</a>
+                    } @else {
+                      {{ applyMethodLabels[job.applyMethod] }}
+                    }
+                    @if (job.appliedTo) {
+                      <span class="secondary">· {{ job.appliedTo }}</span>
+                    }
+                  </dd>
+                }
+
+                @if (placeLabel(job); as place) {
+                  <dt>מיקום</dt>
+                  <dd>{{ place }}</dd>
+                }
+
+                @if (agencies.nameOf(job.agencyId); as agency) {
+                  <dt>חברת השמה</dt>
+                  <dd>
+                    <a [routerLink]="['/agencies', job.agencyId]">{{ agency }}</a>
+                  </dd>
+                }
+
+                <dt>אנשי קשר</dt>
                 <dd>
-                  @if (recruiter(); as recruiter) {
-                    <a [routerLink]="['/recruiters', recruiter.id]">{{ recruiter.name }}</a>
-                  } @else {
+                  @for (contact of contacts(); track contact.recruiter.id) {
+                    <div>
+                      <a [routerLink]="['/contacts', contact.recruiter.id]">{{
+                        contact.recruiter.name
+                      }}</a>
+                      <span class="secondary">
+                        · {{ kindLabels[contact.recruiter.kind] }}
+                        @if (contact.isChannel) {
+                          · ערוץ
+                        }
+                      </span>
+                    </div>
+                  } @empty {
                     -
                   }
                 </dd>
-
-                <dt>מקור</dt>
-                <dd>{{ job.source || '-' }}</dd>
-
-                @if (job.contact) {
-                  <dt>איש קשר</dt>
-                  <dd>{{ job.contact }}</dd>
-                }
 
                 @if (job.salary) {
                   <dt>שכר</dt>
@@ -124,6 +163,11 @@
                 <h2>הערות</h2>
                 <p class="notes">{{ job.notes }}</p>
               }
+
+              @if (job.description) {
+                <h2>תיאור המשרה</h2>
+                <p class="notes description">{{ job.description }}</p>
+              }
             </section>
 
             <section class="surface-card history" aria-labelledby="history-title">
@@ -147,8 +191,8 @@
                 />
               } @else {
                 <p class="hint">
-                  היומן מתעד שיחות עם מגייס. כדי לרשום כאן שיחות, קשר את המשרה למגייס בחלון העריכה,
-                  בשדה "מגייס".
+                  היומן מתעד שיחות עם איש הקשר שדרכו הגעת למשרה. כדי לרשום כאן שיחות, בחר אותו בחלון
+                  העריכה, בשדה "דרך מי (ערוץ)".
                 </p>
               }
 
@@ -157,7 +201,7 @@
               } @else if (log().length === 0) {
                 @if (recruiter()) {
                   <p class="hint">
-                    עדיין אין רשומות על המשרה הזו. מה שתרשום כאן יופיע גם ביומן של המגייס.
+                    עדיין אין רשומות על המשרה הזו. מה שתרשום כאן יופיע גם ביומן של איש הקשר.
                   </p>
                 }
               } @else {

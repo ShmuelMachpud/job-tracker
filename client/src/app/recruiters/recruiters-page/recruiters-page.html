@@ -1,11 +1,11 @@
 <app-shell>
   <button shellActions matButton="filled" type="button" (click)="add()">
     <mat-icon>person_add</mat-icon>
-    הוסף מגייס
+    הוסף איש קשר
   </button>
 
   <header class="page-header">
-    <h1>מגייסים</h1>
+    <h1>אנשי קשר</h1>
     @if (store.loadState() === 'loaded') {
       <p class="summary">{{ summary() }}</p>
     }
@@ -17,14 +17,14 @@
     }
     @case ('error') {
       <div class="surface-card message">
-        <p>לא הצלחנו לטעון את המגייסים. ודא שהשרת רץ.</p>
+        <p>לא הצלחנו לטעון את אנשי הקשר. ודא שהשרת רץ.</p>
         <button matButton="outlined" (click)="store.load()">נסה שוב</button>
       </div>
     }
     @default {
-      <section class="surface-card list" aria-label="רשימת המגייסים">
+      <section class="surface-card list" aria-label="רשימת אנשי הקשר">
         @if (store.recruiters().length === 0) {
-          <p class="message">עדיין אין מגייסים. לחץ על "הוסף מגייס" כדי להוסיף את הראשון.</p>
+          <p class="message">עדיין אין אנשי קשר. לחץ על "הוסף איש קשר" כדי להוסיף את הראשון.</p>
         } @else {
           <div class="toolbar">
             <div class="filters">
@@ -33,7 +33,7 @@
                 <input
                   matInput
                   type="search"
-                  placeholder="חיפוש שם, חברה או מייל"
+                  placeholder="חיפוש שם, חברה, תפקיד או מייל"
                   aria-label="חיפוש"
                   [value]="filter().query"
                   (input)="onQueryInput($event)"
@@ -68,7 +68,7 @@
 
           @if (visibleRecruiters().length === 0) {
             <div class="message">
-              <p>לא נמצאו מגייסים שמתאימים לסינון.</p>
+              <p>לא נמצאו אנשי קשר שמתאימים לסינון.</p>
               <button matButton="outlined" (click)="clearFilter()">נקה סינון</button>
             </div>
           } @else {

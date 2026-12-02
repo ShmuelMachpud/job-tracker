@@ -1,4 +1,5 @@
 import { ApplicationFilter } from '../models/application-filter';
+import { hasContact } from './contacts';
 import { JobApplication } from '../models/job-application';
 
 export function filterApplications(
@@ -10,7 +11,7 @@ export function filterApplications(
   return applications.filter(
     (application) =>
       matchesStatus(application, filter.status) &&
-      (filter.recruiterId === null || application.recruiterId === filter.recruiterId) &&
+      (filter.recruiterId === null || hasContact(application, filter.recruiterId)) &&
       matchesQuery(application, query),
   );
 }
@@ -28,13 +29,7 @@ function matchesQuery(application: JobApplication, query: string): boolean {
     return true;
   }
 
-  const searchable = [
-    application.company,
-    application.role,
-    application.source,
-    application.contact,
-    application.notes,
-  ];
+  const searchable = [application.companyName, application.role, application.notes];
 
   return searchable.some((value) => value !== null && normalize(value).includes(query));
 }

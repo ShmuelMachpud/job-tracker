@@ -15,5 +15,17 @@ public class RecruiterConfiguration : IEntityTypeConfiguration<Recruiter>
 
         // נשמר כטקסט ("Agency") ולא כמספר, כמו הסטטוס של משרה
         builder.Property(r => r.Kind).HasConversion<string>().HasMaxLength(20);
+
+        // מחיקת חברה או חברת השמה משאירה את איש הקשר, בלי הקישור
+        builder
+            .HasOne<Agency>()
+            .WithMany()
+            .HasForeignKey(r => r.AgencyId)
+            .OnDelete(DeleteBehavior.SetNull);
+        builder
+            .HasOne<Company>()
+            .WithMany()
+            .HasForeignKey(r => r.CompanyId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

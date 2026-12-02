@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { Interaction, InteractionRequest, InteractionResponse } from '../models/interaction';
+import { Recruiter } from '../models/recruiter';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -22,7 +23,8 @@ export class InteractionsApi {
     return this.http.put<InteractionResponse>(`${this.baseUrl}/${id}`, request);
   }
 
-  delete(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  /** מחזיר את המגייס אחרי המחיקה ("קשר אחרון" מחושב מחדש). */
+  delete(id: string): Observable<Recruiter> {
+    return this.http.delete<Recruiter>(`${this.baseUrl}/${id}`);
   }
 }

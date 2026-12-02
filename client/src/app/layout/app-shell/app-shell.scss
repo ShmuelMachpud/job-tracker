@@ -58,8 +58,13 @@
   flex: 1;
   gap: 4px;
   margin-inline-start: 16px;
+  // בטלפון כל הטאבים לא נכנסים ברוחב, וגוללים אותם הצידה
+  overflow-x: auto;
+  scrollbar-width: none;
 
   a {
+    flex-shrink: 0;
+    white-space: nowrap;
     padding: 8px 14px;
     border-radius: 999px;
     color: var(--mat-sys-on-surface-variant);
@@ -95,7 +100,7 @@
 
 // במסך צר הלוגו, הטאבים, הפעולות והמשתמש לא נכנסים בשורה אחת.
 // הטאבים יורדים לשורה משלהם, מתחת ללוגו ולפעולות
-@media (max-width: 900px) {
+@media (max-width: 1180px) {
   .topbar {
     flex-wrap: wrap;
     row-gap: 8px;

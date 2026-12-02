@@ -5,6 +5,7 @@ import { LoadState } from '../../applications/state/applications-store';
 import { InteractionsApi } from '../data/interactions-api';
 import { sortInteractions } from '../logic/interactions';
 import { Interaction, InteractionRequest, InteractionResponse } from '../models/interaction';
+import { Recruiter } from '../models/recruiter';
 import { RecruitersStore } from './recruiters-store';
 
 @Injectable({ providedIn: 'root' })
@@ -64,9 +65,13 @@ export class InteractionsStore {
     );
   }
 
-  delete(id: string): Observable<void> {
-    return this.api
-      .delete(id)
-      .pipe(tap(() => this.items.update((list) => list.filter((item) => item.id !== id))));
+  /** השרת מחשב מחדש את "קשר אחרון" של המגייס, ומחזיר אותו. */
+  delete(id: string): Observable<Recruiter> {
+    return this.api.delete(id).pipe(
+      tap((recruiter) => {
+        this.items.update((list) => list.filter((item) => item.id !== id));
+        this.recruiters.replace(recruiter);
+      }),
+    );
   }
 }

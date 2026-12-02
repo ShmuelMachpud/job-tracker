@@ -1,4 +1,13 @@
-import { Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
 import {
@@ -46,20 +55,27 @@ type PickerValue = Recruiter | string;
   templateUrl: './recruiter-picker.html',
 })
 export class RecruiterPicker implements OnInit {
-  /** מזהה המגייס בטופס המשרה. ריק = בלי מגייס. */
+  /** מזהה איש הקשר בטופס המשרה. ריק = בלי איש קשר. */
   readonly control = input.required<FormControl<string>>();
+  readonly label = input('איש קשר');
+  /** אנשי קשר שכבר נבחרו בשדות אחרים, ולא מוצגים שוב ברשימה. */
+  readonly exclude = input<readonly string[]>([]);
 
   private readonly store = inject(RecruitersStore);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly changeDetector = inject(ChangeDetectorRef);
 
   protected readonly text = new FormControl<PickerValue>('', { nonNullable: true });
   private readonly typed = signal('');
 
   protected readonly newRecruiter = NEW_RECRUITER;
-  protected readonly options = computed(() =>
-    matchRecruiters(this.store.recruiters(), this.typed()),
-  );
+  protected readonly options = computed(() => {
+    const excluded = new Set(this.exclude());
+    return matchRecruiters(this.store.recruiters(), this.typed(), this.store.orgOf).filter(
+      (recruiter) => !excluded.has(recruiter.id),
+    );
+  });
   protected readonly typedName = computed(() => this.typed().trim());
 
   /** השגיאה שייכת לשדה המזהה, אבל מוצגת בשדה הטקסט. */
@@ -80,6 +96,11 @@ export class RecruiterPicker implements OnInit {
     control.addValidators(this.unmatched);
     this.destroyRef.onDestroy(() => control.removeValidators(this.unmatched));
 
+    // הטופס שמסביב יכול לסמן את השדה כחובה או כ"נגעו בו" (למשל בשמירה), וצריך להציג את השגיאה
+    control.events
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.changeDetector.markForCheck());
+
     const selected = control.value ? this.store.byId().get(control.value) : undefined;
     this.text.setValue(selected ?? '');
 
@@ -98,10 +119,10 @@ export class RecruiterPicker implements OnInit {
       ? ''
       : typeof value === 'string'
         ? value
-        : recruiterLabel(value);
+        : recruiterLabel(value, this.store.orgOf(value));
 
-  protected label(recruiter: Recruiter): string {
-    return recruiterLabel(recruiter);
+  protected optionLabel(recruiter: Recruiter): string {
+    return recruiterLabel(recruiter, this.store.orgOf(recruiter));
   }
 
   protected onSelected(event: MatAutocompleteSelectedEvent): void {

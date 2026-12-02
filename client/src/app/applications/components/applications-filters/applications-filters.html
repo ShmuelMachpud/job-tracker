@@ -29,11 +29,11 @@
     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="recruiter-field">
       <mat-select
         [value]="filter().recruiterId"
-        placeholder="כל המגייסים"
+        placeholder="כל אנשי הקשר"
         (selectionChange)="onRecruiterChange($event.value)"
-        aria-label="סינון לפי מגייס"
+        aria-label="סינון לפי איש קשר"
       >
-        <mat-option [value]="null">כל המגייסים</mat-option>
+        <mat-option [value]="null">כל אנשי הקשר</mat-option>
         @for (recruiter of recruiters(); track recruiter.id) {
           <mat-option [value]="recruiter.id">{{ recruiter.name }}</mat-option>
         }

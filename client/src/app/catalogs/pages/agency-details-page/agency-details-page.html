@@ -1,0 +1,118 @@
+<app-shell>
+  <a class="back" routerLink="/agencies">
+    <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+    כל חברות ההשמה
+  </a>
+
+  @switch (store.loadState()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    @case ('error') {
+      <div class="surface-card message">
+        <p>לא הצלחנו לטעון את חברת ההשמה. ודא שהשרת רץ.</p>
+        <button matButton="outlined" (click)="store.load()">נסה שוב</button>
+      </div>
+    }
+    @case ('loaded') {
+      @if (agency(); as agency) {
+        <header class="page-header">
+          <app-company-avatar [company]="agency.name" />
+          <div class="title">
+            <h1>{{ agency.name }}</h1>
+            <p class="subtitle">חברת השמה</p>
+          </div>
+          <button matButton="outlined" type="button" (click)="edit(agency)">
+            <mat-icon>edit</mat-icon>
+            עריכה
+          </button>
+        </header>
+
+        <div class="layout">
+          <aside class="surface-card details" aria-label="פרטי חברת ההשמה">
+            <dl>
+              <dt>אתר</dt>
+              <dd>
+                @if (agency.website) {
+                  <a [href]="agency.website" target="_blank" rel="noopener noreferrer">לאתר</a>
+                } @else {
+                  -
+                }
+              </dd>
+              @if (agency.phone) {
+                <dt>טלפון</dt>
+                <dd>
+                  <a dir="ltr" [href]="telHref(agency.phone)">{{ agency.phone }}</a>
+                </dd>
+              }
+              @if (agency.email) {
+                <dt>מייל</dt>
+                <dd>
+                  <a dir="ltr" [href]="'mailto:' + agency.email">{{ agency.email }}</a>
+                </dd>
+              }
+              <dt>LinkedIn</dt>
+              <dd>
+                @if (agency.linkedIn) {
+                  <a [href]="agency.linkedIn" target="_blank" rel="noopener noreferrer">לעמוד</a>
+                } @else {
+                  -
+                }
+              </dd>
+            </dl>
+
+            @if (agency.notes) {
+              <h2>הערות</h2>
+              <p class="notes">{{ agency.notes }}</p>
+            }
+          </aside>
+
+          <div class="main">
+            <section class="surface-card list" aria-labelledby="contacts-title">
+              <div class="list-header">
+                <h2 id="contacts-title" class="list-title">המגייסות ב{{ agency.name }}</h2>
+                <button matButton type="button" (click)="addRecruiter(agency)">
+                  <mat-icon>person_add</mat-icon>
+                  הוסף מגייסת
+                </button>
+              </div>
+              @if (contacts().length === 0) {
+                <p class="message">עדיין אין מגייסות מחברת ההשמה הזו.</p>
+              } @else {
+                <app-recruiters-table
+                  [recruiters]="contacts()"
+                  [jobCounts]="contactJobCounts()"
+                  (rowSelected)="openContact($event)"
+                />
+              }
+            </section>
+
+            <section class="surface-card list" aria-labelledby="jobs-title">
+              <h2 id="jobs-title" class="list-title">משרות דרך {{ agency.name }}</h2>
+              @if (applications.loadState() === 'loading') {
+                <mat-progress-bar mode="indeterminate" />
+              } @else if (jobs().length === 0) {
+                <p class="message">
+                  עדיין אין משרות דרך חברת ההשמה הזו. מקשרים משרה מחלון העריכה שלה, בשדה "חברת
+                  השמה".
+                </p>
+              } @else {
+                <app-applications-table
+                  [applications]="jobs()"
+                  [recruiters]="recruiters.byId()"
+                  (statusChange)="onStatusChange($event)"
+                  (rowSelected)="openJob($event)"
+                />
+              }
+            </section>
+          </div>
+        </div>
+      } @else {
+        <div class="surface-card message">
+          <p>חברת ההשמה לא נמצאה. ייתכן שנמחקה.</p>
+          <a matButton="outlined" routerLink="/agencies">לכל חברות ההשמה</a>
+        </div>
+      }
+    }
+  }
+</app-shell>

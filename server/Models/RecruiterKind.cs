@@ -1,13 +1,19 @@
 namespace Server.Models;
 
+/// <summary>
+/// סוג איש הקשר. השמות נשמרים במסד כטקסט, ולכן הם נשארו כמו שהיו כשאנשי הקשר נקראו "מגייסים".
+/// </summary>
 public enum RecruiterKind
 {
-    /// <summary>מגייס או מגייסת בתוך החברה המגייסת.</summary>
+    /// <summary>מגייסת בתוך החברה המגייסת.</summary>
     Internal,
 
-    /// <summary>חברת השמה.</summary>
+    /// <summary>מגייסת בחברת השמה. מקושרת לחברת ההשמה (AgencyId).</summary>
     Agency,
 
-    /// <summary>מכר שמפנה אותי למשרה.</summary>
+    /// <summary>עובד בחברה שמעביר קורות חיים.</summary>
     Referrer,
+
+    /// <summary>ראש הצוות או המנהל שמגייס לעצמו.</summary>
+    HiringManager,
 }

@@ -41,6 +41,21 @@ public class EfInteractionRepository : IInteractionRepository
         }
     }
 
-    public async Task<bool> DeleteAsync(Guid id) =>
-        await _db.Interactions.Where(i => i.Id == id).ExecuteDeleteAsync() > 0;
+    public async Task<bool> DeleteAsync(Guid id, Recruiter recruiter)
+    {
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        var deleted = await _db.Interactions.Where(i => i.Id == id).ExecuteDeleteAsync() > 0;
+        if (!deleted)
+            return false;
+
+        _db.Recruiters.Update(recruiter);
+        await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return true;
+    }
+
+    public Task<DateOnly?> LatestDateAsync(Guid recruiterId, Guid? excludingId) =>
+        _db
+            .Interactions.Where(i => i.RecruiterId == recruiterId && i.Id != excludingId)
+            .MaxAsync(i => (DateOnly?)i.Date);
 }

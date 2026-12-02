@@ -8,12 +8,20 @@ import { MatInputModule } from '@angular/material/input';
 
 import { JobExtractionApi } from '../../data/job-extraction-api';
 import { ApplicationForm, applySuggestion } from '../../forms/application-form';
+import { normalizeName } from '../../../catalogs/logic/catalog-names';
+import { PlatformsStore } from '../../../catalogs/state/catalog-store';
 
 type ImportState = 'idle' | 'loading' | 'done' | 'error';
 
 /** "הדבק קישור": מבקש מהשרת הצעה, וממלא בה את השדות הריקים בטופס שקיבל. */
 @Component({
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, ReactiveFormsModule],
+  imports: [
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    ReactiveFormsModule,
+  ],
   selector: 'app-job-link-import',
   styleUrl: './job-link-import.scss',
   templateUrl: './job-link-import.html',
@@ -22,6 +30,7 @@ export class JobLinkImport {
   readonly form = input.required<ApplicationForm>();
 
   private readonly api = inject(JobExtractionApi);
+  private readonly platforms = inject(PlatformsStore);
 
   protected readonly link = new FormControl('', { nonNullable: true });
   protected readonly state = signal<ImportState>('idle');
@@ -39,7 +48,11 @@ export class JobLinkImport {
 
     this.api.extract(url).subscribe({
       next: (suggestion) => {
-        const filled = applySuggestion(this.form(), suggestion);
+        const filled = applySuggestion(
+          this.form(),
+          suggestion,
+          (name) => this.platforms.byName().get(normalizeName(name))?.id ?? null,
+        );
         const details = filled.filter((label) => label !== 'קישור');
 
         if (details.length === 0) {

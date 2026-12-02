@@ -54,6 +54,17 @@
   --badge-fg: #444441;
 }
 
+:host([data-status='recruiterOutreach']) {
+  --badge-bg: #fbeaf0;
+  --badge-fg: #72243e;
+}
+
+:host([data-status='notRelevant']) {
+  --badge-bg: transparent;
+  --badge-fg: #888780;
+  border: 1px solid #d3d1c7;
+}
+
 :host([data-status='notApplied']) {
   --badge-bg: transparent;
   --badge-fg: #5f5e5a;

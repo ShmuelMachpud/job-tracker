@@ -18,6 +18,14 @@ public class AppDbContext : DbContext, IDataProtectionKeyContext
 
     public DbSet<Interaction> Interactions => Set<Interaction>();
 
+    public DbSet<Company> Companies => Set<Company>();
+
+    public DbSet<Agency> Agencies => Set<Agency>();
+
+    public DbSet<Platform> Platforms => Set<Platform>();
+
+    public DbSet<ApplicationContact> ApplicationContacts => Set<ApplicationContact>();
+
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>

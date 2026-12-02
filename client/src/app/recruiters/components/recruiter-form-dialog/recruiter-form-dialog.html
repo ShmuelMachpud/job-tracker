@@ -1,4 +1,4 @@
-<h2 mat-dialog-title>{{ existing ? 'עריכת מגייס' : 'הוספת מגייס' }}</h2>
+<h2 mat-dialog-title>{{ existing ? 'עריכת איש קשר' : 'הוספת איש קשר' }}</h2>
 
 <form [formGroup]="form" (ngSubmit)="save()" novalidate>
   <mat-dialog-content>
@@ -18,9 +18,28 @@
         </mat-select>
       </mat-form-field>
 
+      @if (kind() === 'agency') {
+        <app-name-field
+          [control]="form.controls.agencyName"
+          label="חברת השמה"
+          [items]="agencies.all()"
+          placeholder="הקלד או בחר מהרשימה"
+          newHint="חברת השמה חדשה: תיווסף לרשימה בשמירה"
+          requiredError="חובה לבחור חברת השמה"
+        />
+      } @else {
+        <app-name-field
+          [control]="form.controls.companyName"
+          label="חברה"
+          [items]="companies.all()"
+          placeholder="הקלד או בחר מהרשימה"
+          newHint="חברה חדשה: תיווסף לרשימה בשמירה"
+        />
+      }
+
       <mat-form-field appearance="outline">
-        <mat-label>חברה או סוכנות</mat-label>
-        <input matInput formControlName="company" />
+        <mat-label>תפקיד</mat-label>
+        <input matInput formControlName="title" placeholder="למשל Talent Acquisition" />
       </mat-form-field>
 
       <mat-form-field appearance="outline">
@@ -34,7 +53,7 @@
         <mat-error>כתובת מייל לא תקינה</mat-error>
       </mat-form-field>
 
-      <mat-form-field appearance="outline">
+      <mat-form-field appearance="outline" class="full">
         <mat-label>LinkedIn</mat-label>
         <input
           matInput
@@ -45,13 +64,6 @@
         />
         <mat-error>צריך כתובת מלאה שמתחילה ב־https://</mat-error>
       </mat-form-field>
-
-      <mat-form-field appearance="outline">
-        <mat-label>קשר אחרון</mat-label>
-        <input matInput type="date" formControlName="lastContactAt" />
-      </mat-form-field>
-
-      <span></span>
 
       <mat-form-field appearance="outline">
         <mat-label>פעולה הבאה</mat-label>

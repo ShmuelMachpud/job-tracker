@@ -1,10 +1,11 @@
 import { DatePipe } from '@angular/common';
-import { Component, input, output } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 import { MatTableModule } from '@angular/material/table';
 
 import { CompanyAvatar } from '../../../applications/components/company-avatar/company-avatar';
 import { jobCountFor, RecruiterJobCount, recruiterSubtitle } from '../../logic/recruiter-summary';
 import { RECRUITER_KIND_LABELS, Recruiter } from '../../models/recruiter';
+import { RecruitersStore } from '../../state/recruiters-store';
 
 @Component({
   imports: [CompanyAvatar, DatePipe, MatTableModule],
@@ -31,7 +32,11 @@ export class RecruitersTable {
     return active === 1 ? 'פעילה אחת' : `${active} פעילות`;
   }
 
-  protected readonly subtitle = recruiterSubtitle;
+  private readonly store = inject(RecruitersStore);
+
+  protected subtitle(recruiter: Recruiter): string {
+    return recruiterSubtitle(recruiter, this.store.orgOf(recruiter));
+  }
 
   protected rowLabel(recruiter: Recruiter): string {
     return `${recruiter.name}, ${this.kindLabels[recruiter.kind]}. לחץ לפרטים`;

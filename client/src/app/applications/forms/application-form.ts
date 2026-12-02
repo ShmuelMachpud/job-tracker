@@ -1,25 +1,41 @@
-import { NonNullableFormBuilder, ValidatorFn } from '@angular/forms';
+import { FormArray, FormControl, NonNullableFormBuilder } from '@angular/forms';
 
+import { emptyToNull } from '../../catalogs/logic/catalog-names';
 import { nowTimeOfDay, todayIsoDate } from '../logic/iso-date';
 import { ApplicationDetailsRequest } from '../models/application-details-request';
-import { JobApplication } from '../models/job-application';
+import { ApplicationStatus } from '../models/application-status';
+import { ApplicationContact, JobApplication } from '../models/job-application';
+import { ApplyMethod, isMessageMethod, PostingKind, WorkMode } from '../models/posting';
+import { isBeforeApplying } from '../logic/status-groups';
+import { NOT_SPECIFIED } from '../logic/job-labels';
 import { JobDetailsSuggestion } from '../models/job-details-suggestion';
-
-/** שדה חובה: ריק או רווחים בלבד אינם נחשבים ערך. */
-const notBlank: ValidatorFn = (control) =>
-  String(control.value ?? '').trim() === '' ? { required: true } : null;
 
 export function createApplicationForm(fb: NonNullableFormBuilder) {
   return fb.group({
-    company: ['', notBlank],
-    role: ['', notBlank],
+    /** מודעה, פוסט או פנייה. ריק בפלטפורמה שאין לה סוגים. */
+    postingKind: ['' as PostingKind | ''],
+    // ריק = חברה לא ידועה. שם שלא קיים ברשימה נוסף אליה בשמירה
+    companyName: [''],
+    // חובה בכל סוג חוץ מפנייה. הבדיקה לפי הסוג נעשית ב־missingFields
+    role: [''],
     appliedAt: [todayIsoDate()],
     // בדרך כלל מוסיפים משרה מיד אחרי השליחה, ולכן ברירת המחדל היא עכשיו. בעריכה הטופס מתמלא מהמשרה
     appliedTime: [nowTimeOfDay()],
-    source: [''],
     url: [''],
-    contact: [''],
-    recruiterId: [''],
+    platformId: [''],
+    applyMethod: ['' as ApplyMethod | ''],
+    applyUrl: [''],
+    appliedTo: [''],
+    location: [''],
+    workMode: ['' as WorkMode | ''],
+    description: [''],
+    /** בפנייה חדשה: סיכום ההודעה של המגייסת, שנרשם ביומן הקשר שלה. */
+    outreachSummary: [''],
+    agencyName: [''],
+    /** איש הקשר שדרכו הגעתי למשרה. */
+    channelContactId: [''],
+    /** אנשי קשר נוספים במשרה. */
+    otherContactIds: fb.array<FormControl<string>>([]),
     salary: [''],
     nextAction: [''],
     nextActionAt: [''],
@@ -30,69 +46,149 @@ export function createApplicationForm(fb: NonNullableFormBuilder) {
 export type ApplicationForm = ReturnType<typeof createApplicationForm>;
 export type ApplicationFormValue = ReturnType<ApplicationForm['getRawValue']>;
 
-/** ממלא את הטופס ממשרה קיימת, לעריכה. שדה ריק (null) הופך לטקסט ריק. */
-export function toFormValue(application: JobApplication): ApplicationFormValue {
-  return {
-    company: application.company,
-    role: application.role,
+/** מוסיף שדה לאיש קשר נוסף. */
+export function addOtherContact(form: ApplicationForm, recruiterId = ''): void {
+  (form.controls.otherContactIds as FormArray<FormControl<string>>).push(
+    new FormControl(recruiterId, { nonNullable: true }),
+  );
+}
+
+/**
+ * ממלא את הטופס ממשרה קיימת, לעריכה. שדה ריק (null) הופך לטקסט ריק.
+ * שם חברת ההשמה מגיע מהרשימה, כי המשרה שומרת רק את המזהה.
+ */
+export function fillForm(
+  form: ApplicationForm,
+  application: JobApplication,
+  agencyName: string | null,
+): void {
+  const channel = application.contacts.find((contact) => contact.isChannel);
+  const others = application.contacts.filter((contact) => !contact.isChannel);
+  const extra = !channel && application.postingKind === 'listing' ? others.slice(1) : others;
+
+  form.controls.otherContactIds.clear();
+  for (const contact of extra) {
+    addOtherContact(form, contact.recruiterId);
+  }
+
+  form.patchValue({
+    postingKind: application.postingKind ?? '',
+    companyName: application.companyName ?? '',
+    // "לא צוין" נשמר כשהתפקיד לא ידוע. בטופס הוא שדה ריק
+    role: application.role.trim() === NOT_SPECIFIED ? '' : application.role,
     appliedAt: application.appliedAt,
     // שדה שעה בדפדפן עובד עם "09:30", בלי שניות
     appliedTime: application.appliedTime?.slice(0, 5) ?? '',
-    source: application.source ?? '',
     url: application.url ?? '',
-    contact: application.contact ?? '',
-    recruiterId: application.recruiterId ?? '',
+    platformId: application.platformId ?? '',
+    applyMethod: application.applyMethod ?? '',
+    applyUrl: application.applyUrl ?? '',
+    appliedTo: application.appliedTo ?? '',
+    location: application.location ?? '',
+    workMode: application.workMode ?? '',
+    description: application.description ?? '',
+    agencyName: agencyName ?? '',
+    // במודעה המגייסת מהמודעה לא מסומנת כערוץ, אבל בטופס היא בשדה הראשון
+    channelContactId:
+      (channel ?? (application.postingKind === 'listing' ? others[0] : undefined))?.recruiterId ??
+      '',
     salary: application.salary ?? '',
     nextAction: application.nextAction ?? '',
     nextActionAt: application.nextActionAt ?? '',
     notes: application.notes ?? '',
-  };
+  });
 }
 
 /** השדות שהצעה מקישור יכולה למלא, עם השם שלהם להודעה למשתמש. */
 const SUGGESTION_FIELDS = [
-  ['company', 'חברה'],
-  ['role', 'תפקיד'],
-  ['source', 'מקור'],
-  ['salary', 'שכר'],
-  ['notes', 'הערות'],
-  ['url', 'קישור'],
+  ['company', 'companyName', 'חברה'],
+  ['role', 'role', 'תפקיד'],
+  ['salary', 'salary', 'שכר'],
+  ['notes', 'notes', 'הערות'],
+  ['url', 'url', 'קישור'],
 ] as const;
 
 /**
  * ממלא בטופס רק שדות ריקים, כדי לא לדרוס מה שהמשתמש כבר הקליד.
+ * המקור שהשרת מצא (למשל "LinkedIn") ממלא את הפלטפורמה, אם יש פלטפורמה בשם הזה.
  * מחזיר את שמות השדות שמולאו.
  */
-export function applySuggestion(form: ApplicationForm, suggestion: JobDetailsSuggestion): string[] {
+export function applySuggestion(
+  form: ApplicationForm,
+  suggestion: JobDetailsSuggestion,
+  platformIdByName: (name: string) => string | null = () => null,
+): string[] {
   const filled: string[] = [];
 
-  for (const [field, label] of SUGGESTION_FIELDS) {
+  for (const [source, field, label] of SUGGESTION_FIELDS) {
     const control = form.controls[field];
-    const value = suggestion[field];
+    const value = suggestion[source];
     if (value && control.value.trim() === '') {
       control.setValue(value);
       filled.push(label);
     }
   }
 
+  const platformId = suggestion.source ? platformIdByName(suggestion.source) : null;
+  if (platformId && form.controls.platformId.value === '') {
+    form.controls.platformId.setValue(platformId);
+    filled.push('פלטפורמה');
+  }
+
   return filled;
 }
 
 export function toDetailsRequest(value: ApplicationFormValue): ApplicationDetailsRequest {
+  const kind = value.postingKind === '' ? null : value.postingKind;
+  const applyMethod = value.applyMethod === '' ? null : value.applyMethod;
   return {
-    company: value.company.trim(),
+    companyId: null,
+    companyName: emptyToNull(value.companyName),
     role: value.role.trim(),
     appliedAt: emptyToNull(value.appliedAt),
     appliedTime: toIsoTime(value.appliedTime),
-    source: emptyToNull(value.source),
+    platformId: emptyToNull(value.platformId),
+    agencyId: null,
+    agencyName: emptyToNull(value.agencyName),
     url: emptyToNull(value.url),
-    contact: emptyToNull(value.contact),
+    postingKind: kind,
+    applyMethod,
+    applyUrl: applyMethod === 'externalSite' ? emptyToNull(value.applyUrl) : null,
+    appliedTo: isMessageMethod(applyMethod) ? emptyToNull(value.appliedTo) : null,
+    location: emptyToNull(value.location),
+    workMode: value.workMode === '' ? null : value.workMode,
+    description: emptyToNull(value.description),
     salary: emptyToNull(value.salary),
     nextAction: emptyToNull(value.nextAction),
     nextActionAt: emptyToNull(value.nextActionAt),
     notes: emptyToNull(value.notes),
-    recruiterId: emptyToNull(value.recruiterId),
+    contacts: toContacts(value.channelContactId, value.otherContactIds, kind !== 'listing'),
   };
+}
+
+/**
+ * הערוץ ראשון, ואחריו השאר. שדות ריקים וכפולים לא נשלחים.
+ * במודעה הערוץ הוא החברה עצמה, ולכן המגייסת מהמודעה נשלחת כאיש קשר רגיל.
+ */
+function toContacts(
+  channelId: string,
+  otherIds: readonly string[],
+  firstIsChannel = true,
+): ApplicationContact[] {
+  const contacts: ApplicationContact[] = [];
+  const seen = new Set<string>();
+
+  if (channelId !== '') {
+    contacts.push({ recruiterId: channelId, isChannel: firstIsChannel });
+    seen.add(channelId);
+  }
+  for (const id of otherIds) {
+    if (id !== '' && !seen.has(id)) {
+      contacts.push({ recruiterId: id, isChannel: false });
+      seen.add(id);
+    }
+  }
+  return contacts;
 }
 
 /** "09:30" מהדפדפן הופך ל־"09:30:00", הפורמט שהשרת מצפה לו. */
@@ -104,7 +200,49 @@ export function toIsoTime(value: string): string | null {
   return time.length === 5 ? `${time}:00` : time;
 }
 
-function emptyToNull(value: string): string | null {
-  const trimmed = value.trim();
-  return trimmed === '' ? null : trimmed;
+/** שדה חובה שחסר, לפי הסוג והסטטוס, עם ההודעה שמוצגת בו. */
+export type MissingField = keyof ApplicationFormValue;
+
+/**
+ * השדות שחובה למלא לפי סוג המשרה (ראו docs/spec-sources-recruiters.md). אותם חוקים כמו בשרת:
+ * מודעה: קישור, חברה, תפקיד. פוסט: קישור, תפקיד ומפרסם. פנייה: המגייסת, וסיכום בפנייה חדשה.
+ * דרך הגשה חובה כשהמשרה כבר הוגשה (לא בפנייה, שבה ממלאים אותה כשבאמת שולחים קורות חיים).
+ */
+export function missingFields(
+  value: ApplicationFormValue,
+  status: ApplicationStatus,
+  isNew: boolean,
+): MissingField[] {
+  const kind = value.postingKind;
+  const blank = (field: MissingField) => String(value[field] ?? '').trim() === '';
+  const missing: MissingField[] = [];
+  const require = (field: MissingField) => {
+    if (blank(field)) {
+      missing.push(field);
+    }
+  };
+
+  if (kind !== 'outreach') require('role');
+
+  if (kind === 'listing') {
+    require('url');
+    require('companyName');
+  } else if (kind === 'post') {
+    require('url');
+    require('channelContactId');
+  } else if (kind === 'outreach') {
+    require('channelContactId');
+    if (isNew) require('outreachSummary');
+  }
+
+  if (kind !== '' && kind !== 'outreach' && !isBeforeApplying(status)) {
+    require('applyMethod');
+  }
+
+  return missing;
+}
+
+/** הסטטוס שבו משרה חדשה מתחילה, לפי הסוג. */
+export function initialStatus(kind: PostingKind | ''): ApplicationStatus {
+  return kind === 'outreach' ? 'recruiterOutreach' : 'applied';
 }

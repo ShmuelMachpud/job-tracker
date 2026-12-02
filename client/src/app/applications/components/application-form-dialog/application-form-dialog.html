@@ -2,21 +2,17 @@
 
 <form [formGroup]="form" (ngSubmit)="save()" novalidate>
   <mat-dialog-content>
-    @if (!existing) {
-      <app-job-link-import [form]="form" />
-    }
-
+    <!-- קודם איפה מצאתי את המשרה ומה סוגה: הם קובעים אילו שדות מוצגים ואילו חובה -->
     <div class="fields">
       <mat-form-field appearance="outline">
-        <mat-label>חברה</mat-label>
-        <input matInput formControlName="company" required />
-        <mat-error>חובה למלא חברה</mat-error>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline">
-        <mat-label>תפקיד</mat-label>
-        <input matInput formControlName="role" required />
-        <mat-error>חובה למלא תפקיד</mat-error>
+        <mat-label>פלטפורמה</mat-label>
+        <mat-select formControlName="platformId">
+          <mat-option value="">לא ידוע</mat-option>
+          @for (platform of platformChoices(); track platform.id) {
+            <mat-option [value]="platform.id">{{ platform.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>איפה מצאת את המשרה</mat-hint>
       </mat-form-field>
 
       <mat-form-field appearance="outline">
@@ -36,6 +32,77 @@
         }
       </mat-form-field>
 
+      @if (hasKinds()) {
+        <div class="full kind">
+          <mat-button-toggle-group formControlName="postingKind" aria-label="סוג המשרה">
+            @for (kind of kinds; track kind) {
+              <mat-button-toggle [value]="kind">{{ kindLabels[kind] }}</mat-button-toggle>
+            }
+          </mat-button-toggle-group>
+          @if (kind(); as kind) {
+            <span class="kind-hint">{{ kindHints[kind] }}</span>
+          }
+        </div>
+      }
+    </div>
+
+    @if (!existing && kind() !== 'post' && kind() !== 'outreach') {
+      <app-job-link-import [form]="form" />
+    }
+
+    <div class="fields">
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>{{ urlLabel() }}</mat-label>
+        <input matInput type="url" dir="ltr" formControlName="url" placeholder="https://" />
+        <mat-error>חובה להדביק את הקישור</mat-error>
+      </mat-form-field>
+
+      <app-name-field
+        [control]="form.controls.companyName"
+        label="חברה"
+        [items]="companies.all()"
+        [placeholder]="kind() === 'listing' ? '' : 'ריק = חברה לא ידועה'"
+        newHint="חברה חדשה: תיווסף לרשימה בשמירה"
+        requiredError="במודעה חובה למלא חברה"
+      />
+
+      <mat-form-field appearance="outline">
+        <mat-label>תפקיד</mat-label>
+        <input
+          matInput
+          formControlName="role"
+          [placeholder]="kind() === 'outreach' ? 'אם המגייסת ציינה' : ''"
+        />
+        <mat-error>חובה למלא תפקיד</mat-error>
+      </mat-form-field>
+
+      <app-recruiter-picker
+        [control]="form.controls.channelContactId"
+        [label]="contactLabel()"
+        [exclude]="chosenContacts()"
+      />
+
+      <app-name-field
+        [control]="form.controls.agencyName"
+        label="חברת השמה"
+        [items]="agencies.all()"
+        placeholder="אם המשרה דרך חברת השמה"
+        newHint="חברת השמה חדשה: תיווסף לרשימה בשמירה"
+      />
+
+      @if (isNewOutreach()) {
+        <mat-form-field appearance="outline" class="full">
+          <mat-label>מה המגייסת כתבה</mat-label>
+          <textarea
+            matInput
+            formControlName="outreachSummary"
+            rows="2"
+            placeholder="סיכום קצר של הפנייה. יירשם ביומן הקשר שלה"
+          ></textarea>
+          <mat-error>חובה לכתוב סיכום של הפנייה</mat-error>
+        </mat-form-field>
+      }
+
       <mat-form-field appearance="outline">
         <mat-label>{{ dateLabel() }}</mat-label>
         <input matInput type="date" formControlName="appliedAt" />
@@ -47,14 +114,53 @@
         <mat-hint>לא חובה</mat-hint>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" class="full">
-        <mat-label>קישור למשרה</mat-label>
-        <input matInput type="url" dir="ltr" formControlName="url" placeholder="https://" />
+      @if (showApplyMethod()) {
+        <mat-form-field appearance="outline">
+          <mat-label>איך הגשת</mat-label>
+          <mat-select formControlName="applyMethod">
+            <mat-option value="">עוד לא</mat-option>
+            @for (method of applyMethods(); track method) {
+              <mat-option [value]="method">{{ applyMethodLabels[method] }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>חובה לבחור איך הגשת</mat-error>
+        </mat-form-field>
+
+        @if (showApplyUrl()) {
+          <mat-form-field appearance="outline">
+            <mat-label>קישור לדף ההגשה</mat-label>
+            <input
+              matInput
+              type="url"
+              dir="ltr"
+              formControlName="applyUrl"
+              placeholder="https://"
+            />
+            <mat-hint>אתר החברה, מערכת הגיוס או חברת ההשמה</mat-hint>
+          </mat-form-field>
+        } @else if (showAppliedTo()) {
+          <mat-form-field appearance="outline">
+            <mat-label>{{ appliedToLabel() }}</mat-label>
+            <input matInput formControlName="appliedTo" />
+          </mat-form-field>
+        } @else {
+          <span></span>
+        }
+      }
+
+      <mat-form-field appearance="outline">
+        <mat-label>מיקום</mat-label>
+        <input matInput formControlName="location" placeholder="עיר" />
       </mat-form-field>
 
       <mat-form-field appearance="outline">
-        <mat-label>מקור</mat-label>
-        <input matInput formControlName="source" placeholder="לינקדאין, חבר, אתר החברה" />
+        <mat-label>צורת עבודה</mat-label>
+        <mat-select formControlName="workMode">
+          <mat-option value="">לא ידוע</mat-option>
+          @for (mode of workModes; track mode) {
+            <mat-option [value]="mode">{{ workModeLabels[mode] }}</mat-option>
+          }
+        </mat-select>
       </mat-form-field>
 
       <mat-form-field appearance="outline">
@@ -62,12 +168,31 @@
         <input matInput formControlName="salary" placeholder="למשל 25-30 אלף" />
       </mat-form-field>
 
-      <app-recruiter-picker [control]="form.controls.recruiterId" />
+      <span></span>
 
-      <mat-form-field appearance="outline">
-        <mat-label>איש קשר נוסף</mat-label>
-        <input matInput formControlName="contact" />
-      </mat-form-field>
+      <div class="full contacts">
+        @for (control of form.controls.otherContactIds.controls; track control; let i = $index) {
+          <div class="contact-row">
+            <app-recruiter-picker
+              [control]="control"
+              label="איש קשר נוסף"
+              [exclude]="chosenContacts()"
+            />
+            <button
+              matIconButton
+              type="button"
+              aria-label="הסר את איש הקשר מהמשרה"
+              (click)="removeContact(i)"
+            >
+              <mat-icon>remove_circle_outline</mat-icon>
+            </button>
+          </div>
+        }
+        <button matButton type="button" class="add-contact" (click)="addContact()">
+          <mat-icon>person_add</mat-icon>
+          הוסף איש קשר נוסף
+        </button>
+      </div>
 
       <mat-form-field appearance="outline">
         <mat-label>פעולה הבאה</mat-label>
@@ -77,6 +202,16 @@
       <mat-form-field appearance="outline">
         <mat-label>תאריך לפעולה הבאה</mat-label>
         <input matInput type="date" formControlName="nextActionAt" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>תיאור המשרה</mat-label>
+        <textarea
+          matInput
+          formControlName="description"
+          rows="4"
+          placeholder="הטקסט המלא של המודעה, הפוסט או הפנייה"
+        ></textarea>
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="full">

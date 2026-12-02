@@ -11,5 +11,10 @@ public interface IInteractionRepository
     Task AddAsync(Interaction interaction, Recruiter recruiter);
 
     Task<bool> UpdateAsync(Interaction interaction, Recruiter recruiter);
-    Task<bool> DeleteAsync(Guid id);
+
+    /// <summary>מוחק את הרשומה ושומר את המגייס המעודכן, באותה שמירה.</summary>
+    Task<bool> DeleteAsync(Guid id, Recruiter recruiter);
+
+    /// <summary>התאריך המאוחר ביומן של המגייס, בלי רשומה מסוימת (זו שמתעדכנת או נמחקת).</summary>
+    Task<DateOnly?> LatestDateAsync(Guid recruiterId, Guid? excludingId);
 }

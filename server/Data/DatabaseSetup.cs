@@ -19,6 +19,7 @@ public static class DatabaseSetup
         services.AddScoped<IApplicationRepository, EfApplicationRepository>();
         services.AddScoped<IRecruiterRepository, EfRecruiterRepository>();
         services.AddScoped<IInteractionRepository, EfInteractionRepository>();
+        services.AddScoped(typeof(ICatalogRepository<>), typeof(EfCatalogRepository<>));
 
         // מפתחות ההצפנה של עוגיית ההתחברות נשמרים במסד ולא בקובץ בשרת.
         // ב־Render הקבצים נמחקים בכל עדכון גרסה והתעוררות, ובלי זה היית צריך להתחבר מחדש בכל פעם

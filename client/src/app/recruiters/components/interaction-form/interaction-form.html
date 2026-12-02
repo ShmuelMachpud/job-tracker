@@ -37,7 +37,7 @@
         <mat-select formControlName="applicationId">
           <mat-option value="">כללי, לא משרה מסוימת</mat-option>
           @for (job of jobs(); track job.id) {
-            <mat-option [value]="job.id">{{ job.company }} · {{ job.role }}</mat-option>
+            <mat-option [value]="job.id">{{ jobLabel(job) }}</mat-option>
           }
         </mat-select>
       </mat-form-field>

@@ -1,8 +1,8 @@
 import { ApplicationStatus } from '../models/application-status';
 import { JobApplication } from '../models/job-application';
 
-/** משרות שהתהליך בהן נגמר בלי הצעה. */
-const CLOSED: ReadonlySet<ApplicationStatus> = new Set(['rejected', 'noResponse']);
+/** משרות שהתהליך בהן נגמר בלי הצעה, או שלא רציתי להמשיך בהן. */
+const CLOSED: ReadonlySet<ApplicationStatus> = new Set(['rejected', 'noResponse', 'notRelevant']);
 
 /** שלבים שמשמעותם שהגעת לראיון או הלאה. */
 const INTERVIEW_STAGE: ReadonlySet<ApplicationStatus> = new Set(['interview', 'homeTask', 'offer']);
@@ -12,6 +12,15 @@ const NO_RESPONSE: ReadonlySet<ApplicationStatus> = new Set([
   'notApplied',
   'applied',
   'noResponse',
+  'recruiterOutreach',
+  'notRelevant',
+]);
+
+/** סטטוסים שבהם עוד לא שלחתי קורות חיים. */
+const NOT_SUBMITTED: ReadonlySet<ApplicationStatus> = new Set([
+  'notApplied',
+  'recruiterOutreach',
+  'notRelevant',
 ]);
 
 export function isClosed(status: ApplicationStatus): boolean {
@@ -36,6 +45,12 @@ function everHad(
   );
 }
 
+/** הגשתי, עכשיו או בעבר: משרה שסומנה "לא רלוונטי" אחרי שהגשתי עדיין נספרת. */
 export function wasSubmitted(application: JobApplication): boolean {
-  return application.status !== 'notApplied';
+  return everHad(application, (status) => !NOT_SUBMITTED.has(status));
+}
+
+/** סטטוסים שבהם התאריך במשרה הוא לא תאריך הגשה. */
+export function isBeforeApplying(status: ApplicationStatus): boolean {
+  return NOT_SUBMITTED.has(status);
 }

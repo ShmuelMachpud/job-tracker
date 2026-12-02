@@ -24,6 +24,7 @@ import { InteractionForm } from '../components/interaction-form/interaction-form
 import { InteractionTimeline } from '../components/interaction-timeline/interaction-timeline';
 import { interactionsFor } from '../logic/interactions';
 import { recruiterSubtitle } from '../logic/recruiter-summary';
+import { hasContact } from '../../applications/logic/contacts';
 import { Recruiter } from '../models/recruiter';
 import { InteractionsStore } from '../state/interactions-store';
 import { RecruitersStore } from '../state/recruiters-store';
@@ -56,12 +57,25 @@ export class RecruiterDetailsPage implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
   private readonly router = inject(Router);
 
-  protected readonly subtitle = recruiterSubtitle;
+  protected subtitle(recruiter: Recruiter): string {
+    return recruiterSubtitle(recruiter, this.store.orgOf(recruiter));
+  }
+
+  /** הקישור לעמוד הארגון: חברת ההשמה או החברה. */
+  protected orgLink(recruiter: Recruiter): { label: string; link: string[] } | null {
+    const name = this.store.orgOf(recruiter);
+    if (!name) {
+      return null;
+    }
+    return recruiter.kind === 'agency'
+      ? { label: name, link: ['/agencies', recruiter.agencyId!] }
+      : { label: name, link: ['/companies', recruiter.companyId!] };
+  }
 
   protected readonly recruiter = computed(() => this.store.byId().get(this.id()) ?? null);
 
   protected readonly jobs = computed(() =>
-    this.applications.applications().filter((job) => job.recruiterId === this.id()),
+    this.applications.applications().filter((job) => hasContact(job, this.id())),
   );
 
   protected readonly log = computed(() =>
@@ -86,7 +100,7 @@ export class RecruiterDetailsPage implements OnInit {
           this.snackBar.open('השינויים נשמרו', 'סגור', { duration: 4000 });
         } else if (result?.kind === 'deleted') {
           this.snackBar.open(`${result.recruiter.name} נמחק`, 'סגור', { duration: 4000 });
-          this.router.navigate(['/recruiters']);
+          this.router.navigate(['/contacts']);
         }
       });
   }

@@ -1,0 +1,19 @@
+<mat-form-field appearance="outline">
+  <mat-label>{{ label() }}</mat-label>
+  <input
+    matInput
+    [formControl]="control()"
+    [matAutocomplete]="auto"
+    [placeholder]="placeholder()"
+  />
+  @if (isNew() && newHint()) {
+    <mat-hint>{{ newHint() }}</mat-hint>
+  }
+  <mat-error>{{ requiredError() }}</mat-error>
+
+  <mat-autocomplete #auto="matAutocomplete">
+    @for (item of options(); track item.id) {
+      <mat-option [value]="item.name">{{ item.name }}</mat-option>
+    }
+  </mat-autocomplete>
+</mat-form-field>
