@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTableModule } from '@angular/material/table';
@@ -15,6 +15,8 @@ import { jobLink, jobSubtitle, jobTitle } from '../../logic/job-labels';
 import { CompanyAvatar } from '../company-avatar/company-avatar';
 import { StatusBadge } from '../status-badge/status-badge';
 import { Recruiter } from '../../../recruiters/models/recruiter';
+import { PlatformsStore } from '../../../catalogs/state/catalog-store';
+import { channelContactId } from '../../logic/contacts';
 
 export interface StatusChangeEvent {
   id: string;
@@ -46,6 +48,8 @@ export class ApplicationsTable {
    */
   readonly recruiters = input<ReadonlyMap<string, Recruiter> | null>(null);
 
+  private readonly platforms = inject(PlatformsStore);
+
   protected readonly columns = computed(() =>
     this.recruiters()
       ? ['job', 'status', 'recruiter', 'nextAction']
@@ -61,10 +65,15 @@ export class ApplicationsTable {
   protected readonly subtitle = jobSubtitle;
   protected readonly link = jobLink;
 
+  /** איש הקשר שדרכו הגעתי למשרה (הערוץ). */
   protected recruiterFor(application: JobApplication): Recruiter | null {
-    return application.recruiterId
-      ? (this.recruiters()?.get(application.recruiterId) ?? null)
-      : null;
+    const id = channelContactId(application);
+    return id ? (this.recruiters()?.get(id) ?? null) : null;
+  }
+
+  /** הפלטפורמה שבה מצאתי את המשרה, כשאין איש קשר. */
+  protected platformFor(application: JobApplication): string | null {
+    return this.platforms.nameOf(application.platformId);
   }
 
   protected rowLabel(application: JobApplication): string {

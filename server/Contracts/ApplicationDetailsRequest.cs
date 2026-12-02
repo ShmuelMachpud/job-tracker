@@ -1,16 +1,26 @@
 namespace Server.Contracts;
 
+/// <summary>
+/// פרטי משרה ביצירה ובעדכון.
+/// חברה וחברת השמה: מזהה של פריט קיים, או שם (קיים או חדש). ראו CatalogLinks.
+/// בלי חברה = חברה לא ידועה.
+/// </summary>
 public record ApplicationDetailsRequest(
-    string? Company,
+    Guid? CompanyId,
+    string? CompanyName,
     string? Role,
     DateOnly? AppliedAt,
     TimeOnly? AppliedTime,
-    string? Source,
+    Guid? PlatformId,
+    Guid? AgencyId,
+    string? AgencyName,
     string? Url,
-    string? Contact,
     string? Salary,
     string? NextAction,
     DateOnly? NextActionAt,
     string? Notes,
-    Guid? RecruiterId
+    IReadOnlyList<ContactLinkRequest>? Contacts
 );
+
+/// <summary>איש קשר במשרה. לכל היותר אחד מסומן כערוץ.</summary>
+public record ContactLinkRequest(Guid? RecruiterId, bool IsChannel);

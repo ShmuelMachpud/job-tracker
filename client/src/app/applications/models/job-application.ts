@@ -14,18 +14,28 @@ export interface StatusChange {
   at: IsoDateTime;
 }
 
+/** איש קשר במשרה. לכל היותר אחד מסומן כערוץ: מי שדרכו הגעתי למשרה. */
+export interface ApplicationContact {
+  recruiterId: string;
+  isChannel: boolean;
+}
+
 export interface JobApplication {
   id: string;
-  company: string;
+  /** null = חברה לא ידועה. */
+  companyId: string | null;
+  /** שם החברה לתצוגה, כפי שהשרת החזיר אותו. */
+  companyName: string | null;
   role: string;
   appliedAt: IsoDate;
   /** שעת ההגשה לפי שעון ישראל, אם ידועה. */
   appliedTime: IsoTime | null;
-  source: string | null;
+  /** איפה מצאתי את המשרה. */
+  platformId: string | null;
+  /** חברת ההשמה שדרכה המשרה מתנהלת, אם יש. */
+  agencyId: string | null;
   url: string | null;
-  contact: string | null;
-  /** המגייס שדרכו המשרה מתנהלת, אם יש. */
-  recruiterId: string | null;
+  contacts: ApplicationContact[];
   salary: string | null;
   nextAction: string | null;
   nextActionAt: IsoDate | null;

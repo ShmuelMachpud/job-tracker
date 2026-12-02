@@ -1,5 +1,6 @@
 import { NonNullableFormBuilder, ValidatorFn, Validators } from '@angular/forms';
 
+import { emptyToNull } from '../../catalogs/logic/catalog-names';
 import { Recruiter, RecruiterKind, RecruiterRequest } from '../models/recruiter';
 
 /** שדה חובה: ריק או רווחים בלבד אינם נחשבים ערך. */
@@ -12,56 +13,77 @@ const webUrl: ValidatorFn = (control) => {
   return value === '' || /^https?:\/\/\S+$/i.test(value) ? null : { url: true };
 };
 
+/** חברת השמה חובה רק למגייסת בחברת השמה. */
+const agencyRequiredForAgencyKind: ValidatorFn = (group) => {
+  const kind = group.get('kind')?.value as RecruiterKind;
+  const agency = String(group.get('agencyName')?.value ?? '').trim();
+  if (kind === 'agency' && agency === '') {
+    group.get('agencyName')?.setErrors({ required: true });
+  } else if (group.get('agencyName')?.hasError('required')) {
+    group.get('agencyName')?.setErrors(null);
+  }
+  return null;
+};
+
 export function createRecruiterForm(fb: NonNullableFormBuilder) {
-  return fb.group({
-    name: ['', notBlank],
-    kind: ['internal' as RecruiterKind],
-    company: [''],
-    phone: [''],
-    email: ['', Validators.email],
-    linkedIn: ['', webUrl],
-    notes: [''],
-    lastContactAt: [''],
-    nextAction: [''],
-    nextActionAt: [''],
-  });
+  return fb.group(
+    {
+      name: ['', notBlank],
+      kind: ['internal' as RecruiterKind],
+      agencyName: [''],
+      companyName: [''],
+      title: [''],
+      phone: [''],
+      email: ['', Validators.email],
+      linkedIn: ['', webUrl],
+      notes: [''],
+      nextAction: [''],
+      nextActionAt: [''],
+    },
+    { validators: agencyRequiredForAgencyKind },
+  );
 }
 
 export type RecruiterForm = ReturnType<typeof createRecruiterForm>;
 export type RecruiterFormValue = ReturnType<RecruiterForm['getRawValue']>;
 
-/** ממלא את הטופס ממגייס קיים, לעריכה. שדה ריק (null) הופך לטקסט ריק. */
-export function toFormValue(recruiter: Recruiter): RecruiterFormValue {
+/** ממלא את הטופס מאיש קשר קיים, לעריכה. שמות החברה וחברת ההשמה מגיעים מהרשימות. */
+export function toFormValue(
+  recruiter: Recruiter,
+  companyName: string | null,
+  agencyName: string | null,
+): RecruiterFormValue {
   return {
     name: recruiter.name,
     kind: recruiter.kind,
-    company: recruiter.company ?? '',
+    agencyName: agencyName ?? '',
+    companyName: companyName ?? '',
+    title: recruiter.title ?? '',
     phone: recruiter.phone ?? '',
     email: recruiter.email ?? '',
     linkedIn: recruiter.linkedIn ?? '',
     notes: recruiter.notes ?? '',
-    lastContactAt: recruiter.lastContactAt ?? '',
     nextAction: recruiter.nextAction ?? '',
     nextActionAt: recruiter.nextActionAt ?? '',
   };
 }
 
+/** מגייסת בחברת השמה נשלחת עם חברת השמה בלבד, וכל השאר עם חברה בלבד. */
 export function toRecruiterRequest(value: RecruiterFormValue): RecruiterRequest {
+  const isAgency = value.kind === 'agency';
   return {
     name: value.name.trim(),
     kind: value.kind,
-    company: emptyToNull(value.company),
+    agencyId: null,
+    agencyName: isAgency ? emptyToNull(value.agencyName) : null,
+    companyId: null,
+    companyName: isAgency ? null : emptyToNull(value.companyName),
+    title: emptyToNull(value.title),
     phone: emptyToNull(value.phone),
     email: emptyToNull(value.email),
     linkedIn: emptyToNull(value.linkedIn),
     notes: emptyToNull(value.notes),
-    lastContactAt: emptyToNull(value.lastContactAt),
     nextAction: emptyToNull(value.nextAction),
     nextActionAt: emptyToNull(value.nextActionAt),
   };
-}
-
-function emptyToNull(value: string): string | null {
-  const trimmed = value.trim();
-  return trimmed === '' ? null : trimmed;
 }

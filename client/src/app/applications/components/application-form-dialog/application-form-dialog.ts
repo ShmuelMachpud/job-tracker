@@ -2,13 +2,27 @@ import { Component, computed, inject, Signal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Observable } from 'rxjs';
 
-import { createApplicationForm, toDetailsRequest, toFormValue } from '../../forms/application-form';
+import {
+  addOtherContact,
+  createApplicationForm,
+  fillForm,
+  toDetailsRequest,
+} from '../../forms/application-form';
+import { serverMessage } from '../../../catalogs/components/catalog-form-dialog/catalog-form-dialog';
+import { NameField } from '../../../catalogs/components/name-field/name-field';
+import {
+  AgenciesStore,
+  CompaniesStore,
+  PlatformsStore,
+} from '../../../catalogs/state/catalog-store';
+import { PLATFORM_TEMPLATE_LABELS } from '../../../catalogs/models/catalog';
 import { APPLICATION_STATUSES, ApplicationStatus } from '../../models/application-status';
 import { JobApplication } from '../../models/job-application';
 import { ApplicationsStore } from '../../state/applications-store';
@@ -34,6 +48,8 @@ type BusyState = 'idle' | 'saving' | 'deleting';
     JobLinkImport,
     MatButtonModule,
     MatDialogModule,
+    MatIconModule,
+    NameField,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -47,6 +63,10 @@ type BusyState = 'idle' | 'saving' | 'deleting';
 })
 export class ApplicationFormDialog {
   private readonly store = inject(ApplicationsStore);
+  protected readonly companies = inject(CompaniesStore);
+  protected readonly agencies = inject(AgenciesStore);
+  protected readonly platforms = inject(PlatformsStore);
+  protected readonly templateLabels = PLATFORM_TEMPLATE_LABELS;
   private readonly dialogRef =
     inject<MatDialogRef<ApplicationFormDialog, ApplicationFormDialogResult>>(MatDialogRef);
 
@@ -88,10 +108,38 @@ export class ApplicationFormDialog {
     return this.confirmingDelete() ? 'בטוח? לחץ שוב למחיקה' : 'מחיקה';
   });
 
+  /** הפלטפורמות בבחירה: הפעילות, וזו שכבר נבחרה במשרה (גם אם הפסיקה להיות פעילה). */
+  protected readonly platformChoices = computed(() =>
+    this.platforms.choicesFor(this.existing?.platformId ?? null),
+  );
+
+  private readonly contactIds = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
+
+  /** אנשי הקשר שכבר נבחרו, כדי שלא יוצעו שוב בשדה אחר. */
+  protected readonly chosenContacts = computed(() => {
+    const value = this.contactIds();
+    return [value.channelContactId ?? '', ...(value.otherContactIds ?? [])].filter(
+      (id) => id !== '',
+    );
+  });
+
   constructor() {
+    this.companies.ensureLoaded();
+    this.agencies.ensureLoaded();
+    this.platforms.ensureLoaded();
     if (this.existing) {
-      this.form.setValue(toFormValue(this.existing));
+      fillForm(this.form, this.existing, this.agencies.nameOf(this.existing.agencyId));
     }
+  }
+
+  protected addContact(): void {
+    addOtherContact(this.form);
+  }
+
+  protected removeContact(index: number): void {
+    this.form.controls.otherContactIds.removeAt(index);
   }
 
   protected save(): void {
@@ -110,7 +158,10 @@ export class ApplicationFormDialog {
     this.start('saving');
     save$.subscribe({
       next: (application) => this.dialogRef.close({ kind, application }),
-      error: () => this.fail('השמירה נכשלה. הפרטים שמילאת נשמרו בחלון, אפשר לנסות שוב.'),
+      error: (error: unknown) =>
+        this.fail(
+          serverMessage(error) ?? 'השמירה נכשלה. הפרטים שמילאת נשמרו בחלון, אפשר לנסות שוב.',
+        ),
     });
   }
 

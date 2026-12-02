@@ -32,3 +32,25 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.contacts {
+  margin-block-end: 8px;
+}
+
+.contact-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+
+  app-recruiter-picker {
+    flex: 1;
+  }
+
+  button {
+    margin-block-start: 8px;
+  }
+}
+
+.add-contact {
+  margin-block-start: -8px;
+}

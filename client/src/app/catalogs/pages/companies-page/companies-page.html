@@ -1,0 +1,61 @@
+<app-shell>
+  <button shellActions matButton="filled" type="button" (click)="add()">
+    <mat-icon>add_business</mat-icon>
+    הוסף חברה
+  </button>
+
+  <header class="page-header">
+    <h1>חברות</h1>
+    @if (store.loadState() === 'loaded') {
+      <p class="summary">{{ summary() }}</p>
+    }
+  </header>
+
+  @switch (store.loadState()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    @case ('error') {
+      <div class="surface-card message">
+        <p>לא הצלחנו לטעון את החברות. ודא שהשרת רץ.</p>
+        <button matButton="outlined" (click)="store.load()">נסה שוב</button>
+      </div>
+    }
+    @default {
+      <section class="surface-card list" aria-label="רשימת החברות">
+        @if (store.all().length === 0) {
+          <p class="message">
+            עדיין אין חברות. חברה נוספת לרשימה גם כשמקלידים שם חדש בטופס של משרה.
+          </p>
+        } @else {
+          <div class="toolbar">
+            <div class="filters">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search-field">
+                <mat-icon matPrefix>search</mat-icon>
+                <input
+                  matInput
+                  type="search"
+                  placeholder="חיפוש שם או תחום"
+                  aria-label="חיפוש"
+                  [value]="query()"
+                  (input)="onQueryInput($event)"
+                />
+              </mat-form-field>
+            </div>
+          </div>
+
+          @if (rows().length === 0) {
+            <p class="message">לא נמצאו חברות שמתאימות לחיפוש.</p>
+          } @else {
+            <app-catalog-table
+              nameLabel="חברה"
+              [rows]="rows()"
+              [columns]="columns"
+              (rowSelected)="open($event)"
+            />
+          }
+        }
+      </section>
+    }
+  }
+</app-shell>

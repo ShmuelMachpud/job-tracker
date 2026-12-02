@@ -16,6 +16,7 @@ import { Observable } from 'rxjs';
 
 import { todayIsoDate } from '../../../applications/logic/iso-date';
 import { JobApplication } from '../../../applications/models/job-application';
+import { companyLabel } from '../../../applications/logic/job-labels';
 import {
   Interaction,
   INTERACTION_CHANNEL_ICONS,
@@ -67,6 +68,10 @@ export class InteractionForm implements OnInit {
 
   private readonly store = inject(InteractionsStore);
   private readonly fb = inject(NonNullableFormBuilder);
+
+  protected jobLabel(job: JobApplication): string {
+    return `${companyLabel(job)} · ${job.role}`;
+  }
 
   protected readonly channels = INTERACTION_CHANNELS;
   protected readonly channelLabels = INTERACTION_CHANNEL_LABELS;

@@ -1,0 +1,109 @@
+<app-shell>
+  <a class="back" routerLink="/companies">
+    <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+    כל החברות
+  </a>
+
+  @switch (store.loadState()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    @case ('error') {
+      <div class="surface-card message">
+        <p>לא הצלחנו לטעון את החברה. ודא שהשרת רץ.</p>
+        <button matButton="outlined" (click)="store.load()">נסה שוב</button>
+      </div>
+    }
+    @case ('loaded') {
+      @if (company(); as company) {
+        <header class="page-header">
+          <app-company-avatar [company]="company.name" />
+          <div class="title">
+            <h1>{{ company.name }}</h1>
+            <p class="subtitle">{{ company.industry ?? 'חברה' }}</p>
+          </div>
+          <button matButton="outlined" type="button" (click)="edit(company)">
+            <mat-icon>edit</mat-icon>
+            עריכה
+          </button>
+        </header>
+
+        <div class="layout">
+          <aside class="surface-card details" aria-label="פרטי החברה">
+            <dl>
+              <dt>אתר</dt>
+              <dd>
+                @if (company.website) {
+                  <a [href]="company.website" target="_blank" rel="noopener noreferrer">לאתר</a>
+                } @else {
+                  -
+                }
+              </dd>
+              <dt>קריירה</dt>
+              <dd>
+                @if (company.careersUrl) {
+                  <a [href]="company.careersUrl" target="_blank" rel="noopener noreferrer"
+                    >לעמוד המשרות</a
+                  >
+                } @else {
+                  -
+                }
+              </dd>
+              <dt>LinkedIn</dt>
+              <dd>
+                @if (company.linkedIn) {
+                  <a [href]="company.linkedIn" target="_blank" rel="noopener noreferrer">לעמוד</a>
+                } @else {
+                  -
+                }
+              </dd>
+            </dl>
+
+            @if (company.notes) {
+              <h2>הערות</h2>
+              <p class="notes">{{ company.notes }}</p>
+            }
+          </aside>
+
+          <div class="main">
+            <section class="surface-card list" aria-labelledby="jobs-title">
+              <h2 id="jobs-title" class="list-title">המשרות שלי ב{{ company.name }}</h2>
+              @if (applications.loadState() === 'loading') {
+                <mat-progress-bar mode="indeterminate" />
+              } @else if (jobs().length === 0) {
+                <p class="message">עדיין אין משרות בחברה הזו.</p>
+              } @else {
+                <app-applications-table
+                  [applications]="jobs()"
+                  [recruiters]="recruiters.byId()"
+                  (statusChange)="onStatusChange($event)"
+                  (rowSelected)="openJob($event)"
+                />
+              }
+            </section>
+
+            <section class="surface-card list" aria-labelledby="contacts-title">
+              <h2 id="contacts-title" class="list-title">אנשי קשר בחברה</h2>
+              @if (contacts().length === 0) {
+                <p class="message">
+                  עדיין אין אנשי קשר מהחברה הזו. מוסיפים מעמוד אנשי הקשר, ובוחרים בשדה "חברה".
+                </p>
+              } @else {
+                <app-recruiters-table
+                  [recruiters]="contacts()"
+                  [jobCounts]="contactJobCounts()"
+                  (rowSelected)="openContact($event)"
+                />
+              }
+            </section>
+          </div>
+        </div>
+      } @else {
+        <div class="surface-card message">
+          <p>החברה לא נמצאה. ייתכן שנמחקה.</p>
+          <a matButton="outlined" routerLink="/companies">לכל החברות</a>
+        </div>
+      }
+    }
+  }
+</app-shell>

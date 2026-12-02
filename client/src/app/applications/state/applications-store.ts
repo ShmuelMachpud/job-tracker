@@ -2,6 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable, tap } from 'rxjs';
 
+import { AgenciesStore, CompaniesStore } from '../../catalogs/state/catalog-store';
 import { ApplicationsApi } from '../data/applications-api';
 import { computeMetrics } from '../logic/application-metrics';
 import { getFollowUps } from '../logic/follow-ups';
@@ -18,6 +19,8 @@ export type LoadState = 'idle' | 'loading' | 'loaded' | 'error';
 export class ApplicationsStore {
   private readonly api = inject(ApplicationsApi);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly companies = inject(CompaniesStore);
+  private readonly agencies = inject(AgenciesStore);
 
   private readonly items = signal<JobApplication[]>([]);
   private readonly state = signal<LoadState>('idle');
@@ -50,24 +53,57 @@ export class ApplicationsStore {
     }
   }
 
-  /** מגייס נמחק: השרת כבר ניתק ממנו את המשרות, וכאן מעדכנים את העותק שבזיכרון. */
+  /** איש קשר נמחק: השרת כבר ניתק אותו מהמשרות, וכאן מעדכנים את העותק שבזיכרון. */
   detachRecruiter(recruiterId: string): void {
     this.items.update((list) =>
+      list.map((item) => ({
+        ...item,
+        contacts: item.contacts.filter((contact) => contact.recruiterId !== recruiterId),
+      })),
+    );
+  }
+
+  /** חברה, חברת השמה או פלטפורמה נמחקה: השרת כבר ניתק אותה מהמשרות. */
+  detach(field: 'companyId' | 'agencyId' | 'platformId', id: string): void {
+    this.items.update((list) =>
       list.map((item) =>
-        item.recruiterId === recruiterId ? { ...item, recruiterId: null } : item,
+        item[field] === id
+          ? { ...item, [field]: null, ...(field === 'companyId' ? { companyName: null } : {}) }
+          : item,
       ),
+    );
+  }
+
+  /** חברה שונתה: מעדכנים את השם שמוצג במשרות שלה. */
+  renameCompany(companyId: string, name: string): void {
+    this.items.update((list) =>
+      list.map((item) => (item.companyId === companyId ? { ...item, companyName: name } : item)),
     );
   }
 
   /** מחזיר Observable כי מי שקרא צריך לדעת אם השמירה הצליחה (למשל כדי לסגור חלון). */
   create(request: CreateApplicationRequest): Observable<JobApplication> {
-    return this.api
-      .create(request)
-      .pipe(tap((created) => this.items.update((list) => [...list, created])));
+    return this.api.create(request).pipe(
+      tap((created) => {
+        this.items.update((list) => [...list, created]);
+        this.refreshCatalogs(request.details);
+      }),
+    );
   }
 
   update(id: string, request: ApplicationDetailsRequest): Observable<JobApplication> {
-    return this.api.update(id, request).pipe(tap((updated) => this.replace(updated)));
+    return this.api.update(id, request).pipe(
+      tap((updated) => {
+        this.replace(updated);
+        this.refreshCatalogs(request);
+      }),
+    );
+  }
+
+  /** שם חדש של חברה או חברת השמה נוסף לרשימה בשרת. טוענים אותה מחדש כדי שיופיע. */
+  private refreshCatalogs(details: ApplicationDetailsRequest): void {
+    this.companies.refreshIfUnknown(details.companyName);
+    this.agencies.refreshIfUnknown(details.agencyName);
   }
 
   delete(id: string): Observable<void> {

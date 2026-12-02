@@ -9,16 +9,25 @@ public class ApplicationService : IApplicationService
 {
     private readonly IApplicationRepository _repository;
     private readonly IRecruiterRepository _recruiters;
+    private readonly ICatalogRepository<Platform> _platforms;
+    private readonly ICatalogRepository<Company> _companies;
+    private readonly CatalogLinks _links;
     private readonly TimeProvider _time;
 
     public ApplicationService(
         IApplicationRepository repository,
         IRecruiterRepository recruiters,
+        ICatalogRepository<Platform> platforms,
+        ICatalogRepository<Company> companies,
+        CatalogLinks links,
         TimeProvider time
     )
     {
         _repository = repository;
         _recruiters = recruiters;
+        _platforms = platforms;
+        _companies = companies;
+        _links = links;
         _time = time;
     }
 
@@ -44,29 +53,26 @@ public class ApplicationService : IApplicationService
         var status = request.Status ?? ApplicationStatus.Applied;
         var appliedAt = details.AppliedAt ?? AppTimeZone.Today(_time);
 
-        var application = new JobApplication
-        {
-            Id = Guid.NewGuid(),
-            Company = details.Company!.Trim(),
-            Role = details.Role!.Trim(),
-            AppliedAt = appliedAt,
-            AppliedTime = details.AppliedTime,
-            Source = Clean(details.Source),
-            Url = Clean(details.Url),
-            Contact = Clean(details.Contact),
-            RecruiterId = details.RecruiterId,
-            Salary = Clean(details.Salary),
-            NextAction = Clean(details.NextAction),
-            NextActionAt = details.NextActionAt,
-            Notes = Clean(details.Notes),
-            Status = status,
-            History = [new StatusChange(status, FirstEntryAt(appliedAt, details.AppliedTime, now))],
-            CreatedAt = now,
-            UpdatedAt = now,
-        };
+        var id = Guid.NewGuid();
+        var application = await ApplyAsync(
+            new JobApplication
+            {
+                Id = id,
+                Role = "",
+                Status = status,
+                History =
+                [
+                    new StatusChange(status, FirstEntryAt(appliedAt, details.AppliedTime, now)),
+                ],
+                CreatedAt = now,
+            },
+            details,
+            appliedAt,
+            now
+        );
 
         await _repository.AddAsync(application);
-        return Result<JobApplication>.Success(application);
+        return Result<JobApplication>.Success(await WithCompanyNameAsync(application));
     }
 
     public async Task<Result<JobApplication>> UpdateAsync(
@@ -83,26 +89,18 @@ public class ApplicationService : IApplicationService
             return Result<JobApplication>.NotFound();
 
         var appliedAt = request.AppliedAt ?? existing.AppliedAt;
-        var updated = existing with
-        {
-            Company = request.Company!.Trim(),
-            Role = request.Role!.Trim(),
-            AppliedAt = appliedAt,
-            AppliedTime = request.AppliedTime,
-            History = WithFirstEntryAt(
-                existing.History,
-                FirstEntryAt(appliedAt, request.AppliedTime, existing.CreatedAt)
-            ),
-            Source = Clean(request.Source),
-            Url = Clean(request.Url),
-            Contact = Clean(request.Contact),
-            RecruiterId = request.RecruiterId,
-            Salary = Clean(request.Salary),
-            NextAction = Clean(request.NextAction),
-            NextActionAt = request.NextActionAt,
-            Notes = Clean(request.Notes),
-            UpdatedAt = _time.GetUtcNow(),
-        };
+        var updated = await ApplyAsync(
+            existing with
+            {
+                History = WithFirstEntryAt(
+                    existing.History,
+                    FirstEntryAt(appliedAt, request.AppliedTime, existing.CreatedAt)
+                ),
+            },
+            request,
+            appliedAt,
+            _time.GetUtcNow()
+        );
 
         return await SaveAsync(updated);
     }
@@ -140,6 +138,45 @@ public class ApplicationService : IApplicationService
 
     public Task<bool> DeleteAsync(Guid id) => _repository.DeleteAsync(id);
 
+    /// <summary>מעתיק את הפרטים (אחרי בדיקה) למשרה. ביצירה ובעדכון זה אותו דבר.</summary>
+    private async Task<JobApplication> ApplyAsync(
+        JobApplication application,
+        ApplicationDetailsRequest details,
+        DateOnly appliedAt,
+        DateTimeOffset now
+    ) =>
+        application with
+        {
+            CompanyId = await _links.ResolveCompanyAsync(details.CompanyId, details.CompanyName),
+            Role = details.Role!.Trim(),
+            AppliedAt = appliedAt,
+            AppliedTime = details.AppliedTime,
+            PlatformId = details.PlatformId,
+            AgencyId = await _links.ResolveAgencyAsync(details.AgencyId, details.AgencyName),
+            Url = Clean(details.Url),
+            Salary = Clean(details.Salary),
+            NextAction = Clean(details.NextAction),
+            NextActionAt = details.NextActionAt,
+            Notes = Clean(details.Notes),
+            Contacts = (details.Contacts ?? [])
+                .Select(c => new ApplicationContact
+                {
+                    ApplicationId = application.Id,
+                    RecruiterId = c.RecruiterId!.Value,
+                    IsChannel = c.IsChannel,
+                })
+                .ToList(),
+            UpdatedAt = now,
+        };
+
+    private async Task<JobApplication> WithCompanyNameAsync(JobApplication application) =>
+        application with
+        {
+            CompanyName = application.CompanyId is { } id
+                ? (await _companies.GetByIdAsync(id))?.Name
+                : null,
+        };
+
     /// <summary>
     /// מתי לרשום את הסטטוס הראשון בהיסטוריה.
     /// עם שעת הגשה: התאריך והשעה שנרשמו.
@@ -170,7 +207,7 @@ public class ApplicationService : IApplicationService
     {
         var saved = await _repository.UpdateAsync(application);
         return saved
-            ? Result<JobApplication>.Success(application)
+            ? Result<JobApplication>.Success(await WithCompanyNameAsync(application))
             : Result<JobApplication>.NotFound();
     }
 
@@ -180,11 +217,31 @@ public class ApplicationService : IApplicationService
     {
         var errors = new Dictionary<string, string[]>();
 
-        ValidateName(errors, "company", request.Company, "חברה");
         ValidateName(errors, "role", request.Role, "תפקיד");
+        await _links.ValidateCompanyAsync(errors, request.CompanyId, request.CompanyName);
+        await _links.ValidateAgencyAsync(errors, request.AgencyId, request.AgencyName);
 
-        if (request.RecruiterId is { } recruiterId && !await _recruiters.ExistsAsync(recruiterId))
-            errors["recruiterId"] = ["המגייס לא נמצא. ייתכן שנמחק"];
+        if (request.PlatformId is { } platformId && !await _platforms.ExistsAsync(platformId))
+            errors["platformId"] = ["הפלטפורמה לא נמצאה. ייתכן שנמחקה"];
+
+        var contacts = request.Contacts ?? [];
+        if (contacts.Any(c => c.RecruiterId is null))
+            errors["contacts"] = ["חסר איש קשר"];
+        else if (contacts.Select(c => c.RecruiterId).Distinct().Count() != contacts.Count)
+            errors["contacts"] = ["אותו איש קשר מופיע פעמיים"];
+        else if (contacts.Count(c => c.IsChannel) > 1)
+            errors["contacts"] = ["רק איש קשר אחד יכול להיות הערוץ"];
+        else
+        {
+            foreach (var contact in contacts)
+            {
+                if (!await _recruiters.ExistsAsync(contact.RecruiterId!.Value))
+                {
+                    errors["contacts"] = ["איש הקשר לא נמצא. ייתכן שנמחק"];
+                    break;
+                }
+            }
+        }
 
         return errors;
     }

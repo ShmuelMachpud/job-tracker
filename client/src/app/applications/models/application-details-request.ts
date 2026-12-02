@@ -1,17 +1,22 @@
-import { IsoDate, IsoTime } from './job-application';
+import { ApplicationContact, IsoDate, IsoTime } from './job-application';
 
-/** מה שהאתר שולח ביצירה ובעדכון. מקביל ל־ApplicationDetailsRequest בשרת. */
+/**
+ * מה שהאתר שולח ביצירה ובעדכון. מקביל ל־ApplicationDetailsRequest בשרת.
+ * חברה וחברת השמה נשלחות בשם: השרת מקשר לפריט קיים באותו שם, או יוצר חדש.
+ */
 export interface ApplicationDetailsRequest {
-  company: string;
+  companyId: string | null;
+  companyName: string | null;
   role: string;
   appliedAt: IsoDate | null;
   appliedTime: IsoTime | null;
-  source: string | null;
+  platformId: string | null;
+  agencyId: string | null;
+  agencyName: string | null;
   url: string | null;
-  contact: string | null;
   salary: string | null;
   nextAction: string | null;
   nextActionAt: IsoDate | null;
   notes: string | null;
-  recruiterId: string | null;
+  contacts: ApplicationContact[];
 }

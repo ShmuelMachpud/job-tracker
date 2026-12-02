@@ -27,6 +27,9 @@ import { InteractionTimeline } from '../../recruiters/components/interaction-tim
 import { interactionsFor } from '../../recruiters/logic/interactions';
 import { InteractionsStore } from '../../recruiters/state/interactions-store';
 import { RecruitersStore } from '../../recruiters/state/recruiters-store';
+import { RECRUITER_KIND_LABELS } from '../../recruiters/models/recruiter';
+import { AgenciesStore, CompaniesStore, PlatformsStore } from '../../catalogs/state/catalog-store';
+import { channelContactId } from '../logic/contacts';
 
 /** כל מה שידוע על משרה אחת: הפרטים, היסטוריית הסטטוסים ויומן הקשר עם המגייס. */
 @Component({
@@ -55,6 +58,10 @@ export class JobDetailsPage implements OnInit {
   protected readonly store = inject(ApplicationsStore);
   protected readonly recruiters = inject(RecruitersStore);
   protected readonly interactions = inject(InteractionsStore);
+  protected readonly companies = inject(CompaniesStore);
+  protected readonly agencies = inject(AgenciesStore);
+  protected readonly platforms = inject(PlatformsStore);
+  protected readonly kindLabels = RECRUITER_KIND_LABELS;
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly router = inject(Router);
@@ -67,9 +74,25 @@ export class JobDetailsPage implements OnInit {
     () => this.store.applications().find((application) => application.id === this.id()) ?? null,
   );
 
+  /** איש הקשר שדרכו הגעתי למשרה (הערוץ). היומן במשרה מתנהל מולו. */
   protected readonly recruiter = computed(() => {
-    const recruiterId = this.job()?.recruiterId;
+    const job = this.job();
+    const recruiterId = job ? channelContactId(job) : null;
     return recruiterId ? (this.recruiters.byId().get(recruiterId) ?? null) : null;
+  });
+
+  /** כל אנשי הקשר של המשרה, הערוץ ראשון. */
+  protected readonly contacts = computed(() => {
+    const job = this.job();
+    if (!job) {
+      return [];
+    }
+    return [...job.contacts]
+      .sort((a, b) => Number(b.isChannel) - Number(a.isChannel))
+      .flatMap((contact) => {
+        const recruiter = this.recruiters.byId().get(contact.recruiterId);
+        return recruiter ? [{ recruiter, isChannel: contact.isChannel }] : [];
+      });
   });
 
   protected readonly title = computed(() => {
@@ -91,6 +114,9 @@ export class JobDetailsPage implements OnInit {
     this.store.ensureLoaded();
     this.recruiters.ensureLoaded();
     this.interactions.ensureLoaded();
+    this.companies.ensureLoaded();
+    this.agencies.ensureLoaded();
+    this.platforms.ensureLoaded();
   }
 
   /** החזרה למקום שממנו הגיעו: משרה בארכיון חוזרת לרשימת הארכיון. */
@@ -124,7 +150,7 @@ export class JobDetailsPage implements OnInit {
         if (result?.kind === 'updated') {
           this.snackBar.open('השינויים נשמרו', 'סגור', { duration: 4000 });
         } else if (result?.kind === 'deleted') {
-          this.snackBar.open(`המשרה ב־${result.application.company} נמחקה`, 'סגור', {
+          this.snackBar.open(`המשרה ב־${jobTitle(result.application)} נמחקה`, 'סגור', {
             duration: 4000,
           });
           this.router.navigate(['/']);

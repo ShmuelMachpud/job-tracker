@@ -17,7 +17,13 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddScoped<IApplicationService, ApplicationService>();
 
-// מגייסים
+// רשימות מנוהלות: חברות, חברות השמה, פלטפורמות
+builder.Services.AddScoped<CompanyService>();
+builder.Services.AddScoped<AgencyService>();
+builder.Services.AddScoped<PlatformService>();
+builder.Services.AddScoped<CatalogLinks>();
+
+// אנשי קשר (בקוד: Recruiter)
 builder.Services.AddScoped<IRecruiterService, RecruiterService>();
 builder.Services.AddScoped<IInteractionService, InteractionService>();
 
@@ -62,6 +68,7 @@ app.MapHealthChecks("/health").AllowAnonymous();
 
 app.MapAuthEndpoints();
 app.MapApplicationEndpoints();
+app.MapCatalogEndpoints();
 app.MapRecruiterEndpoints();
 app.MapInteractionEndpoints();
 app.MapJobExtractionEndpoints();

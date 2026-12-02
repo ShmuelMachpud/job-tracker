@@ -7,11 +7,13 @@
     }
 
     <div class="fields">
-      <mat-form-field appearance="outline">
-        <mat-label>חברה</mat-label>
-        <input matInput formControlName="company" required />
-        <mat-error>חובה למלא חברה</mat-error>
-      </mat-form-field>
+      <app-name-field
+        [control]="form.controls.companyName"
+        label="חברה"
+        [items]="companies.all()"
+        placeholder="ריק = חברה לא ידועה"
+        newHint="חברה חדשה: תיווסף לרשימה בשמירה"
+      />
 
       <mat-form-field appearance="outline">
         <mat-label>תפקיד</mat-label>
@@ -53,8 +55,14 @@
       </mat-form-field>
 
       <mat-form-field appearance="outline">
-        <mat-label>מקור</mat-label>
-        <input matInput formControlName="source" placeholder="לינקדאין, חבר, אתר החברה" />
+        <mat-label>פלטפורמה</mat-label>
+        <mat-select formControlName="platformId">
+          <mat-option value="">לא ידוע</mat-option>
+          @for (platform of platformChoices(); track platform.id) {
+            <mat-option [value]="platform.id">{{ platform.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>איפה מצאת את המשרה</mat-hint>
       </mat-form-field>
 
       <mat-form-field appearance="outline">
@@ -62,12 +70,43 @@
         <input matInput formControlName="salary" placeholder="למשל 25-30 אלף" />
       </mat-form-field>
 
-      <app-recruiter-picker [control]="form.controls.recruiterId" />
+      <app-name-field
+        [control]="form.controls.agencyName"
+        label="חברת השמה"
+        [items]="agencies.all()"
+        placeholder="אם המשרה דרך חברת השמה"
+        newHint="חברת השמה חדשה: תיווסף לרשימה בשמירה"
+      />
 
-      <mat-form-field appearance="outline">
-        <mat-label>איש קשר נוסף</mat-label>
-        <input matInput formControlName="contact" />
-      </mat-form-field>
+      <app-recruiter-picker
+        [control]="form.controls.channelContactId"
+        label="דרך מי (ערוץ)"
+        [exclude]="chosenContacts()"
+      />
+
+      <div class="full contacts">
+        @for (control of form.controls.otherContactIds.controls; track control; let i = $index) {
+          <div class="contact-row">
+            <app-recruiter-picker
+              [control]="control"
+              label="איש קשר נוסף"
+              [exclude]="chosenContacts()"
+            />
+            <button
+              matIconButton
+              type="button"
+              aria-label="הסר את איש הקשר מהמשרה"
+              (click)="removeContact(i)"
+            >
+              <mat-icon>remove_circle_outline</mat-icon>
+            </button>
+          </div>
+        }
+        <button matButton type="button" class="add-contact" (click)="addContact()">
+          <mat-icon>person_add</mat-icon>
+          הוסף איש קשר נוסף
+        </button>
+      </div>
 
       <mat-form-field appearance="outline">
         <mat-label>פעולה הבאה</mat-label>

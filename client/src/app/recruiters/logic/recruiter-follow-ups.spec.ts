@@ -4,7 +4,10 @@ import { countJobsByRecruiter } from './recruiter-summary';
 
 const TODAY = '2026-11-23';
 
-function followUps(recruiters = [recruiter()], jobs = [job({ recruiterId: 'r1' })]) {
+function followUps(
+  recruiters = [recruiter()],
+  jobs = [job({ contacts: [{ recruiterId: 'r1', isChannel: true }] })],
+) {
   return getRecruiterFollowUps(recruiters, countJobsByRecruiter(jobs), TODAY);
 }
 
@@ -40,7 +43,7 @@ describe('getRecruiterFollowUps', () => {
   it('skips a silent recruiter when all their jobs are closed', () => {
     const result = followUps(
       [recruiter({ lastContactAt: '2026-09-01' })],
-      [job({ recruiterId: 'r1', status: 'rejected' })],
+      [job({ contacts: [{ recruiterId: 'r1', isChannel: true }], status: 'rejected' })],
     );
 
     expect(result).toEqual([]);
@@ -49,7 +52,10 @@ describe('getRecruiterFollowUps', () => {
   it('counts silence from when the recruiter was added if there is no contact yet', () => {
     const fresh = recruiter({ createdAt: '2026-11-20T08:00:00+00:00' });
     const old = recruiter({ id: 'r2', createdAt: '2026-11-01T08:00:00+00:00' });
-    const jobs = [job({ recruiterId: 'r1' }), job({ id: 'j2', recruiterId: 'r2' })];
+    const jobs = [
+      job({ contacts: [{ recruiterId: 'r1', isChannel: true }] }),
+      job({ id: 'j2', contacts: [{ recruiterId: 'r2', isChannel: true }] }),
+    ];
 
     const result = followUps([fresh, old], jobs);
 

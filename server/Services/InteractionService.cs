@@ -53,7 +53,7 @@ public class InteractionService : IInteractionService
         );
         var updatedRecruiter = UpdateRecruiter(
             recruiter,
-            interaction.Date,
+            Later(await _repository.LatestDateAsync(recruiter.Id, null), interaction.Date),
             request.NextAction,
             now
         );
@@ -79,15 +79,37 @@ public class InteractionService : IInteractionService
 
         var now = _time.GetUtcNow();
         var updated = Apply(existing, request, now);
-        var updatedRecruiter = UpdateRecruiter(recruiter, updated.Date, request.NextAction, now);
+        var latest = Later(await _repository.LatestDateAsync(recruiter.Id, id), updated.Date);
+        var updatedRecruiter = UpdateRecruiter(recruiter, latest, request.NextAction, now);
 
         return await _repository.UpdateAsync(updated, updatedRecruiter)
             ? Result<InteractionResponse>.Success(new(updated, updatedRecruiter))
             : Result<InteractionResponse>.NotFound();
     }
 
-    /// <summary>מחיקה לא מחזירה אחורה את "קשר אחרון": אולי הוא עודכן ידנית.</summary>
-    public Task<bool> DeleteAsync(Guid id) => _repository.DeleteAsync(id);
+    /// <summary>מוחק את הרשומה, ומחשב מחדש את "קשר אחרון" מהרשומות שנשארו.</summary>
+    public async Task<Result<Recruiter>> DeleteAsync(Guid id)
+    {
+        var existing = await _repository.GetByIdAsync(id);
+        if (existing is null)
+            return Result<Recruiter>.NotFound();
+
+        var recruiter = await _recruiters.GetByIdAsync(existing.RecruiterId);
+        if (recruiter is null)
+            return Result<Recruiter>.NotFound();
+
+        var updated = recruiter with
+        {
+            LastContactAt = await _repository.LatestDateAsync(recruiter.Id, id),
+            UpdatedAt = _time.GetUtcNow(),
+        };
+
+        return await _repository.DeleteAsync(id, updated)
+            ? Result<Recruiter>.Success(updated)
+            : Result<Recruiter>.NotFound();
+    }
+
+    private static DateOnly Later(DateOnly? a, DateOnly b) => a is { } date && date > b ? date : b;
 
     private Interaction Apply(
         Interaction interaction,
@@ -105,21 +127,16 @@ public class InteractionService : IInteractionService
         };
 
     /// <summary>
-    /// "קשר אחרון" מתקדם רק קדימה: רשומה עם תאריך ישן לא מחזירה אותו אחורה.
+    /// "קשר אחרון" הוא התאריך המאוחר ביומן.
     /// הפעולה הבאה מתעדכנת רק כשהבקשה כוללת אותה.
     /// </summary>
     private static Recruiter UpdateRecruiter(
         Recruiter recruiter,
-        DateOnly contactDate,
+        DateOnly lastContact,
         NextActionUpdate? nextAction,
         DateTimeOffset now
     )
     {
-        var lastContact =
-            recruiter.LastContactAt is { } current && current >= contactDate
-                ? current
-                : contactDate;
-
         return recruiter with
         {
             LastContactAt = lastContact,

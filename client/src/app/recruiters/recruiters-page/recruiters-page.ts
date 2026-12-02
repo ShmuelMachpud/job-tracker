@@ -57,7 +57,7 @@ export class RecruitersPage implements OnInit {
   protected readonly filter = signal(EMPTY_RECRUITER_FILTER);
   protected readonly filterActive = computed(() => isRecruiterFilterActive(this.filter()));
   protected readonly visibleRecruiters = computed(() =>
-    filterRecruiters(this.store.recruiters(), this.filter()),
+    filterRecruiters(this.store.recruiters(), this.filter(), this.store.orgOf),
   );
 
   /** המספרים מחושבים מהמשרות שבזיכרון, ולכן מתעדכנים מיד כשמקשרים משרה. */
@@ -68,9 +68,9 @@ export class RecruitersPage implements OnInit {
   protected readonly summary = computed(() => {
     const count = this.store.recruiters().length;
     if (count === 0) {
-      return 'כאן שומרים את המגייסים שאתה בקשר איתם, ורואים דרך מי עובר כל תהליך.';
+      return 'כאן שומרים את אנשי הקשר: מגייסות, מנהלים מגייסים ועובדים שמעבירים קורות חיים.';
     }
-    return count === 1 ? 'מגייס אחד ברשימה' : `${count} מגייסים ברשימה`;
+    return count === 1 ? 'איש קשר אחד ברשימה' : `${count} אנשי קשר ברשימה`;
   });
 
   ngOnInit(): void {
@@ -92,7 +92,7 @@ export class RecruitersPage implements OnInit {
   }
 
   protected openDetails(recruiter: Recruiter): void {
-    this.router.navigate(['/recruiters', recruiter.id]);
+    this.router.navigate(['/contacts', recruiter.id]);
   }
 
   protected add(): void {

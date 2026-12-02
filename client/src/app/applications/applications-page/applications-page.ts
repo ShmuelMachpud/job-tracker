@@ -32,6 +32,8 @@ import { getRecruiterFollowUps } from '../../recruiters/logic/recruiter-follow-u
 import { countJobsByRecruiter } from '../../recruiters/logic/recruiter-summary';
 import { Recruiter } from '../../recruiters/models/recruiter';
 import { RecruitersStore } from '../../recruiters/state/recruiters-store';
+import { PlatformsStore } from '../../catalogs/state/catalog-store';
+import { jobTitle } from '../logic/job-labels';
 
 @Component({
   imports: [
@@ -52,6 +54,7 @@ import { RecruitersStore } from '../../recruiters/state/recruiters-store';
 export class ApplicationsPage implements OnInit {
   protected readonly store = inject(ApplicationsStore);
   protected readonly recruiters = inject(RecruitersStore);
+  private readonly platforms = inject(PlatformsStore);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly router = inject(Router);
@@ -96,6 +99,7 @@ export class ApplicationsPage implements OnInit {
     }
     this.store.ensureLoaded();
     this.recruiters.ensureLoaded();
+    this.platforms.ensureLoaded();
   }
 
   /** הרשימה שנבחרה נשמרת בכתובת, כדי שכפתור "חזור" בדפדפן יחזיר אליה. */
@@ -122,7 +126,7 @@ export class ApplicationsPage implements OnInit {
   }
 
   protected openRecruiter(recruiter: Recruiter): void {
-    this.router.navigate(['/recruiters', recruiter.id]);
+    this.router.navigate(['/contacts', recruiter.id]);
   }
 
   protected clearFilter(): void {
@@ -148,10 +152,10 @@ export class ApplicationsPage implements OnInit {
 function resultMessage({ kind, application }: ApplicationFormDialogResult): string {
   switch (kind) {
     case 'created':
-      return `המשרה ב־${application.company} נוספה`;
+      return `המשרה ב־${jobTitle(application)} נוספה`;
     case 'updated':
       return 'השינויים נשמרו';
     case 'deleted':
-      return `המשרה ב־${application.company} נמחקה`;
+      return `המשרה ב־${jobTitle(application)} נמחקה`;
   }
 }

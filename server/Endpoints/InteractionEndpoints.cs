@@ -40,9 +40,10 @@ public static class InteractionEndpoints
         return result.ToHttpResult(Results.Ok);
     }
 
+    /// <summary>מחזיר את המגייס אחרי המחיקה, כי "קשר אחרון" שלו חושב מחדש.</summary>
     private static async Task<IResult> Delete(Guid id, IInteractionService service)
     {
-        var deleted = await service.DeleteAsync(id);
-        return deleted ? Results.NoContent() : Results.NotFound();
+        var result = await service.DeleteAsync(id);
+        return result.ToHttpResult(Results.Ok);
     }
 }

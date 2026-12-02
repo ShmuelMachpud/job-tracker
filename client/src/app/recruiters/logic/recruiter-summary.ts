@@ -10,25 +10,27 @@ export interface RecruiterJobCount {
 
 const NO_JOBS: RecruiterJobCount = { total: 0, active: 0 };
 
-/** כמה משרות מקושרות לכל מגייס. מגייס בלי משרות לא מופיע במפה. */
+/** כמה משרות מקושרות לכל איש קשר (כערוץ או סתם). איש קשר בלי משרות לא מופיע במפה. */
 export function countJobsByRecruiter(
   applications: readonly JobApplication[],
 ): Map<string, RecruiterJobCount> {
   const counts = new Map<string, RecruiterJobCount>();
 
   for (const application of applications) {
-    if (application.recruiterId === null) {
-      continue;
+    for (const { recruiterId } of application.contacts) {
+      const current = counts.get(recruiterId) ?? NO_JOBS;
+      counts.set(recruiterId, {
+        total: current.total + 1,
+        active: current.active + (isClosed(application.status) ? 0 : 1),
+      });
     }
-    const current = counts.get(application.recruiterId) ?? NO_JOBS;
-    counts.set(application.recruiterId, {
-      total: current.total + 1,
-      active: current.active + (isClosed(application.status) ? 0 : 1),
-    });
   }
 
   return counts;
 }
+
+/** שם הארגון של איש קשר: חברת ההשמה למגייסת השמה, אחרת החברה. null כשאין. */
+export type OrgOf = (recruiter: Recruiter) => string | null;
 
 export function jobCountFor(
   counts: ReadonlyMap<string, RecruiterJobCount>,
@@ -47,6 +49,7 @@ export const EMPTY_RECRUITER_FILTER: RecruiterFilter = { query: '', kind: null }
 export function filterRecruiters(
   recruiters: readonly Recruiter[],
   filter: RecruiterFilter,
+  orgOf: OrgOf,
 ): Recruiter[] {
   const query = normalize(filter.query);
 
@@ -54,7 +57,7 @@ export function filterRecruiters(
     (recruiter) =>
       (filter.kind === null || recruiter.kind === filter.kind) &&
       (query === '' ||
-        [recruiter.name, recruiter.company, recruiter.email].some(
+        [recruiter.name, orgOf(recruiter), recruiter.email, recruiter.title].some(
           (value) => value !== null && normalize(value).includes(query),
         )),
   );
@@ -64,36 +67,41 @@ export function isRecruiterFilterActive(filter: RecruiterFilter): boolean {
   return normalize(filter.query) !== '' || filter.kind !== null;
 }
 
-/** מגייסים ששמם או החברה שלהם מתאימים לטקסט שהוקלד, להשלמה אוטומטית. */
-export function matchRecruiters(recruiters: readonly Recruiter[], text: string): Recruiter[] {
+/** אנשי קשר ששמם או הארגון שלהם מתאימים לטקסט שהוקלד, להשלמה אוטומטית. */
+export function matchRecruiters(
+  recruiters: readonly Recruiter[],
+  text: string,
+  orgOf: OrgOf,
+): Recruiter[] {
   const query = normalize(text);
   if (query === '') {
     return [...recruiters];
   }
-  return recruiters.filter(
-    (recruiter) =>
-      normalize(recruiter.name).includes(query) ||
-      (recruiter.company !== null && normalize(recruiter.company).includes(query)),
-  );
+  return recruiters.filter((recruiter) => {
+    const org = orgOf(recruiter);
+    return (
+      normalize(recruiter.name).includes(query) || (org !== null && normalize(org).includes(query))
+    );
+  });
 }
 
-/** החברה, רק כשהיא מוסיפה מידע: רשומה של חברת השמה בלי איש קשר נקראת בשם החברה עצמה. */
-function distinctCompany(recruiter: Recruiter): string | null {
-  const company = recruiter.company?.trim();
-  return company && normalize(company) !== normalize(recruiter.name) ? company : null;
+/** הארגון, רק כשהוא מוסיף מידע: רשומה שנקראת בשם חברת ההשמה עצמה לא צריכה אותו פעמיים. */
+function distinctOrg(recruiter: Recruiter, org: string | null): string | null {
+  const name = org?.trim();
+  return name && normalize(name) !== normalize(recruiter.name) ? name : null;
 }
 
-/** הטקסט שמופיע בשדה ובהשלמה: שם, ובסוגריים החברה אם יש. */
-export function recruiterLabel(recruiter: Recruiter): string {
-  const company = distinctCompany(recruiter);
-  return company ? `${recruiter.name} (${company})` : recruiter.name;
+/** הטקסט שמופיע בשדה ובהשלמה: שם, ובסוגריים הארגון אם יש. */
+export function recruiterLabel(recruiter: Recruiter, org: string | null): string {
+  const distinct = distinctOrg(recruiter, org);
+  return distinct ? `${recruiter.name} (${distinct})` : recruiter.name;
 }
 
-/** השורה שמתחת לשם: הסוג, ואחריו החברה. */
-export function recruiterSubtitle(recruiter: Recruiter): string {
-  const kind = RECRUITER_KIND_LABELS[recruiter.kind];
-  const company = distinctCompany(recruiter);
-  return company ? `${kind} · ${company}` : kind;
+/** השורה שמתחת לשם: הסוג, התפקיד והארגון. */
+export function recruiterSubtitle(recruiter: Recruiter, org: string | null): string {
+  return [RECRUITER_KIND_LABELS[recruiter.kind], recruiter.title, distinctOrg(recruiter, org)]
+    .filter((part): part is string => !!part && part.trim() !== '')
+    .join(' · ');
 }
 
 function normalize(value: string): string {

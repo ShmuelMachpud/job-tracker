@@ -16,15 +16,32 @@ public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplicati
         builder.ToTable("Applications");
         builder.HasKey(a => a.Id);
 
-        builder.Property(a => a.Company).IsRequired().HasMaxLength(JobApplication.MaxNameLength);
+        builder.Ignore(a => a.CompanyName);
         builder.Property(a => a.Role).IsRequired().HasMaxLength(JobApplication.MaxNameLength);
 
-        // מחיקת מגייס לא מוחקת את המשרות שלו, רק מנתקת אותן
+        // מחיקת חברה, חברת השמה או פלטפורמה לא מוחקת משרות, רק מנתקת אותן
         builder
-            .HasOne<Recruiter>()
+            .HasOne<Company>()
             .WithMany()
-            .HasForeignKey(a => a.RecruiterId)
+            .HasForeignKey(a => a.CompanyId)
             .OnDelete(DeleteBehavior.SetNull);
+        builder
+            .HasOne<Agency>()
+            .WithMany()
+            .HasForeignKey(a => a.AgencyId)
+            .OnDelete(DeleteBehavior.SetNull);
+        builder
+            .HasOne<Platform>()
+            .WithMany()
+            .HasForeignKey(a => a.PlatformId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // אנשי הקשר נמחקים יחד עם המשרה
+        builder
+            .HasMany(a => a.Contacts)
+            .WithOne()
+            .HasForeignKey(c => c.ApplicationId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // הסטטוס נשמר כטקסט ("Interview") ולא כמספר, כדי שהוספת סטטוס לא תשבש נתונים קיימים
         builder.Property(a => a.Status).HasConversion<string>().HasMaxLength(20);

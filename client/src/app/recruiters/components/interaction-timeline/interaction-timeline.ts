@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { JobApplication } from '../../../applications/models/job-application';
+import { companyLabel } from '../../../applications/logic/job-labels';
 import {
   Interaction,
   INTERACTION_CHANNEL_ICONS,
@@ -50,7 +51,7 @@ export class InteractionTimeline {
       return null;
     }
     const job = this.jobsById().get(interaction.applicationId);
-    return job ? `${job.company} · ${job.role}` : null;
+    return job ? `${companyLabel(job)} · ${job.role}` : null;
   }
 
   protected edit(interaction: Interaction): void {

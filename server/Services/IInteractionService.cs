@@ -9,5 +9,5 @@ public interface IInteractionService
     Task<IReadOnlyList<Interaction>> GetAllAsync();
     Task<Result<InteractionResponse>> CreateAsync(InteractionRequest request);
     Task<Result<InteractionResponse>> UpdateAsync(Guid id, InteractionRequest request);
-    Task<bool> DeleteAsync(Guid id);
+    Task<Result<Recruiter>> DeleteAsync(Guid id);
 }
