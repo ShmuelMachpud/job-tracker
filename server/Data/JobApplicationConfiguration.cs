@@ -45,6 +45,9 @@ public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplicati
 
         // הסטטוס נשמר כטקסט ("Interview") ולא כמספר, כדי שהוספת סטטוס לא תשבש נתונים קיימים
         builder.Property(a => a.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(a => a.PostingKind).HasConversion<string>().HasMaxLength(20);
+        builder.Property(a => a.ApplyMethod).HasConversion<string>().HasMaxLength(20);
+        builder.Property(a => a.WorkMode).HasConversion<string>().HasMaxLength(20);
 
         // ההיסטוריה נשמרת כעמודת JSON אחת. היא תמיד נקראת ונשמרת יחד עם המשרה
         builder

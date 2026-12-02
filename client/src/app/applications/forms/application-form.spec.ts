@@ -8,6 +8,8 @@ import {
   applySuggestion,
   createApplicationForm,
   fillForm,
+  initialStatus,
+  missingFields,
   toDetailsRequest,
   toIsoTime,
 } from './application-form';
@@ -121,5 +123,93 @@ describe('contacts in the request', () => {
     form.controls.role.setValue('Backend');
 
     expect(toDetailsRequest(form.getRawValue()).companyName).toBeNull();
+  });
+});
+
+describe('missingFields by posting kind', () => {
+  function formWith(values: Partial<ReturnType<typeof newValue>>) {
+    const form = createApplicationForm(TestBed.inject(NonNullableFormBuilder));
+    form.patchValue(values);
+    return form.getRawValue();
+  }
+  function newValue() {
+    return createApplicationForm(TestBed.inject(NonNullableFormBuilder)).getRawValue();
+  }
+
+  it('requires the link, company, role and apply method for an applied listing', () => {
+    const value = formWith({ postingKind: 'listing' });
+
+    expect(missingFields(value, 'applied', true)).toEqual([
+      'role',
+      'url',
+      'companyName',
+      'applyMethod',
+    ]);
+  });
+
+  it('does not require the apply method before applying', () => {
+    const value = formWith({
+      postingKind: 'listing',
+      role: 'Backend',
+      url: 'https://x',
+      companyName: 'Wix',
+    });
+
+    expect(missingFields(value, 'notApplied', true)).toEqual([]);
+  });
+
+  it('requires the link, role and the poster for a post, but not the company', () => {
+    const value = formWith({ postingKind: 'post', applyMethod: 'email' });
+
+    expect(missingFields(value, 'applied', true)).toEqual(['role', 'url', 'channelContactId']);
+  });
+
+  it('requires only the recruiter and the summary for a new outreach', () => {
+    const value = formWith({ postingKind: 'outreach' });
+
+    expect(missingFields(value, 'recruiterOutreach', true)).toEqual([
+      'channelContactId',
+      'outreachSummary',
+    ]);
+    expect(missingFields(value, 'recruiterOutreach', false)).toEqual(['channelContactId']);
+  });
+
+  it('keeps the old rules (role only) without a kind', () => {
+    expect(missingFields(newValue(), 'applied', true)).toEqual(['role']);
+  });
+});
+
+describe('posting details in the request', () => {
+  it('sends the listing recruiter as a contact, not as the channel', () => {
+    const form = createApplicationForm(TestBed.inject(NonNullableFormBuilder));
+    form.patchValue({ postingKind: 'listing', channelContactId: 'r1' });
+
+    expect(toDetailsRequest(form.getRawValue()).contacts).toEqual([
+      { recruiterId: 'r1', isChannel: false },
+    ]);
+  });
+
+  it('keeps the apply link only for an external site, and the address only for messages', () => {
+    const form = createApplicationForm(TestBed.inject(NonNullableFormBuilder));
+    form.patchValue({ applyMethod: 'email', applyUrl: 'https://x', appliedTo: 'hr@x.com' });
+
+    const request = toDetailsRequest(form.getRawValue());
+
+    expect(request.applyUrl).toBeNull();
+    expect(request.appliedTo).toBe('hr@x.com');
+  });
+
+  it('shows an unspecified role as an empty field', () => {
+    const form = createApplicationForm(TestBed.inject(NonNullableFormBuilder));
+
+    fillForm(form, job({ role: 'לא צוין', postingKind: 'outreach' }), null);
+
+    expect(form.controls.role.value).toBe('');
+  });
+
+  it('starts an outreach as recruiter outreach and anything else as applied', () => {
+    expect(initialStatus('outreach')).toBe('recruiterOutreach');
+    expect(initialStatus('listing')).toBe('applied');
+    expect(initialStatus('')).toBe('applied');
   });
 });

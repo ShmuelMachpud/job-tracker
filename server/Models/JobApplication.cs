@@ -21,7 +21,26 @@ public record JobApplication
 
     /// <summary>חברת ההשמה שדרכה המשרה מתנהלת, אם יש.</summary>
     public Guid? AgencyId { get; init; }
+
+    /// <summary>הקישור שבו מצאתי את המשרה: המודעה, הפוסט, או קישור שהמגייסת שלחה.</summary>
     public string? Url { get; init; }
+
+    /// <summary>מודעה, פוסט או פנייה. null במשרות ישנות ובפלטפורמות שאין להן סוגים.</summary>
+    public PostingKind? PostingKind { get; init; }
+    public ApplyMethod? ApplyMethod { get; init; }
+
+    /// <summary>דף ההגשה, כשהגשתי באתר חיצוני.</summary>
+    public string? ApplyUrl { get; init; }
+
+    /// <summary>לאן שלחתי, כשהגשתי בהודעה, בוואטסאפ או במייל: כתובת, טלפון או שם.</summary>
+    public string? AppliedTo { get; init; }
+
+    /// <summary>עיר.</summary>
+    public string? Location { get; init; }
+    public WorkMode? WorkMode { get; init; }
+
+    /// <summary>הטקסט המלא של המודעה, הפוסט או הפנייה. נפרד מההערות.</summary>
+    public string? Description { get; init; }
     public string? Salary { get; init; }
     public string? NextAction { get; init; }
     public DateOnly? NextActionAt { get; init; }

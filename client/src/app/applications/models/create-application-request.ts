@@ -5,4 +5,6 @@ import { ApplicationStatus } from './application-status';
 export interface CreateApplicationRequest {
   details: ApplicationDetailsRequest;
   status: ApplicationStatus;
+  /** בפנייה של מגייסת: סיכום ההודעה, שנרשם ביומן הקשר שלה. */
+  outreachSummary?: string | null;
 }

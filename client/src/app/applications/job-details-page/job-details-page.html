@@ -77,7 +77,7 @@
                 <dt>תפקיד</dt>
                 <dd>{{ job.role }}</dd>
 
-                <dt>{{ job.status === 'notApplied' ? 'נשמרה' : 'הוגשה' }}</dt>
+                <dt>{{ dateLabel(job) }}</dt>
                 <dd>
                   {{ job.appliedAt | date: 'dd/MM/yyyy' }}
                   @if (job.appliedTime) {
@@ -85,8 +85,29 @@
                   }
                 </dd>
 
-                <dt>פלטפורמה</dt>
-                <dd>{{ platforms.nameOf(job.platformId) ?? '-' }}</dd>
+                <dt>מקור</dt>
+                <dd>{{ platformLabel(job) }}</dd>
+
+                @if (job.applyMethod) {
+                  <dt>הגשה</dt>
+                  <dd>
+                    @if (job.applyUrl && job.applyMethod === 'externalSite') {
+                      <a [href]="job.applyUrl" target="_blank" rel="noopener noreferrer">{{
+                        applyMethodLabels[job.applyMethod]
+                      }}</a>
+                    } @else {
+                      {{ applyMethodLabels[job.applyMethod] }}
+                    }
+                    @if (job.appliedTo) {
+                      <span class="secondary">· {{ job.appliedTo }}</span>
+                    }
+                  </dd>
+                }
+
+                @if (placeLabel(job); as place) {
+                  <dt>מיקום</dt>
+                  <dd>{{ place }}</dd>
+                }
 
                 @if (agencies.nameOf(job.agencyId); as agency) {
                   <dt>חברת השמה</dt>
@@ -141,6 +162,11 @@
               @if (job.notes) {
                 <h2>הערות</h2>
                 <p class="notes">{{ job.notes }}</p>
+              }
+
+              @if (job.description) {
+                <h2>תיאור המשרה</h2>
+                <p class="notes description">{{ job.description }}</p>
               }
             </section>
 

@@ -7,6 +7,8 @@ export const APPLICATION_STATUSES = [
   'offer',
   'rejected',
   'noResponse',
+  'recruiterOutreach',
+  'notRelevant',
 ] as const;
 
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
@@ -20,4 +22,6 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   offer: 'הצעה',
   rejected: 'נדחה',
   noResponse: 'אין מענה',
+  recruiterOutreach: 'פנייה ממגייסת',
+  notRelevant: 'לא רלוונטי',
 };

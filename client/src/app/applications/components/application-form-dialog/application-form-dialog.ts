@@ -1,7 +1,8 @@
 import { Component, computed, inject, Signal, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -13,8 +14,23 @@ import {
   addOtherContact,
   createApplicationForm,
   fillForm,
+  initialStatus,
+  missingFields,
   toDetailsRequest,
 } from '../../forms/application-form';
+import { isBeforeApplying } from '../../logic/status-groups';
+import {
+  APPLIED_TO_LABELS,
+  APPLY_METHOD_LABELS,
+  applyMethodsFor,
+  isMessageMethod,
+  POSTING_KIND_HINTS,
+  POSTING_KIND_LABELS,
+  POSTING_KINDS,
+  PostingKind,
+  WORK_MODE_LABELS,
+  WORK_MODES,
+} from '../../models/posting';
 import { serverMessage } from '../../../catalogs/components/catalog-form-dialog/catalog-form-dialog';
 import { NameField } from '../../../catalogs/components/name-field/name-field';
 import {
@@ -47,6 +63,7 @@ type BusyState = 'idle' | 'saving' | 'deleting';
   imports: [
     JobLinkImport,
     MatButtonModule,
+    MatButtonToggleModule,
     MatDialogModule,
     MatIconModule,
     NameField,
@@ -67,6 +84,12 @@ export class ApplicationFormDialog {
   protected readonly agencies = inject(AgenciesStore);
   protected readonly platforms = inject(PlatformsStore);
   protected readonly templateLabels = PLATFORM_TEMPLATE_LABELS;
+  protected readonly kinds = POSTING_KINDS;
+  protected readonly kindLabels = POSTING_KIND_LABELS;
+  protected readonly kindHints = POSTING_KIND_HINTS;
+  protected readonly applyMethodLabels = APPLY_METHOD_LABELS;
+  protected readonly workModes = WORK_MODES;
+  protected readonly workModeLabels = WORK_MODE_LABELS;
   private readonly dialogRef =
     inject<MatDialogRef<ApplicationFormDialog, ApplicationFormDialogResult>>(MatDialogRef);
 
@@ -89,13 +112,74 @@ export class ApplicationFormDialog {
     initialValue: this.statusControl.value,
   });
 
-  /** משרה שטרם הוגשה: התאריך הוא תאריך השמירה, לא תאריך ההגשה. */
-  protected readonly dateLabel = computed(() =>
-    this.status() === 'notApplied' ? 'תאריך שמירה' : 'תאריך הגשה',
+  private readonly value = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
+
+  /** מודעה, פוסט או פנייה. ריק בפלטפורמה שאין לה סוגים. */
+  protected readonly kind = computed(() => (this.value().postingKind ?? '') as PostingKind | '');
+
+  /** לפלטפורמה בתבנית לינקדאין יש סוגים, ולכל סוג טופס משלו. */
+  protected readonly hasKinds = computed(
+    () => this.platforms.byId().get(this.value().platformId ?? '')?.template === 'linkedIn',
   );
-  protected readonly timeLabel = computed(() =>
-    this.status() === 'notApplied' ? 'שעת שמירה' : 'שעת הגשה',
+
+  protected readonly applyMethods = computed(() => applyMethodsFor(this.kind() || null));
+  protected readonly applyMethod = computed(() => this.value().applyMethod ?? '');
+  protected readonly showApplyUrl = computed(() => this.applyMethod() === 'externalSite');
+  protected readonly showAppliedTo = computed(() => isMessageMethod(this.applyMethod() || null));
+  protected readonly appliedToLabel = computed(
+    () => APPLIED_TO_LABELS[this.applyMethod() || 'other'] ?? 'לאן שלחתי',
   );
+
+  /** בפנייה חדשה עוד לא הגשתי: דרך ההגשה ממולאת בהמשך, בעריכה. */
+  protected readonly showApplyMethod = computed(
+    () => !(this.kind() === 'outreach' && this.existing === null),
+  );
+  protected readonly isNewOutreach = computed(
+    () => this.kind() === 'outreach' && this.existing === null,
+  );
+
+  protected readonly urlLabel = computed(() => {
+    switch (this.kind()) {
+      case 'listing':
+        return 'קישור למודעה בלינקדאין';
+      case 'post':
+        return 'קישור לפוסט';
+      case 'outreach':
+        return 'קישור למשרה (אם המגייסת שלחה)';
+      default:
+        return 'קישור למשרה';
+    }
+  });
+
+  /** השדה הראשון של איש קשר: מי זה, לפי הסוג. */
+  protected readonly contactLabel = computed(() => {
+    switch (this.kind()) {
+      case 'listing':
+        return 'מגייסת מהמודעה (אם יש)';
+      case 'post':
+        return 'מפרסם הפוסט';
+      case 'outreach':
+        return 'המגייסת שפנתה';
+      default:
+        return 'דרך מי (ערוץ)';
+    }
+  });
+
+  /** משרה שעוד לא הוגשה: התאריך הוא תאריך השמירה או הפנייה, לא תאריך ההגשה. */
+  protected readonly dateLabel = computed(() => {
+    if (this.kind() === 'outreach' && this.status() === 'recruiterOutreach') {
+      return 'תאריך הפנייה';
+    }
+    return isBeforeApplying(this.status()) ? 'תאריך שמירה' : 'תאריך הגשה';
+  });
+  protected readonly timeLabel = computed(() => {
+    if (this.kind() === 'outreach' && this.status() === 'recruiterOutreach') {
+      return 'שעת הפנייה';
+    }
+    return isBeforeApplying(this.status()) ? 'שעת שמירה' : 'שעת הגשה';
+  });
 
   protected readonly busy = signal<BusyState>('idle');
   protected readonly confirmingDelete = signal(false);
@@ -113,13 +197,9 @@ export class ApplicationFormDialog {
     this.platforms.choicesFor(this.existing?.platformId ?? null),
   );
 
-  private readonly contactIds = toSignal(this.form.valueChanges, {
-    initialValue: this.form.getRawValue(),
-  });
-
   /** אנשי הקשר שכבר נבחרו, כדי שלא יוצעו שוב בשדה אחר. */
   protected readonly chosenContacts = computed(() => {
-    const value = this.contactIds();
+    const value = this.value();
     return [value.channelContactId ?? '', ...(value.otherContactIds ?? [])].filter(
       (id) => id !== '',
     );
@@ -132,6 +212,47 @@ export class ApplicationFormDialog {
     if (this.existing) {
       fillForm(this.form, this.existing, this.agencies.nameOf(this.existing.agencyId));
     }
+    this.followPlatformAndKind();
+  }
+
+  /**
+   * פלטפורמה בתבנית לינקדאין מתחילה כמודעה, ופלטפורמה אחרת מוחקת את הסוג.
+   * במשרה חדשה הסוג קובע גם את סטטוס ההתחלה (פנייה מתחילה ב"פנייה ממגייסת").
+   * דרך הגשה שלא מתאימה לסוג החדש מתנקה.
+   */
+  private followPlatformAndKind(): void {
+    const { platformId, postingKind, applyMethod } = this.form.controls;
+
+    platformId.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => {
+      const isLinkedIn = this.platforms.byId().get(id)?.template === 'linkedIn';
+      if (!isLinkedIn) {
+        postingKind.setValue('');
+      } else if (postingKind.value === '') {
+        postingKind.setValue('listing');
+      }
+    });
+
+    postingKind.valueChanges.pipe(takeUntilDestroyed()).subscribe((kind) => {
+      if (this.existing === null) {
+        this.statusControl.setValue(initialStatus(kind));
+      }
+      const method = applyMethod.value;
+      if (method !== '' && !applyMethodsFor(kind || null).includes(method)) {
+        applyMethod.setValue('');
+      }
+      this.clearRequiredErrors();
+    });
+  }
+
+  /**
+   * שגיאות "חובה" נקבעות בשמירה לפי הסוג. כשהסוג משתנה הן כבר לא נכונות:
+   * בדיקה מחדש של כל שדה מוחקת אותן ומשאירה רק את הבדיקות הקבועות (למשל קישור תקין).
+   */
+  private clearRequiredErrors(): void {
+    for (const control of Object.values(this.form.controls)) {
+      control.updateValueAndValidity({ emitEvent: false });
+    }
+    this.error.set(null);
   }
 
   protected addContact(): void {
@@ -143,16 +264,27 @@ export class ApplicationFormDialog {
   }
 
   protected save(): void {
-    if (this.form.invalid) {
+    const value = this.form.getRawValue();
+    const missing = missingFields(value, this.statusControl.value, this.existing === null);
+    for (const field of missing) {
+      const control = this.form.get(field);
+      control?.setErrors({ ...control.errors, required: true });
+    }
+    if (this.form.invalid || missing.length > 0) {
       this.form.markAllAsTouched();
+      this.error.set(missing.length > 0 ? 'חסרים שדות חובה, הם מסומנים באדום.' : null);
       return;
     }
 
-    const details = toDetailsRequest(this.form.getRawValue());
+    const details = toDetailsRequest(value);
     const existing = this.existing;
     const save$: Observable<JobApplication> = existing
       ? this.store.update(existing.id, details)
-      : this.store.create({ details, status: this.statusControl.value });
+      : this.store.create({
+          details,
+          status: this.statusControl.value,
+          outreachSummary: this.isNewOutreach() ? value.outreachSummary.trim() : null,
+        });
     const kind = existing ? 'updated' : 'created';
 
     this.start('saving');

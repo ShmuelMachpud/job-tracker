@@ -12,6 +12,7 @@ public class ApplicationService : IApplicationService
     private readonly ICatalogRepository<Platform> _platforms;
     private readonly ICatalogRepository<Company> _companies;
     private readonly CatalogLinks _links;
+    private readonly IInteractionService _interactions;
     private readonly TimeProvider _time;
 
     public ApplicationService(
@@ -20,9 +21,11 @@ public class ApplicationService : IApplicationService
         ICatalogRepository<Platform> platforms,
         ICatalogRepository<Company> companies,
         CatalogLinks links,
+        IInteractionService interactions,
         TimeProvider time
     )
     {
+        _interactions = interactions;
         _repository = repository;
         _recruiters = recruiters;
         _platforms = platforms;
@@ -44,13 +47,21 @@ public class ApplicationService : IApplicationService
             );
         }
 
-        var errors = await ValidateAsync(details);
+        // בלי סטטוס בבקשה, משרה חדשה מתחילה כ"הוגש", כמו קודם. פנייה של מגייסת מתחילה כ"פנייה ממגייסת"
+        var status = request.Status
+            ?? (
+                details.PostingKind == PostingKind.Outreach
+                    ? ApplicationStatus.RecruiterOutreach
+                    : ApplicationStatus.Applied
+            );
+
+        var errors = await ValidateAsync(details, status);
+        if (details.PostingKind == PostingKind.Outreach && Clean(request.OutreachSummary) is null)
+            errors["outreachSummary"] = ["חובה לכתוב סיכום של הפנייה"];
         if (errors.Count > 0)
             return Result<JobApplication>.Invalid(errors);
 
         var now = _time.GetUtcNow();
-        // בלי סטטוס בבקשה, משרה חדשה מתחילה כ"הוגש", כמו קודם
-        var status = request.Status ?? ApplicationStatus.Applied;
         var appliedAt = details.AppliedAt ?? AppTimeZone.Today(_time);
 
         var id = Guid.NewGuid();
@@ -72,7 +83,31 @@ public class ApplicationService : IApplicationService
         );
 
         await _repository.AddAsync(application);
+
+        if (application.PostingKind == PostingKind.Outreach)
+            await LogOutreachAsync(application, request.OutreachSummary!);
+
         return Result<JobApplication>.Success(await WithCompanyNameAsync(application));
+    }
+
+    /// <summary>
+    /// ההודעה של המגייסת נרשמת ביומן הקשר שלה: "פנו אליי", בלינקדאין, בתאריך הפנייה.
+    /// כך "קשר אחרון" שלה מתעדכן, והפנייה מופיעה גם בעמוד המשרה.
+    /// </summary>
+    private async Task LogOutreachAsync(JobApplication application, string summary)
+    {
+        var recruiterId = application.Contacts.First(c => c.IsChannel).RecruiterId;
+        await _interactions.CreateAsync(
+            new InteractionRequest(
+                recruiterId,
+                application.Id,
+                application.AppliedAt,
+                InteractionChannel.LinkedIn,
+                InteractionDirection.Incoming,
+                summary,
+                null
+            )
+        );
     }
 
     public async Task<Result<JobApplication>> UpdateAsync(
@@ -80,13 +115,13 @@ public class ApplicationService : IApplicationService
         ApplicationDetailsRequest request
     )
     {
-        var errors = await ValidateAsync(request);
-        if (errors.Count > 0)
-            return Result<JobApplication>.Invalid(errors);
-
         var existing = await _repository.GetByIdAsync(id);
         if (existing is null)
             return Result<JobApplication>.NotFound();
+
+        var errors = await ValidateAsync(request, existing.Status);
+        if (errors.Count > 0)
+            return Result<JobApplication>.Invalid(errors);
 
         var appliedAt = request.AppliedAt ?? existing.AppliedAt;
         var updated = await ApplyAsync(
@@ -148,12 +183,21 @@ public class ApplicationService : IApplicationService
         application with
         {
             CompanyId = await _links.ResolveCompanyAsync(details.CompanyId, details.CompanyName),
-            Role = details.Role!.Trim(),
+            // בפנייה התפקיד לא תמיד ידוע. כמו במודעה שלא חשפה אותו, נרשם "לא צוין"
+            Role = Clean(details.Role) ?? NotSpecified,
             AppliedAt = appliedAt,
             AppliedTime = details.AppliedTime,
             PlatformId = details.PlatformId,
             AgencyId = await _links.ResolveAgencyAsync(details.AgencyId, details.AgencyName),
             Url = Clean(details.Url),
+            PostingKind = details.PostingKind,
+            ApplyMethod = details.ApplyMethod,
+            ApplyUrl =
+                details.ApplyMethod == ApplyMethod.ExternalSite ? Clean(details.ApplyUrl) : null,
+            AppliedTo = IsMessage(details.ApplyMethod) ? Clean(details.AppliedTo) : null,
+            Location = Clean(details.Location),
+            WorkMode = details.WorkMode,
+            Description = Clean(details.Description),
             Salary = Clean(details.Salary),
             NextAction = Clean(details.NextAction),
             NextActionAt = details.NextActionAt,
@@ -212,17 +256,26 @@ public class ApplicationService : IApplicationService
     }
 
     private async Task<Dictionary<string, string[]>> ValidateAsync(
-        ApplicationDetailsRequest request
+        ApplicationDetailsRequest request,
+        ApplicationStatus status
     )
     {
         var errors = new Dictionary<string, string[]>();
 
-        ValidateName(errors, "role", request.Role, "תפקיד");
+        if (request.PostingKind != PostingKind.Outreach || Clean(request.Role) is not null)
+            ValidateName(errors, "role", request.Role, "תפקיד");
         await _links.ValidateCompanyAsync(errors, request.CompanyId, request.CompanyName);
         await _links.ValidateAgencyAsync(errors, request.AgencyId, request.AgencyName);
 
-        if (request.PlatformId is { } platformId && !await _platforms.ExistsAsync(platformId))
-            errors["platformId"] = ["הפלטפורמה לא נמצאה. ייתכן שנמחקה"];
+        Platform? platform = null;
+        if (request.PlatformId is { } platformId)
+        {
+            platform = await _platforms.GetByIdAsync(platformId);
+            if (platform is null)
+                errors["platformId"] = ["הפלטפורמה לא נמצאה. ייתכן שנמחקה"];
+        }
+
+        ValidatePosting(errors, request, status, platform);
 
         var contacts = request.Contacts ?? [];
         if (contacts.Any(c => c.RecruiterId is null))
@@ -245,6 +298,84 @@ public class ApplicationService : IApplicationService
 
         return errors;
     }
+
+    /// <summary>
+    /// החוקים של כל סוג משרה בלינקדאין (ראו docs/spec-sources-recruiters.md):
+    /// מודעה: קישור, חברה, והגשה ב־Easy Apply או באתר חיצוני.
+    /// פוסט: קישור ומפרסם (איש הקשר שמסומן כערוץ), והגשה בכל דרך חוץ מ־Easy Apply.
+    /// פנייה: המגייסת (ערוץ). דרך ההגשה ממולאת רק כשבאמת שולחים קורות חיים.
+    /// דרך הגשה חובה כשהמשרה כבר הוגשה.
+    /// </summary>
+    private static void ValidatePosting(
+        Dictionary<string, string[]> errors,
+        ApplicationDetailsRequest request,
+        ApplicationStatus status,
+        Platform? platform
+    )
+    {
+        if (Clean(request.ApplyUrl) is { } applyUrl && !Text.IsWebUrl(applyUrl))
+            errors["applyUrl"] = ["קישור לא תקין. צריך כתובת מלאה שמתחילה ב־https://"];
+
+        if (request.PostingKind is not { } kind)
+            return;
+
+        if (platform is not null && platform.Template != PlatformTemplate.LinkedIn)
+        {
+            errors["postingKind"] =
+            [
+                "סוג משרה (מודעה, פוסט, פנייה) מתאים רק לפלטפורמה בתבנית לינקדאין",
+            ];
+            return;
+        }
+
+        var hasChannel = (request.Contacts ?? []).Any(c => c.IsChannel);
+        var applied =
+            status
+            is not (
+                ApplicationStatus.NotApplied
+                or ApplicationStatus.RecruiterOutreach
+                or ApplicationStatus.NotRelevant
+            );
+
+        switch (kind)
+        {
+            case PostingKind.Listing:
+                if (Clean(request.Url) is null)
+                    errors["url"] = ["חובה להדביק את הקישור למודעה"];
+                if (!CatalogLinks.HasValue(request.CompanyId, request.CompanyName))
+                    errors["companyId"] = ["במודעה חובה למלא חברה"];
+                if (
+                    request.ApplyMethod
+                    is not (null or ApplyMethod.EasyApply or ApplyMethod.ExternalSite)
+                )
+                    errors["applyMethod"] = ["במודעה מגישים ב־Easy Apply או באתר חיצוני"];
+                break;
+
+            case PostingKind.Post:
+                if (Clean(request.Url) is null)
+                    errors["url"] = ["חובה להדביק את הקישור לפוסט"];
+                if (!hasChannel)
+                    errors["contacts"] = ["חובה לבחור את מפרסם הפוסט"];
+                if (request.ApplyMethod == ApplyMethod.EasyApply)
+                    errors["applyMethod"] = ["Easy Apply קיים רק במודעות"];
+                break;
+
+            case PostingKind.Outreach:
+                if (!hasChannel)
+                    errors["contacts"] = ["חובה לבחור את המגייסת שפנתה"];
+                break;
+        }
+
+        if (applied && kind != PostingKind.Outreach && request.ApplyMethod is null)
+            errors.TryAdd("applyMethod", ["חובה לבחור איך הגשת"]);
+    }
+
+    /// <summary>הגשה בהודעה, בוואטסאפ או במייל: שומרים גם לאן נשלחו קורות החיים.</summary>
+    private static bool IsMessage(ApplyMethod? method) =>
+        method is ApplyMethod.LinkedInMessage or ApplyMethod.WhatsApp or ApplyMethod.Email;
+
+    /// <summary>מה שנרשם כשהמודעה או הפנייה לא חשפו את התפקיד. האתר מציג במקומו "משרה בלי פרטים".</summary>
+    private const string NotSpecified = "לא צוין";
 
     private static void ValidateName(
         Dictionary<string, string[]> errors,

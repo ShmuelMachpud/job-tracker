@@ -1,4 +1,13 @@
-import { Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
 import {
@@ -55,6 +64,7 @@ export class RecruiterPicker implements OnInit {
   private readonly store = inject(RecruitersStore);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly changeDetector = inject(ChangeDetectorRef);
 
   protected readonly text = new FormControl<PickerValue>('', { nonNullable: true });
   private readonly typed = signal('');
@@ -85,6 +95,11 @@ export class RecruiterPicker implements OnInit {
     const control = this.control();
     control.addValidators(this.unmatched);
     this.destroyRef.onDestroy(() => control.removeValidators(this.unmatched));
+
+    // הטופס שמסביב יכול לסמן את השדה כחובה או כ"נגעו בו" (למשל בשמירה), וצריך להציג את השגיאה
+    control.events
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.changeDetector.markForCheck());
 
     const selected = control.value ? this.store.byId().get(control.value) : undefined;
     this.text.setValue(selected ?? '');

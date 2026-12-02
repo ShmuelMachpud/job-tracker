@@ -30,6 +30,8 @@ import { RecruitersStore } from '../../recruiters/state/recruiters-store';
 import { RECRUITER_KIND_LABELS } from '../../recruiters/models/recruiter';
 import { AgenciesStore, CompaniesStore, PlatformsStore } from '../../catalogs/state/catalog-store';
 import { channelContactId } from '../logic/contacts';
+import { isBeforeApplying } from '../logic/status-groups';
+import { APPLY_METHOD_LABELS, POSTING_KIND_LABELS, WORK_MODE_LABELS } from '../models/posting';
 
 /** כל מה שידוע על משרה אחת: הפרטים, היסטוריית הסטטוסים ויומן הקשר עם המגייס. */
 @Component({
@@ -62,6 +64,33 @@ export class JobDetailsPage implements OnInit {
   protected readonly agencies = inject(AgenciesStore);
   protected readonly platforms = inject(PlatformsStore);
   protected readonly kindLabels = RECRUITER_KIND_LABELS;
+  protected readonly postingKindLabels = POSTING_KIND_LABELS;
+  protected readonly applyMethodLabels = APPLY_METHOD_LABELS;
+  protected readonly workModeLabels = WORK_MODE_LABELS;
+
+  /** הכותרת של התאריך: מתי הוגשה, או מתי נשמרה או התקבלה הפנייה כשעוד לא הוגשה. */
+  protected dateLabel(job: JobApplication): string {
+    if (job.status === 'recruiterOutreach') {
+      return 'פנייה';
+    }
+    return isBeforeApplying(job.status) ? 'נשמרה' : 'הוגשה';
+  }
+
+  /** "מודעה בלינקדאין", או רק שם הפלטפורמה. */
+  protected platformLabel(job: JobApplication): string {
+    const platform = this.platforms.nameOf(job.platformId);
+    if (!platform) {
+      return '-';
+    }
+    return job.postingKind ? `${this.postingKindLabels[job.postingKind]} ב־${platform}` : platform;
+  }
+
+  /** "מהמשרד · תל אביב" */
+  protected placeLabel(job: JobApplication): string | null {
+    const parts = [job.workMode ? this.workModeLabels[job.workMode] : null, job.location];
+    const known = parts.filter((part): part is string => !!part);
+    return known.length > 0 ? known.join(' · ') : null;
+  }
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly router = inject(Router);

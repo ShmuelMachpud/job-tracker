@@ -1,3 +1,5 @@
+using Server.Models;
+
 namespace Server.Contracts;
 
 /// <summary>
@@ -15,6 +17,13 @@ public record ApplicationDetailsRequest(
     Guid? AgencyId,
     string? AgencyName,
     string? Url,
+    PostingKind? PostingKind,
+    ApplyMethod? ApplyMethod,
+    string? ApplyUrl,
+    string? AppliedTo,
+    string? Location,
+    WorkMode? WorkMode,
+    string? Description,
     string? Salary,
     string? NextAction,
     DateOnly? NextActionAt,

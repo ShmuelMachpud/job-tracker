@@ -1,4 +1,5 @@
 import { ApplicationContact, IsoDate, IsoTime } from './job-application';
+import { ApplyMethod, PostingKind, WorkMode } from './posting';
 
 /**
  * מה שהאתר שולח ביצירה ובעדכון. מקביל ל־ApplicationDetailsRequest בשרת.
@@ -14,6 +15,13 @@ export interface ApplicationDetailsRequest {
   agencyId: string | null;
   agencyName: string | null;
   url: string | null;
+  postingKind: PostingKind | null;
+  applyMethod: ApplyMethod | null;
+  applyUrl: string | null;
+  appliedTo: string | null;
+  location: string | null;
+  workMode: WorkMode | null;
+  description: string | null;
   salary: string | null;
   nextAction: string | null;
   nextActionAt: IsoDate | null;

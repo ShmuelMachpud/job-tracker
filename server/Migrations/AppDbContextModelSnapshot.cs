@@ -199,14 +199,30 @@ namespace Server.Migrations
                     b.Property<TimeOnly?>("AppliedTime")
                         .HasColumnType("time without time zone");
 
+                    b.Property<string>("AppliedTo")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ApplyMethod")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("ApplyUrl")
+                        .HasColumnType("text");
+
                     b.Property<Guid?>("CompanyId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
                     b.Property<string>("History")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Location")
                         .HasColumnType("text");
 
                     b.Property<string>("NextAction")
@@ -220,6 +236,10 @@ namespace Server.Migrations
 
                     b.Property<Guid?>("PlatformId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("PostingKind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<string>("Role")
                         .IsRequired()
@@ -239,6 +259,10 @@ namespace Server.Migrations
 
                     b.Property<string>("Url")
                         .HasColumnType("text");
+
+                    b.Property<string>("WorkMode")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.HasKey("Id");
 

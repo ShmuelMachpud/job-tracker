@@ -10,4 +10,10 @@ public enum ApplicationStatus
     Offer,
     Rejected,
     NoResponse,
+
+    /// <summary>מגייסת פנתה, עוד לא הגשתי.</summary>
+    RecruiterOutreach,
+
+    /// <summary>לא מעניין אותי. נשמר כדי לזכור את המגייסת והחברה.</summary>
+    NotRelevant,
 }

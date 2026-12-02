@@ -30,3 +30,10 @@ describe('archive', () => {
     expect(countByView(applications)).toEqual({ active: 3, archive: 2 });
   });
 });
+
+describe('not relevant', () => {
+  it('moves a job marked not relevant to the archive, but keeps a recruiter outreach active', () => {
+    expect(isArchived('notRelevant')).toBe(true);
+    expect(isArchived('recruiterOutreach')).toBe(false);
+  });
+});

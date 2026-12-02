@@ -201,3 +201,10 @@ app-interaction-timeline {
     flex-basis: 100%;
   }
 }
+
+// טקסט ארוך של מודעה: גובה מוגבל עם גלילה, כדי שהפרטים מתחתיו לא ייעלמו
+.description {
+  max-block-size: 320px;
+  overflow-y: auto;
+  font-size: 0.875rem;
+}

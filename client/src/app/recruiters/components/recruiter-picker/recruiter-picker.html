@@ -12,7 +12,13 @@
       <mat-icon>close</mat-icon>
     </button>
   }
-  <mat-error>בחר איש קשר מהרשימה, או הוסף איש קשר חדש</mat-error>
+  <mat-error>
+    @if (control().hasError('required')) {
+      חובה לבחור {{ label() }}
+    } @else {
+      בחר איש קשר מהרשימה, או הוסף איש קשר חדש
+    }
+  </mat-error>
 
   <mat-autocomplete
     #auto="matAutocomplete"
