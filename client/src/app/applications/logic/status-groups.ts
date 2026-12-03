@@ -7,10 +7,14 @@ const CLOSED: ReadonlySet<ApplicationStatus> = new Set(['rejected', 'noResponse'
 /** שלבים שמשמעותם שהגעת לראיון או הלאה. */
 const INTERVIEW_STAGE: ReadonlySet<ApplicationStatus> = new Set(['interview', 'homeTask', 'offer']);
 
-/** סטטוסים שאינם תגובה מהחברה. כל סטטוס אחר, גם "נדחה", הוא תגובה. */
+/**
+ * סטטוסים שאינם תגובה מהחברה. כל סטטוס אחר, גם "נדחה", הוא תגובה.
+ * "התקבלו קו"ח" הוא בדרך כלל אישור אוטומטי, ולכן לא נחשב תגובה.
+ */
 const NO_RESPONSE: ReadonlySet<ApplicationStatus> = new Set([
   'notApplied',
   'applied',
+  'cvReceived',
   'noResponse',
   'recruiterOutreach',
   'notRelevant',

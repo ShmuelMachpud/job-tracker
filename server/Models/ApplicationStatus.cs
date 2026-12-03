@@ -4,6 +4,9 @@ public enum ApplicationStatus
 {
     NotApplied,
     Applied,
+
+    /// <summary>החברה אישרה שקורות החיים התקבלו. עוד לא תגובה של ממש.</summary>
+    CvReceived,
     Screening,
     Interview,
     HomeTask,
