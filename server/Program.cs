@@ -1,9 +1,18 @@
 using Server.Common;
 using Server.Data;
-using Server.Endpoints;
-using Server.Extraction.Fetching;
-using Server.Extraction.Parsing;
-using Server.Services;
+using Server.Features.Applications.Endpoints;
+using Server.Features.Applications.Services;
+using Server.Features.Auth.Endpoints;
+using Server.Features.Catalogs.Endpoints;
+using Server.Features.Catalogs.Services;
+using Server.Features.Interactions.Endpoints;
+using Server.Features.Interactions.Services;
+using Server.Features.JobExtraction.Endpoints;
+using Server.Features.JobExtraction.Fetching;
+using Server.Features.JobExtraction.Parsing;
+using Server.Features.JobExtraction.Services;
+using Server.Features.Recruiters.Endpoints;
+using Server.Features.Recruiters.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
