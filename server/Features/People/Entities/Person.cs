@@ -26,7 +26,7 @@ public record Person
     public string? LinkedIn { get; init; }
     public string? Notes { get; init; }
 
-    /// <summary>מחושב מיומן הקשר. לא ממולא ידנית.</summary>
+    /// <summary>מחושב מהפעולות מול האדם. לא ממולא ידנית.</summary>
     public DateOnly? LastContactAt { get; init; }
     public string? NextAction { get; init; }
     public DateOnly? NextActionAt { get; init; }

@@ -1,0 +1,19 @@
+import { Activity } from '../models/activity';
+
+/** החדשה ביותר למעלה. באותו יום, מה שנרשם אחרון למעלה. */
+export function sortActivities(activities: readonly Activity[]): Activity[] {
+  return [...activities].sort(
+    (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
+  );
+}
+
+export function activitiesFor(
+  activities: readonly Activity[],
+  filter: { personId?: string; applicationId?: string },
+): Activity[] {
+  return activities.filter(
+    (item) =>
+      (filter.personId === undefined || item.personId === filter.personId) &&
+      (filter.applicationId === undefined || item.applicationId === filter.applicationId),
+  );
+}

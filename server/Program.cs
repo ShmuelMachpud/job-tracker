@@ -1,12 +1,12 @@
 using Server.Common;
 using Server.Data;
+using Server.Features.Activities.Endpoints;
+using Server.Features.Activities.Services;
 using Server.Features.Applications.Endpoints;
 using Server.Features.Applications.Services;
 using Server.Features.Auth.Endpoints;
 using Server.Features.Catalogs.Endpoints;
 using Server.Features.Catalogs.Services;
-using Server.Features.Interactions.Endpoints;
-using Server.Features.Interactions.Services;
 using Server.Features.JobExtraction.Endpoints;
 using Server.Features.JobExtraction.Fetching;
 using Server.Features.JobExtraction.Parsing;
@@ -37,7 +37,7 @@ builder.Services.AddScoped<PlatformService>();
 
 // אנשים
 builder.Services.AddScoped<IPersonService, PersonService>();
-builder.Services.AddScoped<IInteractionService, InteractionService>();
+builder.Services.AddScoped<IActivityService, ActivityService>();
 
 // חילוץ פרטי משרה מקישור
 builder
@@ -83,7 +83,7 @@ app.MapApplicationEndpoints();
 app.MapOrganizationEndpoints();
 app.MapCatalogEndpoints();
 app.MapPersonEndpoints();
-app.MapInteractionEndpoints();
+app.MapActivityEndpoints();
 app.MapJobExtractionEndpoints();
 
 // כתובת /api שלא קיימת מחזירה 404, ולא את דף האתר

@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Server.Features.Activities.Entities;
 using Server.Features.Applications.Entities;
 using Server.Features.Catalogs.Entities;
-using Server.Features.Interactions.Entities;
 using Server.Features.Organizations.Entities;
 using Server.Features.People.Entities;
 
@@ -20,7 +20,7 @@ public class AppDbContext : DbContext, IDataProtectionKeyContext
 
     public DbSet<Person> People => Set<Person>();
 
-    public DbSet<Interaction> Interactions => Set<Interaction>();
+    public DbSet<Activity> Activities => Set<Activity>();
 
     public DbSet<Organization> Organizations => Set<Organization>();
 

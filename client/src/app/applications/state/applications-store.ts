@@ -52,6 +52,11 @@ export class ApplicationsStore {
     }
   }
 
+  /** משרה שהשתנתה בשרת דרך פעולה אחרת (למשל "שלחתי קו״ח" שעדכן את הסטטוס). */
+  replace(updated: JobApplication): void {
+    this.items.update((list) => list.map((item) => (item.id === updated.id ? updated : item)));
+  }
+
   /** איש קשר נמחק: השרת כבר ניתק אותו מהמשרות, וכאן מעדכנים את העותק שבזיכרון. */
   detachPerson(personId: string): void {
     this.items.update((list) =>
@@ -119,9 +124,5 @@ export class ApplicationsStore {
         this.load();
       },
     });
-  }
-
-  private replace(updated: JobApplication): void {
-    this.items.update((list) => list.map((item) => (item.id === updated.id ? updated : item)));
   }
 }

@@ -100,21 +100,22 @@
             </section>
 
             <section class="surface-card log" aria-labelledby="log-title">
-              <h2 id="log-title" class="list-title">יומן קשר</h2>
+              <h2 id="log-title" class="list-title">פעולות</h2>
               <div class="log-body">
-                <app-interaction-form [person]="person" [jobs]="jobs()" />
+                <app-activity-form [person]="person" [jobs]="jobs()" />
 
-                @if (interactions.loadState() === 'loading') {
+                @if (activities.loadState() === 'loading') {
                   <mat-progress-bar mode="indeterminate" />
                 } @else if (log().length === 0) {
                   <p class="empty-log">
-                    עדיין אין רשומות. כל שיחה, מייל או הודעה שתרשום כאן יעדכנו גם את "קשר אחרון".
+                    עדיין אין פעולות. כל פעולה שתרשום כאן תעדכן גם את "קשר אחרון".
                   </p>
                 } @else {
-                  <app-interaction-timeline
-                    [interactions]="log()"
+                  <app-activity-timeline
+                    [activities]="log()"
                     [jobs]="jobs()"
                     [person]="person"
+                    [showPerson]="false"
                   />
                 }
               </div>

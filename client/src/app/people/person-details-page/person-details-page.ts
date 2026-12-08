@@ -7,6 +7,10 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 
+import { ActivityForm } from '../../activities/components/activity-form/activity-form';
+import { ActivityTimeline } from '../../activities/components/activity-timeline/activity-timeline';
+import { activitiesFor } from '../../activities/logic/activities';
+import { ActivitiesStore } from '../../activities/state/activities-store';
 import {
   ApplicationsTable,
   StatusChangeEvent,
@@ -20,24 +24,20 @@ import {
   PersonFormDialogData,
   PersonFormDialogResult,
 } from '../components/person-form-dialog/person-form-dialog';
-import { InteractionForm } from '../components/interaction-form/interaction-form';
-import { InteractionTimeline } from '../components/interaction-timeline/interaction-timeline';
-import { interactionsFor } from '../logic/interactions';
 import { personSubtitle } from '../logic/person-summary';
 import { hasPerson } from '../../applications/logic/job-people';
 import { OrganizationsStore } from '../../catalogs/state/catalog-store';
 import { Person } from '../models/person';
-import { InteractionsStore } from '../state/interactions-store';
 import { PeopleStore } from '../state/people-store';
 
 @Component({
   imports: [
+    ActivityForm,
+    ActivityTimeline,
     AppShell,
     ApplicationsTable,
     CompanyAvatar,
     DatePipe,
-    InteractionForm,
-    InteractionTimeline,
     MatButtonModule,
     MatIconModule,
     MatProgressBarModule,
@@ -53,7 +53,7 @@ export class PersonDetailsPage implements OnInit {
 
   protected readonly store = inject(PeopleStore);
   protected readonly applications = inject(ApplicationsStore);
-  protected readonly interactions = inject(InteractionsStore);
+  protected readonly activities = inject(ActivitiesStore);
   private readonly organizations = inject(OrganizationsStore);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
@@ -86,13 +86,13 @@ export class PersonDetailsPage implements OnInit {
   );
 
   protected readonly log = computed(() =>
-    interactionsFor(this.interactions.interactions(), { personId: this.id() }),
+    activitiesFor(this.activities.activities(), { personId: this.id() }),
   );
 
   ngOnInit(): void {
     this.store.ensureLoaded();
     this.applications.ensureLoaded();
-    this.interactions.ensureLoaded();
+    this.activities.ensureLoaded();
   }
 
   protected edit(person: Person): void {

@@ -28,7 +28,7 @@ export interface Person {
   email: string | null;
   linkedIn: string | null;
   notes: string | null;
-  /** מחושב בשרת מיומן הקשר. */
+  /** מחושב בשרת מהפעולות מול האדם. */
   lastContactAt: IsoDate | null;
   nextAction: string | null;
   nextActionAt: IsoDate | null;
