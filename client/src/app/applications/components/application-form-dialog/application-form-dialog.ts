@@ -11,10 +11,11 @@ import { MatSelectModule } from '@angular/material/select';
 import { Observable } from 'rxjs';
 
 import {
-  addOtherContact,
+  addOtherPerson,
   createApplicationForm,
   fillForm,
   initialStatus,
+  mainRoleFor,
   missingFields,
   toDetailsRequest,
 } from '../../forms/application-form';
@@ -36,7 +37,7 @@ import { NameField } from '../../../catalogs/components/name-field/name-field';
 import { OrganizationsStore, PlatformsStore } from '../../../catalogs/state/catalog-store';
 import { PLATFORM_TEMPLATE_LABELS } from '../../../catalogs/models/catalog';
 import { APPLICATION_STATUSES, ApplicationStatus } from '../../models/application-status';
-import { JobApplication } from '../../models/job-application';
+import { JOB_ROLE_LABELS, JOB_ROLES, JobApplication } from '../../models/job-application';
 import { ApplicationsStore } from '../../state/applications-store';
 import { JobLinkImport } from '../job-link-import/job-link-import';
 import { StatusBadge } from '../status-badge/status-badge';
@@ -81,6 +82,8 @@ export class ApplicationFormDialog {
   protected readonly templateLabels = PLATFORM_TEMPLATE_LABELS;
   protected readonly kinds = POSTING_KINDS;
   protected readonly kindLabels = POSTING_KIND_LABELS;
+  protected readonly roles = JOB_ROLES;
+  protected readonly roleLabels = JOB_ROLE_LABELS;
   protected readonly kindHints = POSTING_KIND_HINTS;
   protected readonly applyMethodLabels = APPLY_METHOD_LABELS;
   protected readonly workModes = WORK_MODES;
@@ -148,7 +151,7 @@ export class ApplicationFormDialog {
     }
   });
 
-  /** השדה הראשון של איש קשר: מי זה, לפי הסוג. */
+  /** השדה של האדם הראשי: מי זה, לפי הסוג. */
   protected readonly contactLabel = computed(() => {
     switch (this.kind()) {
       case 'listing':
@@ -158,7 +161,7 @@ export class ApplicationFormDialog {
       case 'outreach':
         return 'המגייסת שפנתה';
       default:
-        return 'דרך מי (ערוץ)';
+        return 'דרך מי';
     }
   });
 
@@ -192,12 +195,13 @@ export class ApplicationFormDialog {
     this.platforms.choicesFor(this.existing?.platformId ?? null),
   );
 
-  /** אנשי הקשר שכבר נבחרו, כדי שלא יוצעו שוב בשדה אחר. */
-  protected readonly chosenContacts = computed(() => {
+  /** האנשים שכבר נבחרו, כדי שלא יוצעו שוב בשדה אחר. */
+  protected readonly chosenPeople = computed(() => {
     const value = this.value();
-    return [value.channelContactId ?? '', ...(value.otherContactIds ?? [])].filter(
-      (id) => id !== '',
-    );
+    return [
+      value.mainPersonId ?? '',
+      ...(value.otherPeople ?? []).map((person) => person?.personId ?? ''),
+    ].filter((id) => id !== '');
   });
 
   constructor() {
@@ -215,7 +219,7 @@ export class ApplicationFormDialog {
    * דרך הגשה שלא מתאימה לסוג החדש מתנקה.
    */
   private followPlatformAndKind(): void {
-    const { platformId, postingKind, applyMethod } = this.form.controls;
+    const { platformId, postingKind, applyMethod, mainPersonRole } = this.form.controls;
 
     platformId.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => {
       const isLinkedIn = this.platforms.byId().get(id)?.template === 'linkedIn';
@@ -230,6 +234,7 @@ export class ApplicationFormDialog {
       if (this.existing === null) {
         this.statusControl.setValue(initialStatus(kind));
       }
+      mainPersonRole.setValue(mainRoleFor(kind));
       const method = applyMethod.value;
       if (method !== '' && !applyMethodsFor(kind || null).includes(method)) {
         applyMethod.setValue('');
@@ -249,12 +254,12 @@ export class ApplicationFormDialog {
     this.error.set(null);
   }
 
-  protected addContact(): void {
-    addOtherContact(this.form);
+  protected addPerson(): void {
+    addOtherPerson(this.form);
   }
 
-  protected removeContact(index: number): void {
-    this.form.controls.otherContactIds.removeAt(index);
+  protected removePerson(index: number): void {
+    this.form.controls.otherPeople.removeAt(index);
   }
 
   protected save(): void {

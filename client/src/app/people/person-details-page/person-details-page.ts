@@ -24,7 +24,8 @@ import { InteractionForm } from '../components/interaction-form/interaction-form
 import { InteractionTimeline } from '../components/interaction-timeline/interaction-timeline';
 import { interactionsFor } from '../logic/interactions';
 import { personSubtitle } from '../logic/person-summary';
-import { hasContact } from '../../applications/logic/contacts';
+import { hasPerson } from '../../applications/logic/job-people';
+import { OrganizationsStore } from '../../catalogs/state/catalog-store';
 import { Person } from '../models/person';
 import { InteractionsStore } from '../state/interactions-store';
 import { PeopleStore } from '../state/people-store';
@@ -53,6 +54,7 @@ export class PersonDetailsPage implements OnInit {
   protected readonly store = inject(PeopleStore);
   protected readonly applications = inject(ApplicationsStore);
   protected readonly interactions = inject(InteractionsStore);
+  private readonly organizations = inject(OrganizationsStore);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly router = inject(Router);
@@ -61,21 +63,26 @@ export class PersonDetailsPage implements OnInit {
     return personSubtitle(person, this.store.orgOf(person));
   }
 
-  /** הקישור לעמוד הארגון: חברת ההשמה או החברה. */
-  protected orgLink(person: Person): { label: string; link: string[] } | null {
-    const name = this.store.orgOf(person);
-    if (!name) {
+  /** הארגון שבו האדם עובד, עם הקישור לעמוד שלו: חברת השמה או חברה. */
+  protected orgLink(person: Person): { type: string; label: string; link: string[] } | null {
+    const organization = person.organizationId
+      ? this.organizations.byId().get(person.organizationId)
+      : undefined;
+    if (!organization) {
       return null;
     }
-    return person.kind === 'agency'
-      ? { label: name, link: ['/agencies', person.agencyId!] }
-      : { label: name, link: ['/companies', person.companyId!] };
+    const isAgency = organization.type === 'agency';
+    return {
+      type: isAgency ? 'חברת השמה' : 'חברה',
+      label: organization.name,
+      link: [isAgency ? '/agencies' : '/companies', organization.id],
+    };
   }
 
   protected readonly person = computed(() => this.store.byId().get(this.id()) ?? null);
 
   protected readonly jobs = computed(() =>
-    this.applications.applications().filter((job) => hasContact(job, this.id())),
+    this.applications.applications().filter((job) => hasPerson(job, this.id())),
   );
 
   protected readonly log = computed(() =>

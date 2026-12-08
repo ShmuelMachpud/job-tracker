@@ -48,8 +48,8 @@ public record JobApplication
     public ApplicationStatus Status { get; init; }
     public IReadOnlyList<StatusChange> History { get; init; } = [];
 
-    /// <summary>אנשי הקשר של המשרה. לכל היותר אחד מסומן כערוץ.</summary>
-    public List<ApplicationContact> Contacts { get; init; } = [];
+    /// <summary>האנשים שמעורבים במשרה, כל אחד עם התפקיד שלו בה.</summary>
+    public List<JobPerson> People { get; init; } = [];
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset UpdatedAt { get; init; }
 }

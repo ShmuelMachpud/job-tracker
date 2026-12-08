@@ -27,7 +27,7 @@ public class EfApplicationRepository : IApplicationRepository
     }
 
     /// <summary>
-    /// אנשי הקשר נשמרים מחדש: מוחקים את הקיימים ומוסיפים את מה שבמשרה, באותה טרנזקציה.
+    /// האנשים של המשרה נשמרים מחדש: מוחקים את הקיימים ומוסיפים את מה שבמשרה, באותה טרנזקציה.
     /// </summary>
     public async Task<bool> UpdateAsync(JobApplication application)
     {
@@ -36,12 +36,10 @@ public class EfApplicationRepository : IApplicationRepository
         if (!await _db.Applications.AnyAsync(a => a.Id == application.Id))
             return false;
 
-        await _db
-            .ApplicationContacts.Where(c => c.ApplicationId == application.Id)
-            .ExecuteDeleteAsync();
+        await _db.JobPeople.Where(p => p.ApplicationId == application.Id).ExecuteDeleteAsync();
 
-        _db.Applications.Update(application with { CompanyName = null, Contacts = [] });
-        _db.ApplicationContacts.AddRange(application.Contacts);
+        _db.Applications.Update(application with { CompanyName = null, People = [] });
+        _db.JobPeople.AddRange(application.People);
 
         try
         {
@@ -61,7 +59,7 @@ public class EfApplicationRepository : IApplicationRepository
         await _db.Applications.Where(a => a.Id == id).ExecuteDeleteAsync() > 0;
 
     private IQueryable<JobApplication> Query() =>
-        _db.Applications.AsNoTracking().Include(a => a.Contacts);
+        _db.Applications.AsNoTracking().Include(a => a.People);
 
     /// <summary>
     /// המשרות עם שם החברה לתצוגה. שמות החברות נטענים בשאילתה אחת קטנה,

@@ -5,7 +5,7 @@ using Server.Features.Organizations.Entities;
 namespace Server.Features.Organizations.Services;
 
 /// <summary>
-/// קישור של משרה או איש קשר לחברה ולחברת השמה. שתיהן ארגונים, מאותה רשימה.
+/// קישור של משרה לחברה ולחברת השמה, ושל אדם לארגון שבו הוא עובד. כולם ארגונים, מאותה רשימה.
 /// האתר שולח מזהה של ארגון קיים, או שם: שם שכבר קיים ברשימה מקשר אליו (מכל סוג),
 /// ושם חדש נוסף לרשימה עם הסוג שמתאים לשדה.
 /// כך "בחירה מהרשימה עם הוספה מהירה" לא דורשת מהאתר שתי בקשות.
@@ -23,16 +23,48 @@ public class OrganizationLinks
     }
 
     public Task ValidateCompanyAsync(Dictionary<string, string[]> errors, Guid? id, string? name) =>
-        ValidateAsync(errors, "companyId", "החברה", id, name);
+        ValidateAsync(
+            errors,
+            "companyId",
+            "החברה לא נמצאה. ייתכן שנמחקה",
+            "השם של החברה",
+            id,
+            name
+        );
 
     public Task ValidateAgencyAsync(Dictionary<string, string[]> errors, Guid? id, string? name) =>
-        ValidateAsync(errors, "agencyId", "חברת ההשמה", id, name);
+        ValidateAsync(
+            errors,
+            "agencyId",
+            "חברת ההשמה לא נמצאה. ייתכן שנמחקה",
+            "השם של חברת ההשמה",
+            id,
+            name
+        );
+
+    public Task ValidateOrganizationAsync(
+        Dictionary<string, string[]> errors,
+        Guid? id,
+        string? name
+    ) =>
+        ValidateAsync(
+            errors,
+            "organizationId",
+            "הארגון לא נמצא. ייתכן שנמחק",
+            "השם של הארגון",
+            id,
+            name
+        );
 
     public Task<Guid?> ResolveCompanyAsync(Guid? id, string? name) =>
         ResolveAsync(id, name, OrganizationType.Employer);
 
     public Task<Guid?> ResolveAgencyAsync(Guid? id, string? name) =>
         ResolveAsync(id, name, OrganizationType.Agency);
+
+    /// <summary>הארגון של אדם. שם חדש נוסף כחברה מעסיקה, ואפשר לשנות את הסוג אחר כך.</summary>
+    public Task<Guid?> ResolveOrganizationAsync(Guid? id, string? name) =>
+        ResolveAsync(id, name, OrganizationType.Employer);
 
     /// <summary>האם נבחר משהו: מזהה, או שם לא ריק.</summary>
     public static bool HasValue(Guid? id, string? name) =>
@@ -41,7 +73,8 @@ public class OrganizationLinks
     private async Task ValidateAsync(
         Dictionary<string, string[]> errors,
         string field,
-        string label,
+        string notFoundMessage,
+        string nameLabel,
         Guid? id,
         string? name
     )
@@ -49,12 +82,12 @@ public class OrganizationLinks
         if (id is { } existingId)
         {
             if (!await _organizations.ExistsAsync(existingId))
-                errors[field] = [$"{label} לא נמצאה. ייתכן שנמחקה"];
+                errors[field] = [notFoundMessage];
             return;
         }
 
         if (Text.Clean(name) is { } cleaned && cleaned.Length > Organization.MaxNameLength)
-            errors[field] = [$"השם של {label} ארוך מדי, עד {Organization.MaxNameLength} תווים"];
+            errors[field] = [$"{nameLabel} ארוך מדי, עד {Organization.MaxNameLength} תווים"];
     }
 
     private async Task<Guid?> ResolveAsync(Guid? id, string? name, OrganizationType type)

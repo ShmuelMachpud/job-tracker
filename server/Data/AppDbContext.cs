@@ -26,7 +26,7 @@ public class AppDbContext : DbContext, IDataProtectionKeyContext
 
     public DbSet<Platform> Platforms => Set<Platform>();
 
-    public DbSet<ApplicationContact> ApplicationContacts => Set<ApplicationContact>();
+    public DbSet<JobPerson> JobPeople => Set<JobPerson>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 

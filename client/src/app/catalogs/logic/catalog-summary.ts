@@ -33,14 +33,11 @@ export function countJobsBy(
   return counts;
 }
 
-/** כמה אנשי קשר מקושרים לכל חברה או חברת השמה. */
-export function countContactsBy(
-  people: readonly Person[],
-  field: 'companyId' | 'agencyId',
-): Map<string, number> {
+/** כמה אנשים עובדים בכל ארגון. */
+export function countPeopleByOrganization(people: readonly Person[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const person of people) {
-    const id = person[field];
+    const id = person.organizationId;
     if (id !== null) {
       counts.set(id, (counts.get(id) ?? 0) + 1);
     }

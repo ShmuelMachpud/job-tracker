@@ -118,15 +118,12 @@
 
                 <dt>אנשי קשר</dt>
                 <dd>
-                  @for (contact of contacts(); track contact.person.id) {
+                  @for (jobPerson of jobPeople(); track jobPerson.person.id) {
                     <div>
-                      <a [routerLink]="['/people', contact.person.id]">{{ contact.person.name }}</a>
-                      <span class="secondary">
-                        · {{ kindLabels[contact.person.kind] }}
-                        @if (contact.isChannel) {
-                          · ערוץ
-                        }
-                      </span>
+                      <a [routerLink]="['/people', jobPerson.person.id]">{{
+                        jobPerson.person.name
+                      }}</a>
+                      <span class="secondary"> · {{ roleLabels[jobPerson.role] }}</span>
                     </div>
                   } @empty {
                     -

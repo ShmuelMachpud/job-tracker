@@ -40,16 +40,22 @@
                 />
               </mat-form-field>
 
-              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="kind-field">
+              <mat-form-field
+                appearance="outline"
+                subscriptSizing="dynamic"
+                class="affiliation-field"
+              >
                 <mat-select
-                  [value]="filter().kind"
-                  placeholder="כל הסוגים"
-                  aria-label="סינון לפי סוג"
-                  (selectionChange)="onKindChange($event.value)"
+                  [value]="filter().affiliation"
+                  placeholder="כולם"
+                  aria-label="סינון לפי איפה האדם נמצא"
+                  (selectionChange)="onAffiliationChange($event.value)"
                 >
-                  <mat-option [value]="null">כל הסוגים</mat-option>
-                  @for (kind of kinds; track kind) {
-                    <mat-option [value]="kind">{{ kindLabels[kind] }}</mat-option>
+                  <mat-option [value]="null">כולם</mat-option>
+                  @for (affiliation of affiliations; track affiliation) {
+                    <mat-option [value]="affiliation">{{
+                      affiliationLabels[affiliation]
+                    }}</mat-option>
                   }
                 </mat-select>
               </mat-form-field>

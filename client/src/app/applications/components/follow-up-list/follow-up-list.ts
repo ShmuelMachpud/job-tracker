@@ -2,7 +2,7 @@ import { Component, input, output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 
 import { FollowUpEntry, followUpKey } from '../../logic/follow-up-entries';
-import { channelContactId } from '../../logic/contacts';
+import { mainPersonId } from '../../logic/job-people';
 import { jobTitle } from '../../logic/job-labels';
 import { JobApplication } from '../../models/job-application';
 import { Person } from '../../../people/models/person';
@@ -35,7 +35,7 @@ export class FollowUpList {
       return entry.followUp.person.name;
     }
     const application = entry.followUp.application;
-    const contactId = channelContactId(application);
+    const contactId = mainPersonId(application);
     const person = contactId ? this.people().get(contactId) : undefined;
     return jobTitle(application, person?.name ?? null);
   }

@@ -18,17 +18,17 @@ function orgs(names: Record<string, string>) {
 describe('countJobsByPerson', () => {
   it('counts every linked job, channel or not, and only the open ones as active', () => {
     const counts = countJobsByPerson([
-      job({ id: 'a', status: 'interview', contacts: [{ personId: 'r1', isChannel: true }] }),
+      job({ id: 'a', status: 'interview', people: [{ personId: 'r1', role: 'recruiter' }] }),
       job({
         id: 'b',
         status: 'rejected',
-        contacts: [
-          { personId: 'r2', isChannel: true },
-          { personId: 'r1', isChannel: false },
+        people: [
+          { personId: 'r2', role: 'recruiter' },
+          { personId: 'r1', role: 'referrer' },
         ],
       }),
-      job({ id: 'c', status: 'noResponse', contacts: [{ personId: 'r2', isChannel: true }] }),
-      job({ id: 'd', contacts: [] }),
+      job({ id: 'c', status: 'noResponse', people: [{ personId: 'r2', role: 'recruiter' }] }),
+      job({ id: 'd', people: [] }),
     ]);
 
     expect(jobCountFor(counts, 'r1')).toEqual({ total: 2, active: 1 });
@@ -39,8 +39,8 @@ describe('countJobsByPerson', () => {
 
 describe('filterPeople', () => {
   const people = [
-    person({ id: 'a', name: 'Dana', kind: 'agency', title: 'Talent Acquisition' }),
-    person({ id: 'b', name: 'Yossi', kind: 'internal', email: 'yossi@wix.com' }),
+    person({ id: 'a', name: 'Dana', title: 'Talent Acquisition' }),
+    person({ id: 'b', name: 'Yossi', affiliation: 'freelance', email: 'yossi@wix.com' }),
   ];
   const orgOf = orgs({ a: 'Nisha' });
 
@@ -54,8 +54,8 @@ describe('filterPeople', () => {
     expect(ids('  ')).toEqual(['a', 'b']);
   });
 
-  it('filters by kind', () => {
-    const result = filterPeople(people, { query: '', kind: 'internal' }, orgOf);
+  it('filters by affiliation', () => {
+    const result = filterPeople(people, { query: '', affiliation: 'freelance' }, orgOf);
 
     expect(result.map((r) => r.id)).toEqual(['b']);
   });
@@ -84,14 +84,19 @@ describe('personLabel', () => {
 });
 
 describe('personSubtitle', () => {
-  it('shows the kind, the title, and the organization only when it differs from the name', () => {
-    expect(personSubtitle(person({ kind: 'agency' }), 'Nisha')).toBe('מגייסת בחברת השמה · Nisha');
-    expect(personSubtitle(person({ name: 'Dialog', kind: 'agency' }), 'Dialog')).toBe(
-      'מגייסת בחברת השמה',
+  it('shows the title, and the organization only when it differs from the name', () => {
+    expect(personSubtitle(person({ title: 'מגייסת' }), 'Nisha')).toBe('מגייסת · Nisha');
+    expect(personSubtitle(person({ name: 'Dialog', title: 'מגייסת' }), 'Dialog')).toBe('מגייסת');
+    expect(personSubtitle(person({ title: 'Team Lead' }), 'Group Net')).toBe(
+      'Team Lead · Group Net',
     );
-    expect(personSubtitle(person({ kind: 'hiringManager', title: 'Team Lead' }), 'Group Net')).toBe(
-      'מנהל מגייס · Team Lead · Group Net',
+    expect(personSubtitle(person(), null)).toBe('');
+  });
+
+  it('says freelance or personal acquaintance for someone outside an organization', () => {
+    expect(personSubtitle(person({ affiliation: 'freelance', title: 'Headhunter' }), null)).toBe(
+      'Headhunter · עצמאי',
     );
-    expect(personSubtitle(person({ kind: 'referrer' }), null)).toBe('עובד');
+    expect(personSubtitle(person({ affiliation: 'personal' }), null)).toBe('היכרות אישית');
   });
 });

@@ -1,7 +1,7 @@
 import { NonNullableFormBuilder, ValidatorFn, Validators } from '@angular/forms';
 
 import { emptyToNull } from '../../catalogs/logic/catalog-names';
-import { Person, PersonKind, PersonRequest } from '../models/person';
+import { Person, PersonAffiliation, PersonRequest } from '../models/person';
 
 /** שדה חובה: ריק או רווחים בלבד אינם נחשבים ערך. */
 const notBlank: ValidatorFn = (control) =>
@@ -13,51 +13,31 @@ const webUrl: ValidatorFn = (control) => {
   return value === '' || /^https?:\/\/\S+$/i.test(value) ? null : { url: true };
 };
 
-/** חברת השמה חובה רק למגייסת בחברת השמה. */
-const agencyRequiredForAgencyKind: ValidatorFn = (group) => {
-  const kind = group.get('kind')?.value as PersonKind;
-  const agency = String(group.get('agencyName')?.value ?? '').trim();
-  if (kind === 'agency' && agency === '') {
-    group.get('agencyName')?.setErrors({ required: true });
-  } else if (group.get('agencyName')?.hasError('required')) {
-    group.get('agencyName')?.setErrors(null);
-  }
-  return null;
-};
-
 export function createPersonForm(fb: NonNullableFormBuilder) {
-  return fb.group(
-    {
-      name: ['', notBlank],
-      kind: ['internal' as PersonKind],
-      agencyName: [''],
-      companyName: [''],
-      title: [''],
-      phone: [''],
-      email: ['', Validators.email],
-      linkedIn: ['', webUrl],
-      notes: [''],
-      nextAction: [''],
-      nextActionAt: [''],
-    },
-    { validators: agencyRequiredForAgencyKind },
-  );
+  return fb.group({
+    name: ['', notBlank],
+    /** '' = לא ידוע. */
+    affiliation: ['employee' as PersonAffiliation | ''],
+    organizationName: [''],
+    title: [''],
+    phone: [''],
+    email: ['', Validators.email],
+    linkedIn: ['', webUrl],
+    notes: [''],
+    nextAction: [''],
+    nextActionAt: [''],
+  });
 }
 
 export type PersonForm = ReturnType<typeof createPersonForm>;
 export type PersonFormValue = ReturnType<PersonForm['getRawValue']>;
 
-/** ממלא את הטופס מאיש קשר קיים, לעריכה. שמות החברה וחברת ההשמה מגיעים מהרשימות. */
-export function toFormValue(
-  person: Person,
-  companyName: string | null,
-  agencyName: string | null,
-): PersonFormValue {
+/** ממלא את הטופס מאדם קיים, לעריכה. שם הארגון מגיע מרשימת הארגונים. */
+export function toFormValue(person: Person, organizationName: string | null): PersonFormValue {
   return {
     name: person.name,
-    kind: person.kind,
-    agencyName: agencyName ?? '',
-    companyName: companyName ?? '',
+    affiliation: person.affiliation ?? '',
+    organizationName: organizationName ?? '',
     title: person.title ?? '',
     phone: person.phone ?? '',
     email: person.email ?? '',
@@ -68,16 +48,14 @@ export function toFormValue(
   };
 }
 
-/** מגייסת בחברת השמה נשלחת עם חברת השמה בלבד, וכל השאר עם חברה בלבד. */
+/** ארגון נשלח רק לעובד בארגון. לעצמאי ולהיכרות אישית אין ארגון. */
 export function toPersonRequest(value: PersonFormValue): PersonRequest {
-  const isAgency = value.kind === 'agency';
+  const isEmployee = value.affiliation === 'employee';
   return {
     name: value.name.trim(),
-    kind: value.kind,
-    agencyId: null,
-    agencyName: isAgency ? emptyToNull(value.agencyName) : null,
-    companyId: null,
-    companyName: isAgency ? null : emptyToNull(value.companyName),
+    affiliation: value.affiliation === '' ? null : value.affiliation,
+    organizationId: null,
+    organizationName: isEmployee ? emptyToNull(value.organizationName) : null,
     title: emptyToNull(value.title),
     phone: emptyToNull(value.phone),
     email: emptyToNull(value.email),

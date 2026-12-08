@@ -104,7 +104,7 @@ public class ApplicationService : IApplicationService
     /// </summary>
     private async Task LogOutreachAsync(JobApplication application, string summary)
     {
-        var personId = application.Contacts.First(c => c.IsChannel).PersonId;
+        var personId = application.People.First(p => p.Role == JobRole.Recruiter).PersonId;
         await _interactions.CreateAsync(
             new InteractionRequest(
                 personId,
@@ -210,12 +210,12 @@ public class ApplicationService : IApplicationService
             NextAction = Clean(details.NextAction),
             NextActionAt = details.NextActionAt,
             Notes = Clean(details.Notes),
-            Contacts = (details.Contacts ?? [])
-                .Select(c => new ApplicationContact
+            People = (details.People ?? [])
+                .Select(p => new JobPerson
                 {
                     ApplicationId = application.Id,
-                    PersonId = c.PersonId!.Value,
-                    IsChannel = c.IsChannel,
+                    PersonId = p.PersonId!.Value,
+                    Role = p.Role!.Value,
                 })
                 .ToList(),
             UpdatedAt = now,
@@ -285,20 +285,20 @@ public class ApplicationService : IApplicationService
 
         ValidatePosting(errors, request, status, platform);
 
-        var contacts = request.Contacts ?? [];
-        if (contacts.Any(c => c.PersonId is null))
-            errors["contacts"] = ["חסר איש קשר"];
-        else if (contacts.Select(c => c.PersonId).Distinct().Count() != contacts.Count)
-            errors["contacts"] = ["אותו איש קשר מופיע פעמיים"];
-        else if (contacts.Count(c => c.IsChannel) > 1)
-            errors["contacts"] = ["רק איש קשר אחד יכול להיות הערוץ"];
+        var people = request.People ?? [];
+        if (people.Any(p => p.PersonId is null))
+            errors["people"] = ["חסר איש קשר"];
+        else if (people.Any(p => p.Role is null))
+            errors["people"] = ["חסר תפקיד במשרה"];
+        else if (people.Select(p => p.PersonId).Distinct().Count() != people.Count)
+            errors["people"] = ["אותו איש קשר מופיע פעמיים"];
         else
         {
-            foreach (var contact in contacts)
+            foreach (var person in people)
             {
-                if (!await _people.ExistsAsync(contact.PersonId!.Value))
+                if (!await _people.ExistsAsync(person.PersonId!.Value))
                 {
-                    errors["contacts"] = ["איש הקשר לא נמצא. ייתכן שנמחק"];
+                    errors["people"] = ["איש הקשר לא נמצא. ייתכן שנמחק"];
                     break;
                 }
             }
@@ -310,8 +310,8 @@ public class ApplicationService : IApplicationService
     /// <summary>
     /// החוקים של כל סוג משרה בלינקדאין (ראו docs/spec-sources-recruiters.md):
     /// מודעה: קישור, חברה, והגשה ב־Easy Apply או באתר חיצוני.
-    /// פוסט: קישור ומפרסם (איש הקשר שמסומן כערוץ), והגשה בכל דרך חוץ מ־Easy Apply.
-    /// פנייה: המגייסת (ערוץ). דרך ההגשה ממולאת רק כשבאמת שולחים קורות חיים.
+    /// פוסט: קישור ומפרסם (אדם בתפקיד "מפרסם"), והגשה בכל דרך חוץ מ־Easy Apply.
+    /// פנייה: המגייסת שפנתה (אדם בתפקיד "מגייס"). דרך ההגשה ממולאת רק כשבאמת שולחים קורות חיים.
     /// דרך הגשה חובה כשהמשרה כבר הוגשה.
     /// </summary>
     private static void ValidatePosting(
@@ -336,7 +336,9 @@ public class ApplicationService : IApplicationService
             return;
         }
 
-        var hasChannel = (request.Contacts ?? []).Any(c => c.IsChannel);
+        var people = request.People ?? [];
+        var hasPublisher = people.Any(p => p.Role == JobRole.Publisher);
+        var hasRecruiter = people.Any(p => p.Role == JobRole.Recruiter);
         var applied =
             status
             is not (
@@ -362,15 +364,15 @@ public class ApplicationService : IApplicationService
             case PostingKind.Post:
                 if (Clean(request.Url) is null)
                     errors["url"] = ["חובה להדביק את הקישור לפוסט"];
-                if (!hasChannel)
-                    errors["contacts"] = ["חובה לבחור את מפרסם הפוסט"];
+                if (!hasPublisher)
+                    errors["people"] = ["חובה לבחור את מפרסם הפוסט"];
                 if (request.ApplyMethod == ApplyMethod.EasyApply)
                     errors["applyMethod"] = ["Easy Apply קיים רק במודעות"];
                 break;
 
             case PostingKind.Outreach:
-                if (!hasChannel)
-                    errors["contacts"] = ["חובה לבחור את המגייסת שפנתה"];
+                if (!hasRecruiter)
+                    errors["people"] = ["חובה לבחור את המגייסת שפנתה"];
                 break;
         }
 

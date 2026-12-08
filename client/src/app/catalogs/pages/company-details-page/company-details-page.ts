@@ -56,7 +56,7 @@ export class CompanyDetailsPage implements OnInit {
   );
 
   protected readonly contacts = computed(() =>
-    this.people.people().filter((person) => person.companyId === this.id()),
+    this.people.people().filter((person) => person.organizationId === this.id()),
   );
 
   protected readonly contactJobCounts = computed(() =>
@@ -80,7 +80,7 @@ export class CompanyDetailsPage implements OnInit {
         this.snackBar.open('השינויים נשמרו', 'סגור', { duration: 4000 });
       } else if (result === 'deleted') {
         this.applications.detach('companyId', company.id);
-        this.people.detach('companyId', company.id);
+        this.people.detachOrganization(company.id);
         this.snackBar.open(`${company.name} נמחקה`, 'סגור', { duration: 4000 });
         this.router.navigate(['/companies']);
       }

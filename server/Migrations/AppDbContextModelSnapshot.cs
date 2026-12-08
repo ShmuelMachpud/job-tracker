@@ -41,24 +41,6 @@ namespace Server.Migrations
                     b.ToTable("DataProtectionKeys");
                 });
 
-            modelBuilder.Entity("Server.Features.Applications.Entities.ApplicationContact", b =>
-                {
-                    b.Property<Guid>("ApplicationId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("PersonId")
-                        .HasColumnType("uuid");
-
-                    b.Property<bool>("IsChannel")
-                        .HasColumnType("boolean");
-
-                    b.HasKey("ApplicationId", "PersonId");
-
-                    b.HasIndex("PersonId");
-
-                    b.ToTable("ApplicationContacts", (string)null);
-                });
-
             modelBuilder.Entity("Server.Features.Applications.Entities.JobApplication", b =>
                 {
                     b.Property<Guid>("Id")
@@ -148,6 +130,26 @@ namespace Server.Migrations
                     b.HasIndex("PlatformId");
 
                     b.ToTable("Applications", (string)null);
+                });
+
+            modelBuilder.Entity("Server.Features.Applications.Entities.JobPerson", b =>
+                {
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("ApplicationId", "PersonId");
+
+                    b.HasIndex("PersonId");
+
+                    b.ToTable("JobPeople", (string)null);
                 });
 
             modelBuilder.Entity("Server.Features.Catalogs.Entities.Platform", b =>
@@ -291,22 +293,15 @@ namespace Server.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("AgencyId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("CompanyId")
-                        .HasColumnType("uuid");
+                    b.Property<string>("Affiliation")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Email")
                         .HasColumnType("text");
-
-                    b.Property<string>("Kind")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
 
                     b.Property<DateOnly?>("LastContactAt")
                         .HasColumnType("date");
@@ -328,6 +323,9 @@ namespace Server.Migrations
                     b.Property<string>("Notes")
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Phone")
                         .HasColumnType("text");
 
@@ -339,26 +337,9 @@ namespace Server.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AgencyId");
-
-                    b.HasIndex("CompanyId");
+                    b.HasIndex("OrganizationId");
 
                     b.ToTable("People", (string)null);
-                });
-
-            modelBuilder.Entity("Server.Features.Applications.Entities.ApplicationContact", b =>
-                {
-                    b.HasOne("Server.Features.Applications.Entities.JobApplication", null)
-                        .WithMany("Contacts")
-                        .HasForeignKey("ApplicationId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Server.Features.People.Entities.Person", null)
-                        .WithMany()
-                        .HasForeignKey("PersonId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("Server.Features.Applications.Entities.JobApplication", b =>
@@ -379,6 +360,21 @@ namespace Server.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
+            modelBuilder.Entity("Server.Features.Applications.Entities.JobPerson", b =>
+                {
+                    b.HasOne("Server.Features.Applications.Entities.JobApplication", null)
+                        .WithMany("People")
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Server.Features.People.Entities.Person", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Server.Features.Interactions.Entities.Interaction", b =>
                 {
                     b.HasOne("Server.Features.Applications.Entities.JobApplication", null)
@@ -397,18 +393,13 @@ namespace Server.Migrations
                 {
                     b.HasOne("Server.Features.Organizations.Entities.Organization", null)
                         .WithMany()
-                        .HasForeignKey("AgencyId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.HasOne("Server.Features.Organizations.Entities.Organization", null)
-                        .WithMany()
-                        .HasForeignKey("CompanyId")
+                        .HasForeignKey("OrganizationId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("Server.Features.Applications.Entities.JobApplication", b =>
                 {
-                    b.Navigation("Contacts");
+                    b.Navigation("People");
                 });
 #pragma warning restore 612, 618
         }

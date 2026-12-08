@@ -19,7 +19,7 @@ import { StatusHistory } from '../components/status-history/status-history';
 import { isArchived } from '../logic/archive';
 import { jobLink, jobSubtitle, jobTitle } from '../logic/job-labels';
 import { APPLICATION_STATUSES, ApplicationStatus } from '../models/application-status';
-import { JobApplication } from '../models/job-application';
+import { JOB_ROLE_LABELS, JobApplication } from '../models/job-application';
 import { ApplicationsStore } from '../state/applications-store';
 import { AppShell } from '../../layout/app-shell/app-shell';
 import { InteractionForm } from '../../people/components/interaction-form/interaction-form';
@@ -27,9 +27,8 @@ import { InteractionTimeline } from '../../people/components/interaction-timelin
 import { interactionsFor } from '../../people/logic/interactions';
 import { InteractionsStore } from '../../people/state/interactions-store';
 import { PeopleStore } from '../../people/state/people-store';
-import { PERSON_KIND_LABELS } from '../../people/models/person';
 import { OrganizationsStore, PlatformsStore } from '../../catalogs/state/catalog-store';
-import { channelContactId } from '../logic/contacts';
+import { mainPersonId } from '../logic/job-people';
 import { isBeforeApplying } from '../logic/status-groups';
 import { APPLY_METHOD_LABELS, POSTING_KIND_LABELS, WORK_MODE_LABELS } from '../models/posting';
 
@@ -62,7 +61,7 @@ export class JobDetailsPage implements OnInit {
   protected readonly interactions = inject(InteractionsStore);
   protected readonly organizations = inject(OrganizationsStore);
   protected readonly platforms = inject(PlatformsStore);
-  protected readonly kindLabels = PERSON_KIND_LABELS;
+  protected readonly roleLabels = JOB_ROLE_LABELS;
   protected readonly postingKindLabels = POSTING_KIND_LABELS;
   protected readonly applyMethodLabels = APPLY_METHOD_LABELS;
   protected readonly workModeLabels = WORK_MODE_LABELS;
@@ -102,25 +101,23 @@ export class JobDetailsPage implements OnInit {
     () => this.store.applications().find((application) => application.id === this.id()) ?? null,
   );
 
-  /** איש הקשר שדרכו הגעתי למשרה (הערוץ). היומן במשרה מתנהל מולו. */
+  /** האדם הראשי במשרה (המפרסם או המגייס). היומן במשרה מתנהל מולו. */
   protected readonly person = computed(() => {
     const job = this.job();
-    const personId = job ? channelContactId(job) : null;
+    const personId = job ? mainPersonId(job) : null;
     return personId ? (this.people.byId().get(personId) ?? null) : null;
   });
 
-  /** כל אנשי הקשר של המשרה, הערוץ ראשון. */
-  protected readonly contacts = computed(() => {
+  /** כל האנשים של המשרה, עם התפקיד של כל אחד, לפי הסדר שבו נשמרו. */
+  protected readonly jobPeople = computed(() => {
     const job = this.job();
     if (!job) {
       return [];
     }
-    return [...job.contacts]
-      .sort((a, b) => Number(b.isChannel) - Number(a.isChannel))
-      .flatMap((contact) => {
-        const person = this.people.byId().get(contact.personId);
-        return person ? [{ person, isChannel: contact.isChannel }] : [];
-      });
+    return job.people.flatMap(({ personId, role }) => {
+      const person = this.people.byId().get(personId);
+      return person ? [{ person, role }] : [];
+    });
   });
 
   protected readonly title = computed(() => {

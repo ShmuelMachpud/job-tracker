@@ -39,9 +39,9 @@ public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplicati
             .HasForeignKey(a => a.PlatformId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        // אנשי הקשר נמחקים יחד עם המשרה
+        // הקישורים לאנשים נמחקים יחד עם המשרה. האנשים עצמם נשארים
         builder
-            .HasMany(a => a.Contacts)
+            .HasMany(a => a.People)
             .WithOne()
             .HasForeignKey(c => c.ApplicationId)
             .OnDelete(DeleteBehavior.Cascade);

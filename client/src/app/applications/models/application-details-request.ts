@@ -1,4 +1,4 @@
-import { ApplicationContact, IsoDate, IsoTime } from './job-application';
+import { IsoDate, IsoTime, JobPerson } from './job-application';
 import { ApplyMethod, PostingKind, WorkMode } from './posting';
 
 /**
@@ -26,5 +26,5 @@ export interface ApplicationDetailsRequest {
   nextAction: string | null;
   nextActionAt: IsoDate | null;
   notes: string | null;
-  contacts: ApplicationContact[];
+  people: JobPerson[];
 }
