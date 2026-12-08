@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Server.Features.Catalogs.Entities;
+using Server.Features.Organizations.Entities;
 using Server.Features.Recruiters.Entities;
 
 namespace Server.Features.Recruiters.Data;
@@ -17,14 +17,14 @@ public class RecruiterConfiguration : IEntityTypeConfiguration<Recruiter>
         // נשמר כטקסט ("Agency") ולא כמספר, כמו הסטטוס של משרה
         builder.Property(r => r.Kind).HasConversion<string>().HasMaxLength(20);
 
-        // מחיקת חברה או חברת השמה משאירה את איש הקשר, בלי הקישור
+        // מחיקת ארגון משאירה את איש הקשר, בלי הקישור
         builder
-            .HasOne<Agency>()
+            .HasOne<Organization>()
             .WithMany()
             .HasForeignKey(r => r.AgencyId)
             .OnDelete(DeleteBehavior.SetNull);
         builder
-            .HasOne<Company>()
+            .HasOne<Organization>()
             .WithMany()
             .HasForeignKey(r => r.CompanyId)
             .OnDelete(DeleteBehavior.SetNull);

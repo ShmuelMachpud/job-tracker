@@ -1,6 +1,5 @@
 using Server.Common;
-using Server.Features.Catalogs.Entities;
-using Server.Features.Catalogs.Services;
+using Server.Features.Organizations.Services;
 using Server.Features.Recruiters.Contracts;
 using Server.Features.Recruiters.Data;
 using Server.Features.Recruiters.Entities;
@@ -10,10 +9,14 @@ namespace Server.Features.Recruiters.Services;
 public class RecruiterService : IRecruiterService
 {
     private readonly IRecruiterRepository _repository;
-    private readonly CatalogLinks _links;
+    private readonly OrganizationLinks _links;
     private readonly TimeProvider _time;
 
-    public RecruiterService(IRecruiterRepository repository, CatalogLinks links, TimeProvider time)
+    public RecruiterService(
+        IRecruiterRepository repository,
+        OrganizationLinks links,
+        TimeProvider time
+    )
     {
         _repository = repository;
         _links = links;
@@ -112,7 +115,7 @@ public class RecruiterService : IRecruiterService
 
         if (request.Kind == RecruiterKind.Agency)
         {
-            if (!CatalogLinks.HasValue(request.AgencyId, request.AgencyName))
+            if (!OrganizationLinks.HasValue(request.AgencyId, request.AgencyName))
                 errors["agencyId"] = ["חובה לבחור חברת השמה"];
             else
                 await _links.ValidateAgencyAsync(errors, request.AgencyId, request.AgencyName);

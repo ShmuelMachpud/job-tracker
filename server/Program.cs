@@ -11,6 +11,8 @@ using Server.Features.JobExtraction.Endpoints;
 using Server.Features.JobExtraction.Fetching;
 using Server.Features.JobExtraction.Parsing;
 using Server.Features.JobExtraction.Services;
+using Server.Features.Organizations.Endpoints;
+using Server.Features.Organizations.Services;
 using Server.Features.Recruiters.Endpoints;
 using Server.Features.Recruiters.Services;
 
@@ -26,11 +28,12 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddScoped<IApplicationService, ApplicationService>();
 
-// רשימות מנוהלות: חברות, חברות השמה, פלטפורמות
-builder.Services.AddScoped<CompanyService>();
-builder.Services.AddScoped<AgencyService>();
+// ארגונים: חברות מעסיקות וחברות השמה
+builder.Services.AddScoped<OrganizationService>();
+builder.Services.AddScoped<OrganizationLinks>();
+
+// רשימות מנוהלות: פלטפורמות
 builder.Services.AddScoped<PlatformService>();
-builder.Services.AddScoped<CatalogLinks>();
 
 // אנשי קשר (בקוד: Recruiter)
 builder.Services.AddScoped<IRecruiterService, RecruiterService>();
@@ -77,6 +80,7 @@ app.MapHealthChecks("/health").AllowAnonymous();
 
 app.MapAuthEndpoints();
 app.MapApplicationEndpoints();
+app.MapOrganizationEndpoints();
 app.MapCatalogEndpoints();
 app.MapRecruiterEndpoints();
 app.MapInteractionEndpoints();

@@ -8,14 +8,14 @@ namespace Server.Features.Catalogs.Endpoints;
 /// <summary>נתיבי ה־CRUD של הרשימות המנוהלות. אותה צורה לכולן.</summary>
 public static class CatalogEndpoints
 {
-    public static void MapCatalogEndpoints(this IEndpointRouteBuilder app)
-    {
-        Map<Company, CompanyRequest, CompanyService>(app, "/api/companies");
-        Map<Agency, AgencyRequest, AgencyService>(app, "/api/agencies");
-        Map<Platform, PlatformRequest, PlatformService>(app, "/api/platforms");
-    }
+    public static void MapCatalogEndpoints(this IEndpointRouteBuilder app) =>
+        app.MapCatalog<Platform, PlatformRequest, PlatformService>("/api/platforms");
 
-    private static void Map<T, TRequest, TService>(IEndpointRouteBuilder app, string path)
+    /// <summary>הנתיבים של רשימה מנוהלת אחת. משמש גם פיצ׳רים אחרים, למשל ארגונים.</summary>
+    public static void MapCatalog<T, TRequest, TService>(
+        this IEndpointRouteBuilder app,
+        string path
+    )
         where T : class, ICatalogItem
         where TService : CatalogService<T, TRequest>
     {

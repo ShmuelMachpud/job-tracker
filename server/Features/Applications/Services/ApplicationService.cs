@@ -4,10 +4,11 @@ using Server.Features.Applications.Data;
 using Server.Features.Applications.Entities;
 using Server.Features.Catalogs.Data;
 using Server.Features.Catalogs.Entities;
-using Server.Features.Catalogs.Services;
 using Server.Features.Interactions.Contracts;
 using Server.Features.Interactions.Entities;
 using Server.Features.Interactions.Services;
+using Server.Features.Organizations.Entities;
+using Server.Features.Organizations.Services;
 using Server.Features.Recruiters.Data;
 
 namespace Server.Features.Applications.Services;
@@ -17,8 +18,8 @@ public class ApplicationService : IApplicationService
     private readonly IApplicationRepository _repository;
     private readonly IRecruiterRepository _recruiters;
     private readonly ICatalogRepository<Platform> _platforms;
-    private readonly ICatalogRepository<Company> _companies;
-    private readonly CatalogLinks _links;
+    private readonly ICatalogRepository<Organization> _organizations;
+    private readonly OrganizationLinks _links;
     private readonly IInteractionService _interactions;
     private readonly TimeProvider _time;
 
@@ -26,8 +27,8 @@ public class ApplicationService : IApplicationService
         IApplicationRepository repository,
         IRecruiterRepository recruiters,
         ICatalogRepository<Platform> platforms,
-        ICatalogRepository<Company> companies,
-        CatalogLinks links,
+        ICatalogRepository<Organization> organizations,
+        OrganizationLinks links,
         IInteractionService interactions,
         TimeProvider time
     )
@@ -36,7 +37,7 @@ public class ApplicationService : IApplicationService
         _repository = repository;
         _recruiters = recruiters;
         _platforms = platforms;
-        _companies = companies;
+        _organizations = organizations;
         _links = links;
         _time = time;
     }
@@ -224,7 +225,7 @@ public class ApplicationService : IApplicationService
         application with
         {
             CompanyName = application.CompanyId is { } id
-                ? (await _companies.GetByIdAsync(id))?.Name
+                ? (await _organizations.GetByIdAsync(id))?.Name
                 : null,
         };
 
@@ -349,7 +350,7 @@ public class ApplicationService : IApplicationService
             case PostingKind.Listing:
                 if (Clean(request.Url) is null)
                     errors["url"] = ["חובה להדביק את הקישור למודעה"];
-                if (!CatalogLinks.HasValue(request.CompanyId, request.CompanyName))
+                if (!OrganizationLinks.HasValue(request.CompanyId, request.CompanyName))
                     errors["companyId"] = ["במודעה חובה למלא חברה"];
                 if (
                     request.ApplyMethod

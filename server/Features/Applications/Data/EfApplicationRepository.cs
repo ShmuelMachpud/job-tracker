@@ -72,8 +72,8 @@ public class EfApplicationRepository : IApplicationRepository
         var applications = await query.ToListAsync();
         var companyIds = applications.Select(a => a.CompanyId).OfType<Guid>().Distinct().ToList();
         var names = await _db
-            .Companies.Where(c => companyIds.Contains(c.Id))
-            .ToDictionaryAsync(c => c.Id, c => c.Name);
+            .Organizations.Where(o => companyIds.Contains(o.Id))
+            .ToDictionaryAsync(o => o.Id, o => o.Name);
 
         return applications
             .Select(a =>

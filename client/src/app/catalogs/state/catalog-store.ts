@@ -4,18 +4,16 @@ import { Observable, tap } from 'rxjs';
 import { LoadState } from '../../applications/state/applications-store';
 import { CatalogApi } from '../data/catalog-api';
 import {
-  Agency,
-  AgencyRequest,
   CatalogItem,
-  Company,
-  CompanyRequest,
+  Organization,
+  OrganizationRequest,
   Platform,
   PlatformRequest,
 } from '../models/catalog';
 import { normalizeName } from '../logic/catalog-names';
 
 /**
- * רשימה מנוהלת בזיכרון: מקור האמת של המסכים. אותו קוד לחברות, לחברות השמה ולפלטפורמות.
+ * רשימה מנוהלת בזיכרון: מקור האמת של המסכים. אותו קוד לארגונים ולפלטפורמות.
  */
 export abstract class CatalogStore<T extends CatalogItem, TRequest> {
   protected abstract readonly api: CatalogApi<T, TRequest>;
@@ -93,14 +91,16 @@ export abstract class CatalogStore<T extends CatalogItem, TRequest> {
   }
 }
 
+/** כל הארגונים, משני הסוגים. nameOf ו־byId עובדים לכל ארגון, בלי קשר לסוג שלו. */
 @Injectable({ providedIn: 'root' })
-export class CompaniesStore extends CatalogStore<Company, CompanyRequest> {
-  protected readonly api = new CatalogApi<Company, CompanyRequest>('companies');
-}
+export class OrganizationsStore extends CatalogStore<Organization, OrganizationRequest> {
+  protected readonly api = new CatalogApi<Organization, OrganizationRequest>('organizations');
 
-@Injectable({ providedIn: 'root' })
-export class AgenciesStore extends CatalogStore<Agency, AgencyRequest> {
-  protected readonly api = new CatalogApi<Agency, AgencyRequest>('agencies');
+  /** החברות המעסיקות, לפי שם. */
+  readonly employers = computed(() => this.all().filter((item) => item.type === 'employer'));
+
+  /** חברות ההשמה, לפי שם. */
+  readonly agencies = computed(() => this.all().filter((item) => item.type === 'agency'));
 }
 
 @Injectable({ providedIn: 'root' })

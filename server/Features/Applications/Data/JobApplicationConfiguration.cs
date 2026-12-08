@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Server.Common;
 using Server.Features.Applications.Entities;
 using Server.Features.Catalogs.Entities;
+using Server.Features.Organizations.Entities;
 
 namespace Server.Features.Applications.Data;
 
@@ -20,14 +21,15 @@ public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplicati
         builder.Ignore(a => a.CompanyName);
         builder.Property(a => a.Role).IsRequired().HasMaxLength(JobApplication.MaxNameLength);
 
-        // מחיקת חברה, חברת השמה או פלטפורמה לא מוחקת משרות, רק מנתקת אותן
+        // מחיקת ארגון או פלטפורמה לא מוחקת משרות, רק מנתקת אותן.
+        // החברה וחברת ההשמה הן שתיהן ארגונים
         builder
-            .HasOne<Company>()
+            .HasOne<Organization>()
             .WithMany()
             .HasForeignKey(a => a.CompanyId)
             .OnDelete(DeleteBehavior.SetNull);
         builder
-            .HasOne<Agency>()
+            .HasOne<Organization>()
             .WithMany()
             .HasForeignKey(a => a.AgencyId)
             .OnDelete(DeleteBehavior.SetNull);

@@ -60,7 +60,7 @@
       <app-name-field
         [control]="form.controls.companyName"
         label="חברה"
-        [items]="companies.all()"
+        [items]="organizations.employers()"
         [placeholder]="kind() === 'listing' ? '' : 'ריק = חברה לא ידועה'"
         newHint="חברה חדשה: תיווסף לרשימה בשמירה"
         requiredError="במודעה חובה למלא חברה"
@@ -85,7 +85,7 @@
       <app-name-field
         [control]="form.controls.agencyName"
         label="חברת השמה"
-        [items]="agencies.all()"
+        [items]="organizations.agencies()"
         placeholder="אם המשרה דרך חברת השמה"
         newHint="חברת השמה חדשה: תיווסף לרשימה בשמירה"
       />

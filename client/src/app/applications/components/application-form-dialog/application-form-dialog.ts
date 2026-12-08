@@ -33,11 +33,7 @@ import {
 } from '../../models/posting';
 import { serverMessage } from '../../../catalogs/components/catalog-form-dialog/catalog-form-dialog';
 import { NameField } from '../../../catalogs/components/name-field/name-field';
-import {
-  AgenciesStore,
-  CompaniesStore,
-  PlatformsStore,
-} from '../../../catalogs/state/catalog-store';
+import { OrganizationsStore, PlatformsStore } from '../../../catalogs/state/catalog-store';
 import { PLATFORM_TEMPLATE_LABELS } from '../../../catalogs/models/catalog';
 import { APPLICATION_STATUSES, ApplicationStatus } from '../../models/application-status';
 import { JobApplication } from '../../models/job-application';
@@ -80,8 +76,7 @@ type BusyState = 'idle' | 'saving' | 'deleting';
 })
 export class ApplicationFormDialog {
   private readonly store = inject(ApplicationsStore);
-  protected readonly companies = inject(CompaniesStore);
-  protected readonly agencies = inject(AgenciesStore);
+  protected readonly organizations = inject(OrganizationsStore);
   protected readonly platforms = inject(PlatformsStore);
   protected readonly templateLabels = PLATFORM_TEMPLATE_LABELS;
   protected readonly kinds = POSTING_KINDS;
@@ -206,11 +201,10 @@ export class ApplicationFormDialog {
   });
 
   constructor() {
-    this.companies.ensureLoaded();
-    this.agencies.ensureLoaded();
+    this.organizations.ensureLoaded();
     this.platforms.ensureLoaded();
     if (this.existing) {
-      fillForm(this.form, this.existing, this.agencies.nameOf(this.existing.agencyId));
+      fillForm(this.form, this.existing, this.organizations.nameOf(this.existing.agencyId));
     }
     this.followPlatformAndKind();
   }

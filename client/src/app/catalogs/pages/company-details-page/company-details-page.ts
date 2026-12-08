@@ -18,9 +18,9 @@ import { countJobsByRecruiter } from '../../../recruiters/logic/recruiter-summar
 import { Recruiter } from '../../../recruiters/models/recruiter';
 import { RecruitersStore } from '../../../recruiters/state/recruiters-store';
 import { detachWarning } from '../../logic/catalog-summary';
-import { Company } from '../../models/catalog';
+import { Organization } from '../../models/catalog';
 import { CatalogDialogs } from '../../state/catalog-dialogs';
-import { CompaniesStore } from '../../state/catalog-store';
+import { OrganizationsStore } from '../../state/catalog-store';
 
 /** חברה אחת: הפרטים שלה, המשרות שלי בה, ואנשי הקשר שעובדים בה. */
 @Component({
@@ -42,7 +42,7 @@ export class CompanyDetailsPage implements OnInit {
   /** מגיע מהכתובת /companies/:id. */
   readonly id = input.required<string>();
 
-  protected readonly store = inject(CompaniesStore);
+  protected readonly store = inject(OrganizationsStore);
   protected readonly applications = inject(ApplicationsStore);
   protected readonly recruiters = inject(RecruitersStore);
   private readonly dialogs = inject(CatalogDialogs);
@@ -69,9 +69,9 @@ export class CompanyDetailsPage implements OnInit {
     this.recruiters.ensureLoaded();
   }
 
-  protected edit(company: Company): void {
+  protected edit(company: Organization): void {
     const warning = detachWarning(this.jobs().length, this.contacts().length, 'ממנה');
-    this.dialogs.company(company, warning ?? undefined).subscribe((result) => {
+    this.dialogs.organization(company, 'employer', warning ?? undefined).subscribe((result) => {
       if (result === 'saved') {
         const updated = this.store.byId().get(company.id);
         if (updated) {

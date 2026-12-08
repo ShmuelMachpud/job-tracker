@@ -22,7 +22,7 @@ import {
   NO_JOBS,
 } from '../../logic/catalog-summary';
 import { CatalogDialogs } from '../../state/catalog-dialogs';
-import { CompaniesStore } from '../../state/catalog-store';
+import { OrganizationsStore } from '../../state/catalog-store';
 
 @Component({
   imports: [
@@ -39,7 +39,7 @@ import { CompaniesStore } from '../../state/catalog-store';
   templateUrl: './companies-page.html',
 })
 export class CompaniesPage implements OnInit {
-  protected readonly store = inject(CompaniesStore);
+  protected readonly store = inject(OrganizationsStore);
   private readonly applications = inject(ApplicationsStore);
   private readonly recruiters = inject(RecruitersStore);
   private readonly dialogs = inject(CatalogDialogs);
@@ -56,7 +56,7 @@ export class CompaniesPage implements OnInit {
     const jobs = countJobsBy(this.applications.applications(), 'companyId');
     const contacts = countContactsBy(this.recruiters.recruiters(), 'companyId');
     return this.store
-      .all()
+      .employers()
       .filter((company) => matchesQuery(this.query(), company.name, company.industry))
       .map((company) => ({
         id: company.id,
@@ -70,7 +70,7 @@ export class CompaniesPage implements OnInit {
   });
 
   protected readonly summary = computed(() => {
-    const count = this.store.all().length;
+    const count = this.store.employers().length;
     if (count === 0) {
       return 'כאן מרוכזות החברות שהגשת אליהן, עם המשרות ואנשי הקשר בכל אחת.';
     }
@@ -92,6 +92,6 @@ export class CompaniesPage implements OnInit {
   }
 
   protected add(): void {
-    this.dialogs.company(null).subscribe();
+    this.dialogs.organization(null, 'employer').subscribe();
   }
 }
