@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using Server.Models;
+using Server.Features.Applications.Entities;
+using Server.Features.Catalogs.Entities;
+using Server.Features.Interactions.Entities;
+using Server.Features.Recruiters.Entities;
 
 namespace Server.Data;
 

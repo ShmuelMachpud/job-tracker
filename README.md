@@ -46,13 +46,16 @@ job-tracker/
 │       └── layout/          המסגרת של האפליקציה והסרגל העליון
 │
 ├── server/                  השרת (.NET)
-│   ├── Endpoints/           נתיבי HTTP. רק מתרגמים בין HTTP לשירות
-│   ├── Services/            החוקים העסקיים
-│   ├── Data/                EF Core: המסד, הגדרות הטבלאות וה־Repository
+│   ├── Features/            תיקייה לכל פיצ׳ר: Applications, Catalogs, Recruiters,
+│   │   │                    Interactions, JobExtraction, Auth
+│   │   └── Applications/    לדוגמה. בכל פיצ׳ר אותן תת־תיקיות, לפי הצורך:
+│   │       ├── Entities/    הישויות והרשימות הקבועות (enum)
+│   │       ├── Data/        הגדרות הטבלאות ב־EF וה־Repository
+│   │       ├── Services/    החוקים העסקיים
+│   │       ├── Endpoints/   נתיבי HTTP. רק מתרגמים בין HTTP לשירות
+│   │       └── Contracts/   מה שעובר בין האתר לשרת
+│   ├── Data/                מה שמשותף לכל הפיצ׳רים: ה־DbContext והחיבור למסד
 │   ├── Migrations/          היסטוריית המבנה של המסד
-│   ├── Models/              המשרה עצמה
-│   ├── Contracts/           מה שעובר בין האתר לשרת
-│   ├── Extraction/          חילוץ פרטי משרה מדף אינטרנט
 │   └── Common/              התחברות, CORS, תוצאות והגדרות JSON
 │
 └── Dockerfile               בונה את האתר ואת השרת, ומריץ הכול כשרת אחד
