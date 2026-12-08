@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { nowTimeOfDay } from '../logic/iso-date';
 import { JobDetailsSuggestion } from '../models/job-details-suggestion';
-import { job } from '../../recruiters/testing/builders';
+import { job } from '../../people/testing/builders';
 import {
   applySuggestion,
   createApplicationForm,
@@ -103,8 +103,8 @@ describe('contacts in the request', () => {
       form,
       job({
         contacts: [
-          { recruiterId: 'r2', isChannel: false },
-          { recruiterId: 'r1', isChannel: true },
+          { personId: 'r2', isChannel: false },
+          { personId: 'r1', isChannel: true },
         ],
       }),
       null,
@@ -113,8 +113,8 @@ describe('contacts in the request', () => {
     form.controls.otherContactIds.push(new FormControl('r1', { nonNullable: true }));
 
     expect(toDetailsRequest(form.getRawValue()).contacts).toEqual([
-      { recruiterId: 'r1', isChannel: true },
-      { recruiterId: 'r2', isChannel: false },
+      { personId: 'r1', isChannel: true },
+      { personId: 'r2', isChannel: false },
     ]);
   });
 
@@ -164,7 +164,7 @@ describe('missingFields by posting kind', () => {
     expect(missingFields(value, 'applied', true)).toEqual(['role', 'url', 'channelContactId']);
   });
 
-  it('requires only the recruiter and the summary for a new outreach', () => {
+  it('requires only the person and the summary for a new outreach', () => {
     const value = formWith({ postingKind: 'outreach' });
 
     expect(missingFields(value, 'recruiterOutreach', true)).toEqual([
@@ -180,12 +180,12 @@ describe('missingFields by posting kind', () => {
 });
 
 describe('posting details in the request', () => {
-  it('sends the listing recruiter as a contact, not as the channel', () => {
+  it('sends the listing person as a contact, not as the channel', () => {
     const form = createApplicationForm(TestBed.inject(NonNullableFormBuilder));
     form.patchValue({ postingKind: 'listing', channelContactId: 'r1' });
 
     expect(toDetailsRequest(form.getRawValue()).contacts).toEqual([
-      { recruiterId: 'r1', isChannel: false },
+      { personId: 'r1', isChannel: false },
     ]);
   });
 
@@ -207,7 +207,7 @@ describe('posting details in the request', () => {
     expect(form.controls.role.value).toBe('');
   });
 
-  it('starts an outreach as recruiter outreach and anything else as applied', () => {
+  it('starts an outreach as person outreach and anything else as applied', () => {
     expect(initialStatus('outreach')).toBe('recruiterOutreach');
     expect(initialStatus('listing')).toBe('applied');
     expect(initialStatus('')).toBe('applied');

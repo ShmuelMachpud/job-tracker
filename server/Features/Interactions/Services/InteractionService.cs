@@ -3,27 +3,27 @@ using Server.Features.Applications.Data;
 using Server.Features.Interactions.Contracts;
 using Server.Features.Interactions.Data;
 using Server.Features.Interactions.Entities;
-using Server.Features.Recruiters.Data;
-using Server.Features.Recruiters.Entities;
+using Server.Features.People.Data;
+using Server.Features.People.Entities;
 
 namespace Server.Features.Interactions.Services;
 
 public class InteractionService : IInteractionService
 {
     private readonly IInteractionRepository _repository;
-    private readonly IRecruiterRepository _recruiters;
+    private readonly IPersonRepository _people;
     private readonly IApplicationRepository _applications;
     private readonly TimeProvider _time;
 
     public InteractionService(
         IInteractionRepository repository,
-        IRecruiterRepository recruiters,
+        IPersonRepository people,
         IApplicationRepository applications,
         TimeProvider time
     )
     {
         _repository = repository;
-        _recruiters = recruiters;
+        _people = people;
         _applications = applications;
         _time = time;
     }
@@ -33,39 +33,39 @@ public class InteractionService : IInteractionService
     public async Task<Result<InteractionResponse>> CreateAsync(InteractionRequest request)
     {
         var errors = await ValidateAsync(request);
-        if (request.RecruiterId is null)
-            errors["recruiterId"] = ["חובה לבחור מגייס"];
+        if (request.PersonId is null)
+            errors["personId"] = ["חובה לבחור מגייס"];
         if (errors.Count > 0)
             return Result<InteractionResponse>.Invalid(errors);
 
-        var recruiter = await _recruiters.GetByIdAsync(request.RecruiterId!.Value);
-        if (recruiter is null)
-            return Invalid("recruiterId", "המגייס לא נמצא. ייתכן שנמחק");
+        var person = await _people.GetByIdAsync(request.PersonId!.Value);
+        if (person is null)
+            return Invalid("personId", "המגייס לא נמצא. ייתכן שנמחק");
 
         var now = _time.GetUtcNow();
         var interaction = Apply(
             new Interaction
             {
                 Id = Guid.NewGuid(),
-                RecruiterId = recruiter.Id,
+                PersonId = person.Id,
                 Summary = "",
                 CreatedAt = now,
             },
             request,
             now
         );
-        var updatedRecruiter = UpdateRecruiter(
-            recruiter,
-            Later(await _repository.LatestDateAsync(recruiter.Id, null), interaction.Date),
+        var updatedPerson = UpdatePerson(
+            person,
+            Later(await _repository.LatestDateAsync(person.Id, null), interaction.Date),
             request.NextAction,
             now
         );
 
-        await _repository.AddAsync(interaction, updatedRecruiter);
-        return Result<InteractionResponse>.Success(new(interaction, updatedRecruiter));
+        await _repository.AddAsync(interaction, updatedPerson);
+        return Result<InteractionResponse>.Success(new(interaction, updatedPerson));
     }
 
-    /// <summary>המגייס של רשומה קיימת לא משתנה. RecruiterId בבקשה לא נבדק בעדכון.</summary>
+    /// <summary>המגייס של רשומה קיימת לא משתנה. PersonId בבקשה לא נבדק בעדכון.</summary>
     public async Task<Result<InteractionResponse>> UpdateAsync(Guid id, InteractionRequest request)
     {
         var errors = await ValidateAsync(request);
@@ -76,40 +76,40 @@ public class InteractionService : IInteractionService
         if (existing is null)
             return Result<InteractionResponse>.NotFound();
 
-        var recruiter = await _recruiters.GetByIdAsync(existing.RecruiterId);
-        if (recruiter is null)
+        var person = await _people.GetByIdAsync(existing.PersonId);
+        if (person is null)
             return Result<InteractionResponse>.NotFound();
 
         var now = _time.GetUtcNow();
         var updated = Apply(existing, request, now);
-        var latest = Later(await _repository.LatestDateAsync(recruiter.Id, id), updated.Date);
-        var updatedRecruiter = UpdateRecruiter(recruiter, latest, request.NextAction, now);
+        var latest = Later(await _repository.LatestDateAsync(person.Id, id), updated.Date);
+        var updatedPerson = UpdatePerson(person, latest, request.NextAction, now);
 
-        return await _repository.UpdateAsync(updated, updatedRecruiter)
-            ? Result<InteractionResponse>.Success(new(updated, updatedRecruiter))
+        return await _repository.UpdateAsync(updated, updatedPerson)
+            ? Result<InteractionResponse>.Success(new(updated, updatedPerson))
             : Result<InteractionResponse>.NotFound();
     }
 
     /// <summary>מוחק את הרשומה, ומחשב מחדש את "קשר אחרון" מהרשומות שנשארו.</summary>
-    public async Task<Result<Recruiter>> DeleteAsync(Guid id)
+    public async Task<Result<Person>> DeleteAsync(Guid id)
     {
         var existing = await _repository.GetByIdAsync(id);
         if (existing is null)
-            return Result<Recruiter>.NotFound();
+            return Result<Person>.NotFound();
 
-        var recruiter = await _recruiters.GetByIdAsync(existing.RecruiterId);
-        if (recruiter is null)
-            return Result<Recruiter>.NotFound();
+        var person = await _people.GetByIdAsync(existing.PersonId);
+        if (person is null)
+            return Result<Person>.NotFound();
 
-        var updated = recruiter with
+        var updated = person with
         {
-            LastContactAt = await _repository.LatestDateAsync(recruiter.Id, id),
+            LastContactAt = await _repository.LatestDateAsync(person.Id, id),
             UpdatedAt = _time.GetUtcNow(),
         };
 
         return await _repository.DeleteAsync(id, updated)
-            ? Result<Recruiter>.Success(updated)
-            : Result<Recruiter>.NotFound();
+            ? Result<Person>.Success(updated)
+            : Result<Person>.NotFound();
     }
 
     private static DateOnly Later(DateOnly? a, DateOnly b) => a is { } date && date > b ? date : b;
@@ -133,18 +133,18 @@ public class InteractionService : IInteractionService
     /// "קשר אחרון" הוא התאריך המאוחר ביומן.
     /// הפעולה הבאה מתעדכנת רק כשהבקשה כוללת אותה.
     /// </summary>
-    private static Recruiter UpdateRecruiter(
-        Recruiter recruiter,
+    private static Person UpdatePerson(
+        Person person,
         DateOnly lastContact,
         NextActionUpdate? nextAction,
         DateTimeOffset now
     )
     {
-        return recruiter with
+        return person with
         {
             LastContactAt = lastContact,
-            NextAction = nextAction is null ? recruiter.NextAction : Clean(nextAction.Action),
-            NextActionAt = nextAction is null ? recruiter.NextActionAt : nextAction.At,
+            NextAction = nextAction is null ? person.NextAction : Clean(nextAction.Action),
+            NextActionAt = nextAction is null ? person.NextActionAt : nextAction.At,
             UpdatedAt = now,
         };
     }

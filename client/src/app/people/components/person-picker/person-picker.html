@@ -1,0 +1,36 @@
+<mat-form-field appearance="outline">
+  <mat-label>{{ label() }}</mat-label>
+  <input
+    matInput
+    [formControl]="text"
+    [matAutocomplete]="auto"
+    [errorStateMatcher]="errorMatcher"
+    placeholder="הקלד שם לחיפוש"
+  />
+  @if (hasSelection()) {
+    <button matIconButton matSuffix type="button" aria-label="הסר איש קשר" (click)="clear()">
+      <mat-icon>close</mat-icon>
+    </button>
+  }
+  <mat-error>
+    @if (control().hasError('required')) {
+      חובה לבחור {{ label() }}
+    } @else {
+      בחר איש קשר מהרשימה, או הוסף איש קשר חדש
+    }
+  </mat-error>
+
+  <mat-autocomplete
+    #auto="matAutocomplete"
+    [displayWith]="display"
+    (optionSelected)="onSelected($event)"
+  >
+    @for (person of options(); track person.id) {
+      <mat-option [value]="person">{{ optionLabel(person) }}</mat-option>
+    }
+    <mat-option [value]="newPerson" class="new-option">
+      <mat-icon>person_add</mat-icon>
+      {{ typedName() ? 'איש קשר חדש: ' + typedName() : 'איש קשר חדש' }}
+    </mat-option>
+  </mat-autocomplete>
+</mat-form-field>

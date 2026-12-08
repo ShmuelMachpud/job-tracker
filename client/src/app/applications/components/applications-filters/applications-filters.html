@@ -25,17 +25,17 @@
     </mat-select>
   </mat-form-field>
 
-  @if (recruiters().length > 0) {
-    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="recruiter-field">
+  @if (people().length > 0) {
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="person-field">
       <mat-select
-        [value]="filter().recruiterId"
+        [value]="filter().personId"
         placeholder="כל אנשי הקשר"
-        (selectionChange)="onRecruiterChange($event.value)"
+        (selectionChange)="onPersonChange($event.value)"
         aria-label="סינון לפי איש קשר"
       >
         <mat-option [value]="null">כל אנשי הקשר</mat-option>
-        @for (recruiter of recruiters(); track recruiter.id) {
-          <mat-option [value]="recruiter.id">{{ recruiter.name }}</mat-option>
+        @for (person of people(); track person.id) {
+          <mat-option [value]="person.id">{{ person.name }}</mat-option>
         }
       </mat-select>
     </mat-form-field>

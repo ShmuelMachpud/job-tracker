@@ -40,7 +40,7 @@ import { JobApplication } from '../../models/job-application';
 import { ApplicationsStore } from '../../state/applications-store';
 import { JobLinkImport } from '../job-link-import/job-link-import';
 import { StatusBadge } from '../status-badge/status-badge';
-import { RecruiterPicker } from '../../../recruiters/components/recruiter-picker/recruiter-picker';
+import { PersonPicker } from '../../../people/components/person-picker/person-picker';
 
 /** מה פותחים: null למשרה חדשה, או משרה קיימת לעריכה. */
 export interface ApplicationFormDialogData {
@@ -67,7 +67,7 @@ type BusyState = 'idle' | 'saving' | 'deleting';
     MatInputModule,
     MatSelectModule,
     ReactiveFormsModule,
-    RecruiterPicker,
+    PersonPicker,
     StatusBadge,
   ],
   selector: 'app-application-form-dialog',

@@ -12,18 +12,15 @@ export const routes: Routes = [
       import('./applications/job-details-page/job-details-page').then((m) => m.JobDetailsPage),
   },
   {
-    path: 'contacts',
+    path: 'people',
     title: 'אנשי קשר · JobTracker',
-    loadComponent: () =>
-      import('./recruiters/recruiters-page/recruiters-page').then((m) => m.RecruitersPage),
+    loadComponent: () => import('./people/people-page/people-page').then((m) => m.PeoplePage),
   },
   {
-    path: 'contacts/:id',
+    path: 'people/:id',
     title: 'איש קשר · JobTracker',
     loadComponent: () =>
-      import('./recruiters/recruiter-details-page/recruiter-details-page').then(
-        (m) => m.RecruiterDetailsPage,
-      ),
+      import('./people/person-details-page/person-details-page').then((m) => m.PersonDetailsPage),
   },
   {
     path: 'companies',
@@ -59,8 +56,10 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./catalogs/pages/platforms-page/platforms-page').then((m) => m.PlatformsPage),
   },
-  // כתובות ישנות, מלפני שהמגייסים נקראו אנשי קשר
-  { path: 'recruiters', redirectTo: 'contacts' },
-  { path: 'recruiters/:id', redirectTo: 'contacts/:id' },
+  // כתובות ישנות, מלפני שאנשי הקשר נקראו "אנשים" ולפני כן "מגייסים"
+  { path: 'contacts', redirectTo: 'people' },
+  { path: 'contacts/:id', redirectTo: 'people/:id' },
+  { path: 'recruiters', redirectTo: 'people' },
+  { path: 'recruiters/:id', redirectTo: 'people/:id' },
   { path: '**', redirectTo: '' },
 ];

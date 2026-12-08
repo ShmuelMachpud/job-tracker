@@ -1,6 +1,6 @@
 import { isClosed, reachedInterview } from '../../applications/logic/status-groups';
 import { JobApplication } from '../../applications/models/job-application';
-import { Recruiter } from '../../recruiters/models/recruiter';
+import { Person } from '../../people/models/person';
 
 export interface JobCount {
   total: number;
@@ -35,12 +35,12 @@ export function countJobsBy(
 
 /** כמה אנשי קשר מקושרים לכל חברה או חברת השמה. */
 export function countContactsBy(
-  recruiters: readonly Recruiter[],
+  people: readonly Person[],
   field: 'companyId' | 'agencyId',
 ): Map<string, number> {
   const counts = new Map<string, number>();
-  for (const recruiter of recruiters) {
-    const id = recruiter[field];
+  for (const person of people) {
+    const id = person[field];
     if (id !== null) {
       counts.set(id, (counts.get(id) ?? 0) + 1);
     }

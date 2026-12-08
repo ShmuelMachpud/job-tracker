@@ -12,7 +12,7 @@ import {
   APPLICATION_STATUSES,
   ApplicationStatus,
 } from '../../models/application-status';
-import { Recruiter } from '../../../recruiters/models/recruiter';
+import { Person } from '../../../people/models/person';
 
 @Component({
   imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
@@ -23,7 +23,7 @@ import { Recruiter } from '../../../recruiters/models/recruiter';
 export class ApplicationsFilters {
   readonly filter = model.required<ApplicationFilter>();
   /** בלי מגייסים, לא מציגים את הסינון לפי מגייס. */
-  readonly recruiters = input<Recruiter[]>([]);
+  readonly people = input<Person[]>([]);
 
   protected readonly statuses = APPLICATION_STATUSES;
   protected readonly statusLabels = APPLICATION_STATUS_LABELS;
@@ -38,8 +38,8 @@ export class ApplicationsFilters {
     this.filter.update((current) => ({ ...current, status }));
   }
 
-  protected onRecruiterChange(recruiterId: string | null): void {
-    this.filter.update((current) => ({ ...current, recruiterId }));
+  protected onPersonChange(personId: string | null): void {
+    this.filter.update((current) => ({ ...current, personId }));
   }
 
   protected clear(): void {

@@ -32,4 +32,4 @@ public record ApplicationDetailsRequest(
 );
 
 /// <summary>איש קשר במשרה. לכל היותר אחד מסומן כערוץ.</summary>
-public record ContactLinkRequest(Guid? RecruiterId, bool IsChannel);
+public record ContactLinkRequest(Guid? PersonId, bool IsChannel);

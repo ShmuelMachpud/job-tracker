@@ -28,10 +28,10 @@ import { EMPTY_FILTER } from '../models/application-filter';
 import { JobApplication } from '../models/job-application';
 import { ApplicationsStore } from '../state/applications-store';
 import { AppShell } from '../../layout/app-shell/app-shell';
-import { getRecruiterFollowUps } from '../../recruiters/logic/recruiter-follow-ups';
-import { countJobsByRecruiter } from '../../recruiters/logic/recruiter-summary';
-import { Recruiter } from '../../recruiters/models/recruiter';
-import { RecruitersStore } from '../../recruiters/state/recruiters-store';
+import { getPersonFollowUps } from '../../people/logic/person-follow-ups';
+import { countJobsByPerson } from '../../people/logic/person-summary';
+import { Person } from '../../people/models/person';
+import { PeopleStore } from '../../people/state/people-store';
 import { PlatformsStore } from '../../catalogs/state/catalog-store';
 import { jobTitle } from '../logic/job-labels';
 
@@ -53,7 +53,7 @@ import { jobTitle } from '../logic/job-labels';
 })
 export class ApplicationsPage implements OnInit {
   protected readonly store = inject(ApplicationsStore);
-  protected readonly recruiters = inject(RecruitersStore);
+  protected readonly people = inject(PeopleStore);
   private readonly platforms = inject(PlatformsStore);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
@@ -74,9 +74,9 @@ export class ApplicationsPage implements OnInit {
   protected readonly followUps = computed(() =>
     mergeFollowUps(
       this.store.followUps(),
-      getRecruiterFollowUps(
-        this.recruiters.recruiters(),
-        countJobsByRecruiter(this.store.applications()),
+      getPersonFollowUps(
+        this.people.people(),
+        countJobsByPerson(this.store.applications()),
         todayIsoDate(),
       ),
     ),
@@ -98,7 +98,7 @@ export class ApplicationsPage implements OnInit {
       this.view.set('archive');
     }
     this.store.ensureLoaded();
-    this.recruiters.ensureLoaded();
+    this.people.ensureLoaded();
     this.platforms.ensureLoaded();
   }
 
@@ -125,8 +125,8 @@ export class ApplicationsPage implements OnInit {
     }
   }
 
-  protected openRecruiter(recruiter: Recruiter): void {
-    this.router.navigate(['/contacts', recruiter.id]);
+  protected openPerson(person: Person): void {
+    this.router.navigate(['/people', person.id]);
   }
 
   protected clearFilter(): void {

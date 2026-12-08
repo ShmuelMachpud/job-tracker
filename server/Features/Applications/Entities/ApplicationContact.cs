@@ -7,6 +7,6 @@ namespace Server.Features.Applications.Entities;
 public record ApplicationContact
 {
     public Guid ApplicationId { get; init; }
-    public Guid RecruiterId { get; init; }
+    public Guid PersonId { get; init; }
     public bool IsChannel { get; init; }
 }

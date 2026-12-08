@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Server.Features.Applications.Entities;
-using Server.Features.Recruiters.Entities;
+using Server.Features.People.Entities;
 
 namespace Server.Features.Applications.Data;
 
@@ -10,13 +10,13 @@ public class ApplicationContactConfiguration : IEntityTypeConfiguration<Applicat
     public void Configure(EntityTypeBuilder<ApplicationContact> builder)
     {
         builder.ToTable("ApplicationContacts");
-        builder.HasKey(c => new { c.ApplicationId, c.RecruiterId });
+        builder.HasKey(c => new { c.ApplicationId, c.PersonId });
 
         // מחיקת איש קשר מנתקת אותו מהמשרות שלו, ולא מוחקת אותן
         builder
-            .HasOne<Recruiter>()
+            .HasOne<Person>()
             .WithMany()
-            .HasForeignKey(c => c.RecruiterId)
+            .HasForeignKey(c => c.PersonId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

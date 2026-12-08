@@ -53,11 +53,11 @@ export class ApplicationsStore {
   }
 
   /** איש קשר נמחק: השרת כבר ניתק אותו מהמשרות, וכאן מעדכנים את העותק שבזיכרון. */
-  detachRecruiter(recruiterId: string): void {
+  detachPerson(personId: string): void {
     this.items.update((list) =>
       list.map((item) => ({
         ...item,
-        contacts: item.contacts.filter((contact) => contact.recruiterId !== recruiterId),
+        contacts: item.contacts.filter((contact) => contact.personId !== personId),
       })),
     );
   }

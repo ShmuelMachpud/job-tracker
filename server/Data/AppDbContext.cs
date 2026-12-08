@@ -4,7 +4,7 @@ using Server.Features.Applications.Entities;
 using Server.Features.Catalogs.Entities;
 using Server.Features.Interactions.Entities;
 using Server.Features.Organizations.Entities;
-using Server.Features.Recruiters.Entities;
+using Server.Features.People.Entities;
 
 namespace Server.Data;
 
@@ -18,7 +18,7 @@ public class AppDbContext : DbContext, IDataProtectionKeyContext
 
     public DbSet<JobApplication> Applications => Set<JobApplication>();
 
-    public DbSet<Recruiter> Recruiters => Set<Recruiter>();
+    public DbSet<Person> People => Set<Person>();
 
     public DbSet<Interaction> Interactions => Set<Interaction>();
 

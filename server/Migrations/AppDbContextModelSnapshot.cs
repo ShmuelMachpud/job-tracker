@@ -46,15 +46,15 @@ namespace Server.Migrations
                     b.Property<Guid>("ApplicationId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("RecruiterId")
+                    b.Property<Guid>("PersonId")
                         .HasColumnType("uuid");
 
                     b.Property<bool>("IsChannel")
                         .HasColumnType("boolean");
 
-                    b.HasKey("ApplicationId", "RecruiterId");
+                    b.HasKey("ApplicationId", "PersonId");
 
-                    b.HasIndex("RecruiterId");
+                    b.HasIndex("PersonId");
 
                     b.ToTable("ApplicationContacts", (string)null);
                 });
@@ -214,7 +214,7 @@ namespace Server.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
-                    b.Property<Guid>("RecruiterId")
+                    b.Property<Guid>("PersonId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Summary")
@@ -229,7 +229,7 @@ namespace Server.Migrations
 
                     b.HasIndex("ApplicationId");
 
-                    b.HasIndex("RecruiterId");
+                    b.HasIndex("PersonId");
 
                     b.ToTable("Interactions", (string)null);
                 });
@@ -285,7 +285,7 @@ namespace Server.Migrations
                     b.ToTable("Organizations", (string)null);
                 });
 
-            modelBuilder.Entity("Server.Features.Recruiters.Entities.Recruiter", b =>
+            modelBuilder.Entity("Server.Features.People.Entities.Person", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -343,7 +343,7 @@ namespace Server.Migrations
 
                     b.HasIndex("CompanyId");
 
-                    b.ToTable("Recruiters", (string)null);
+                    b.ToTable("People", (string)null);
                 });
 
             modelBuilder.Entity("Server.Features.Applications.Entities.ApplicationContact", b =>
@@ -354,9 +354,9 @@ namespace Server.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Server.Features.Recruiters.Entities.Recruiter", null)
+                    b.HasOne("Server.Features.People.Entities.Person", null)
                         .WithMany()
-                        .HasForeignKey("RecruiterId")
+                        .HasForeignKey("PersonId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -386,14 +386,14 @@ namespace Server.Migrations
                         .HasForeignKey("ApplicationId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("Server.Features.Recruiters.Entities.Recruiter", null)
+                    b.HasOne("Server.Features.People.Entities.Person", null)
                         .WithMany()
-                        .HasForeignKey("RecruiterId")
+                        .HasForeignKey("PersonId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Server.Features.Recruiters.Entities.Recruiter", b =>
+            modelBuilder.Entity("Server.Features.People.Entities.Person", b =>
                 {
                     b.HasOne("Server.Features.Organizations.Entities.Organization", null)
                         .WithMany()

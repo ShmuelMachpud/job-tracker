@@ -2,8 +2,6 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AngleSharp.Dom;
-using Server.Common;
-using Server.Features.Catalogs.Entities;
 
 namespace Server.Features.JobExtraction.Parsing;
 

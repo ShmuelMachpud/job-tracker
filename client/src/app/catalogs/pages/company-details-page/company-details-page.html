@@ -75,7 +75,7 @@
               } @else {
                 <app-applications-table
                   [applications]="jobs()"
-                  [recruiters]="recruiters.byId()"
+                  [people]="people.byId()"
                   (statusChange)="onStatusChange($event)"
                   (rowSelected)="openJob($event)"
                 />
@@ -89,8 +89,8 @@
                   עדיין אין אנשי קשר מהחברה הזו. מוסיפים מעמוד אנשי הקשר, ובוחרים בשדה "חברה".
                 </p>
               } @else {
-                <app-recruiters-table
-                  [recruiters]="contacts()"
+                <app-people-table
+                  [people]="contacts()"
                   [jobCounts]="contactJobCounts()"
                   (rowSelected)="openContact($event)"
                 />

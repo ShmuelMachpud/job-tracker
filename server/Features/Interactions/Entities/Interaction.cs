@@ -5,7 +5,7 @@ public record Interaction
 {
     public const int MaxSummaryLength = 2000;
     public Guid Id { get; init; }
-    public Guid RecruiterId { get; init; }
+    public Guid PersonId { get; init; }
 
     /// <summary>המשרה שהאינטראקציה עסקה בה, אם יש כזו.</summary>
     public Guid? ApplicationId { get; init; }

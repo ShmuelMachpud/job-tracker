@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Server.Features.Applications.Entities;
 using Server.Features.Interactions.Entities;
-using Server.Features.Recruiters.Entities;
+using Server.Features.People.Entities;
 
 namespace Server.Features.Interactions.Data;
 
@@ -19,9 +19,9 @@ public class InteractionConfiguration : IEntityTypeConfiguration<Interaction>
 
         // בלי המגייס אין ליומן משמעות: מחיקת מגייס מוחקת גם את היומן שלו
         builder
-            .HasOne<Recruiter>()
+            .HasOne<Person>()
             .WithMany()
-            .HasForeignKey(i => i.RecruiterId)
+            .HasForeignKey(i => i.PersonId)
             .OnDelete(DeleteBehavior.Cascade);
 
         // מחיקת משרה משאירה את הרשומה ביומן, רק בלי הקישור למשרה

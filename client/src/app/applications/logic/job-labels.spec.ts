@@ -1,4 +1,4 @@
-import { job } from '../../recruiters/testing/builders';
+import { job } from '../../people/testing/builders';
 import { jobLink, jobSubtitle, jobTitle } from './job-labels';
 
 describe('jobTitle', () => {
@@ -6,7 +6,7 @@ describe('jobTitle', () => {
     expect(jobTitle(job({ companyName: 'Wix', role: 'Backend' }), 'Dana')).toBe('Wix');
   });
 
-  it('uses the role and the recruiter when the company is not specified', () => {
+  it('uses the role and the person when the company is not specified', () => {
     const application = job({ companyName: ' לא צוין ', role: 'Backend Node.js' });
 
     expect(jobTitle(application, 'Or Cohen')).toBe('Backend Node.js · דרך Or Cohen');

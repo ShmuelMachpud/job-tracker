@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Server.Data;
 using Server.Features.Interactions.Entities;
-using Server.Features.Recruiters.Entities;
+using Server.Features.People.Entities;
 
 namespace Server.Features.Interactions.Data;
 
@@ -20,17 +20,17 @@ public class EfInteractionRepository : IInteractionRepository
     public Task<Interaction?> GetByIdAsync(Guid id) =>
         _db.Interactions.AsNoTracking().FirstOrDefaultAsync(i => i.Id == id);
 
-    public async Task AddAsync(Interaction interaction, Recruiter recruiter)
+    public async Task AddAsync(Interaction interaction, Person person)
     {
         _db.Interactions.Add(interaction);
-        _db.Recruiters.Update(recruiter);
+        _db.People.Update(person);
         await _db.SaveChangesAsync();
     }
 
-    public async Task<bool> UpdateAsync(Interaction interaction, Recruiter recruiter)
+    public async Task<bool> UpdateAsync(Interaction interaction, Person person)
     {
         _db.Interactions.Update(interaction);
-        _db.Recruiters.Update(recruiter);
+        _db.People.Update(person);
         try
         {
             await _db.SaveChangesAsync();
@@ -43,21 +43,21 @@ public class EfInteractionRepository : IInteractionRepository
         }
     }
 
-    public async Task<bool> DeleteAsync(Guid id, Recruiter recruiter)
+    public async Task<bool> DeleteAsync(Guid id, Person person)
     {
         await using var transaction = await _db.Database.BeginTransactionAsync();
         var deleted = await _db.Interactions.Where(i => i.Id == id).ExecuteDeleteAsync() > 0;
         if (!deleted)
             return false;
 
-        _db.Recruiters.Update(recruiter);
+        _db.People.Update(person);
         await _db.SaveChangesAsync();
         await transaction.CommitAsync();
         return true;
     }
 
-    public Task<DateOnly?> LatestDateAsync(Guid recruiterId, Guid? excludingId) =>
+    public Task<DateOnly?> LatestDateAsync(Guid personId, Guid? excludingId) =>
         _db
-            .Interactions.Where(i => i.RecruiterId == recruiterId && i.Id != excludingId)
+            .Interactions.Where(i => i.PersonId == personId && i.Id != excludingId)
             .MaxAsync(i => (DateOnly?)i.Date);
 }
