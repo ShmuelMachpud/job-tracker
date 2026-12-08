@@ -8,7 +8,7 @@ import { Router } from '@angular/router';
 
 import { ApplicationsStore } from '../../../applications/state/applications-store';
 import { AppShell } from '../../../layout/app-shell/app-shell';
-import { RecruitersStore } from '../../../recruiters/state/recruiters-store';
+import { PeopleStore } from '../../../people/state/people-store';
 import {
   CatalogColumn,
   CatalogRow,
@@ -41,7 +41,7 @@ import { OrganizationsStore } from '../../state/catalog-store';
 export class AgenciesPage implements OnInit {
   protected readonly store = inject(OrganizationsStore);
   private readonly applications = inject(ApplicationsStore);
-  private readonly recruiters = inject(RecruitersStore);
+  private readonly people = inject(PeopleStore);
   private readonly dialogs = inject(CatalogDialogs);
   private readonly router = inject(Router);
 
@@ -54,7 +54,7 @@ export class AgenciesPage implements OnInit {
 
   protected readonly rows = computed<CatalogRow[]>(() => {
     const jobs = countJobsBy(this.applications.applications(), 'agencyId');
-    const contacts = countContactsBy(this.recruiters.recruiters(), 'agencyId');
+    const contacts = countContactsBy(this.people.people(), 'agencyId');
     return this.store
       .agencies()
       .filter((agency) => matchesQuery(this.query(), agency.name))
@@ -80,7 +80,7 @@ export class AgenciesPage implements OnInit {
   ngOnInit(): void {
     this.store.ensureLoaded();
     this.applications.ensureLoaded();
-    this.recruiters.ensureLoaded();
+    this.people.ensureLoaded();
   }
 
   protected onQueryInput(event: Event): void {

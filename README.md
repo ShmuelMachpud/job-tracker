@@ -40,14 +40,14 @@ job-tracker/
 │       │   ├── forms/       מבנה הטופס והמרה לבקשה לשרת
 │       │   ├── components/  רכיבי תצוגה: טבלה, חלון, מדדים ועוד
 │       │   └── applications-page/  המסך, שמחבר בין ה־Store לרכיבים
-│       ├── recruiters/      אנשי קשר (בקוד: Recruiter) ויומן הקשר
-│       ├── catalogs/        הרשימות המנוהלות: חברות, חברות השמה, פלטפורמות
+│       ├── people/          אנשים (באתר עדיין "אנשי קשר") ויומן הקשר
+│       ├── catalogs/        הרשימות המנוהלות: ארגונים (חברות וחברות השמה) ופלטפורמות
 │       ├── auth/            התחברות: מעבר לדף ההתחברות ב־401, והמשתמש המחובר
 │       └── layout/          המסגרת של האפליקציה והסרגל העליון
 │
 ├── server/                  השרת (.NET)
-│   ├── Features/            תיקייה לכל פיצ׳ר: Applications, Catalogs, Recruiters,
-│   │   │                    Interactions, JobExtraction, Auth
+│   ├── Features/            תיקייה לכל פיצ׳ר: Applications, Organizations, People,
+│   │   │                    Catalogs, Interactions, JobExtraction, Auth
 │   │   └── Applications/    לדוגמה. בכל פיצ׳ר אותן תת־תיקיות, לפי הצורך:
 │   │       ├── Entities/    הישויות והרשימות הקבועות (enum)
 │   │       ├── Data/        הגדרות הטבלאות ב־EF וה־Repository

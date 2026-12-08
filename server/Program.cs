@@ -13,8 +13,8 @@ using Server.Features.JobExtraction.Parsing;
 using Server.Features.JobExtraction.Services;
 using Server.Features.Organizations.Endpoints;
 using Server.Features.Organizations.Services;
-using Server.Features.Recruiters.Endpoints;
-using Server.Features.Recruiters.Services;
+using Server.Features.People.Endpoints;
+using Server.Features.People.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,8 +35,8 @@ builder.Services.AddScoped<OrganizationLinks>();
 // רשימות מנוהלות: פלטפורמות
 builder.Services.AddScoped<PlatformService>();
 
-// אנשי קשר (בקוד: Recruiter)
-builder.Services.AddScoped<IRecruiterService, RecruiterService>();
+// אנשים
+builder.Services.AddScoped<IPersonService, PersonService>();
 builder.Services.AddScoped<IInteractionService, InteractionService>();
 
 // חילוץ פרטי משרה מקישור
@@ -82,7 +82,7 @@ app.MapAuthEndpoints();
 app.MapApplicationEndpoints();
 app.MapOrganizationEndpoints();
 app.MapCatalogEndpoints();
-app.MapRecruiterEndpoints();
+app.MapPersonEndpoints();
 app.MapInteractionEndpoints();
 app.MapJobExtractionEndpoints();
 

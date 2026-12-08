@@ -1,4 +1,4 @@
-import { job } from '../../recruiters/testing/builders';
+import { job } from '../../people/testing/builders';
 import { countByView, inView, isArchived } from './archive';
 
 describe('archive', () => {
@@ -32,7 +32,7 @@ describe('archive', () => {
 });
 
 describe('not relevant', () => {
-  it('moves a job marked not relevant to the archive, but keeps a recruiter outreach active', () => {
+  it('moves a job marked not relevant to the archive, but keeps a person outreach active', () => {
     expect(isArchived('notRelevant')).toBe(true);
     expect(isArchived('recruiterOutreach')).toBe(false);
   });

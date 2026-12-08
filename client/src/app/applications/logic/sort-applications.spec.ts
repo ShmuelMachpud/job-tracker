@@ -1,4 +1,4 @@
-import { job } from '../../recruiters/testing/builders';
+import { job } from '../../people/testing/builders';
 import { sortApplications } from './sort-applications';
 
 describe('sortApplications', () => {

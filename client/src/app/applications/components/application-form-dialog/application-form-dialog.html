@@ -76,7 +76,7 @@
         <mat-error>חובה למלא תפקיד</mat-error>
       </mat-form-field>
 
-      <app-recruiter-picker
+      <app-person-picker
         [control]="form.controls.channelContactId"
         [label]="contactLabel()"
         [exclude]="chosenContacts()"
@@ -173,7 +173,7 @@
       <div class="full contacts">
         @for (control of form.controls.otherContactIds.controls; track control; let i = $index) {
           <div class="contact-row">
-            <app-recruiter-picker
+            <app-person-picker
               [control]="control"
               label="איש קשר נוסף"
               [exclude]="chosenContacts()"

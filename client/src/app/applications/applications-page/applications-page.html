@@ -28,9 +28,9 @@
           <app-application-metrics [metrics]="store.metrics()" />
           <app-follow-up-list
             [items]="followUps()"
-            [recruiters]="recruiters.byId()"
+            [people]="people.byId()"
             (selected)="openJob($event)"
-            (recruiterSelected)="openRecruiter($event)"
+            (personSelected)="openPerson($event)"
           />
         </aside>
 
@@ -54,10 +54,7 @@
                 >
               </mat-button-toggle-group>
 
-              <app-applications-filters
-                [(filter)]="filter"
-                [recruiters]="recruiters.recruiters()"
-              />
+              <app-applications-filters [(filter)]="filter" [people]="people.people()" />
               @if (filterActive()) {
                 <p class="count">
                   מוצגות {{ visibleApplications().length }} מתוך {{ viewApplications().length }}
@@ -81,7 +78,7 @@
             } @else {
               <app-applications-table
                 [applications]="visibleApplications()"
-                [recruiters]="recruiters.byId()"
+                [people]="people.byId()"
                 (statusChange)="onStatusChange($event)"
                 (rowSelected)="openJob($event)"
               />

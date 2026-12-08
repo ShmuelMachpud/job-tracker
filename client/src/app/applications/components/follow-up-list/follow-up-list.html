@@ -15,7 +15,7 @@
   @for (item of items(); track key(item)) {
     <button type="button" class="item" (click)="select(item)">
       <span class="name">
-        @if (item.kind === 'recruiter') {
+        @if (item.kind === 'person') {
           <mat-icon class="kind" aria-label="מגייס">person</mat-icon>
         }
         <span class="company">{{ title(item) }}</span>

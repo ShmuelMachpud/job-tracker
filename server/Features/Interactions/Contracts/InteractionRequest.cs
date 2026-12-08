@@ -7,7 +7,7 @@ namespace Server.Features.Interactions.Contracts;
 /// NextAction: אם נשלח, מעדכן באותה שמירה גם את הפעולה הבאה של המגייס (ריק = לנקות).
 /// </summary>
 public record InteractionRequest(
-    Guid? RecruiterId,
+    Guid? PersonId,
     Guid? ApplicationId,
     DateOnly? Date,
     InteractionChannel? Channel,

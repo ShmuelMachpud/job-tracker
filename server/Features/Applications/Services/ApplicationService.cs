@@ -9,14 +9,14 @@ using Server.Features.Interactions.Entities;
 using Server.Features.Interactions.Services;
 using Server.Features.Organizations.Entities;
 using Server.Features.Organizations.Services;
-using Server.Features.Recruiters.Data;
+using Server.Features.People.Data;
 
 namespace Server.Features.Applications.Services;
 
 public class ApplicationService : IApplicationService
 {
     private readonly IApplicationRepository _repository;
-    private readonly IRecruiterRepository _recruiters;
+    private readonly IPersonRepository _people;
     private readonly ICatalogRepository<Platform> _platforms;
     private readonly ICatalogRepository<Organization> _organizations;
     private readonly OrganizationLinks _links;
@@ -25,7 +25,7 @@ public class ApplicationService : IApplicationService
 
     public ApplicationService(
         IApplicationRepository repository,
-        IRecruiterRepository recruiters,
+        IPersonRepository people,
         ICatalogRepository<Platform> platforms,
         ICatalogRepository<Organization> organizations,
         OrganizationLinks links,
@@ -35,7 +35,7 @@ public class ApplicationService : IApplicationService
     {
         _interactions = interactions;
         _repository = repository;
-        _recruiters = recruiters;
+        _people = people;
         _platforms = platforms;
         _organizations = organizations;
         _links = links;
@@ -104,10 +104,10 @@ public class ApplicationService : IApplicationService
     /// </summary>
     private async Task LogOutreachAsync(JobApplication application, string summary)
     {
-        var recruiterId = application.Contacts.First(c => c.IsChannel).RecruiterId;
+        var personId = application.Contacts.First(c => c.IsChannel).PersonId;
         await _interactions.CreateAsync(
             new InteractionRequest(
-                recruiterId,
+                personId,
                 application.Id,
                 application.AppliedAt,
                 InteractionChannel.LinkedIn,
@@ -214,7 +214,7 @@ public class ApplicationService : IApplicationService
                 .Select(c => new ApplicationContact
                 {
                     ApplicationId = application.Id,
-                    RecruiterId = c.RecruiterId!.Value,
+                    PersonId = c.PersonId!.Value,
                     IsChannel = c.IsChannel,
                 })
                 .ToList(),
@@ -286,9 +286,9 @@ public class ApplicationService : IApplicationService
         ValidatePosting(errors, request, status, platform);
 
         var contacts = request.Contacts ?? [];
-        if (contacts.Any(c => c.RecruiterId is null))
+        if (contacts.Any(c => c.PersonId is null))
             errors["contacts"] = ["חסר איש קשר"];
-        else if (contacts.Select(c => c.RecruiterId).Distinct().Count() != contacts.Count)
+        else if (contacts.Select(c => c.PersonId).Distinct().Count() != contacts.Count)
             errors["contacts"] = ["אותו איש קשר מופיע פעמיים"];
         else if (contacts.Count(c => c.IsChannel) > 1)
             errors["contacts"] = ["רק איש קשר אחד יכול להיות הערוץ"];
@@ -296,7 +296,7 @@ public class ApplicationService : IApplicationService
         {
             foreach (var contact in contacts)
             {
-                if (!await _recruiters.ExistsAsync(contact.RecruiterId!.Value))
+                if (!await _people.ExistsAsync(contact.PersonId!.Value))
                 {
                     errors["contacts"] = ["איש הקשר לא נמצא. ייתכן שנמחק"];
                     break;

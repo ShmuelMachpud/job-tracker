@@ -22,12 +22,12 @@ import { APPLICATION_STATUSES, ApplicationStatus } from '../models/application-s
 import { JobApplication } from '../models/job-application';
 import { ApplicationsStore } from '../state/applications-store';
 import { AppShell } from '../../layout/app-shell/app-shell';
-import { InteractionForm } from '../../recruiters/components/interaction-form/interaction-form';
-import { InteractionTimeline } from '../../recruiters/components/interaction-timeline/interaction-timeline';
-import { interactionsFor } from '../../recruiters/logic/interactions';
-import { InteractionsStore } from '../../recruiters/state/interactions-store';
-import { RecruitersStore } from '../../recruiters/state/recruiters-store';
-import { RECRUITER_KIND_LABELS } from '../../recruiters/models/recruiter';
+import { InteractionForm } from '../../people/components/interaction-form/interaction-form';
+import { InteractionTimeline } from '../../people/components/interaction-timeline/interaction-timeline';
+import { interactionsFor } from '../../people/logic/interactions';
+import { InteractionsStore } from '../../people/state/interactions-store';
+import { PeopleStore } from '../../people/state/people-store';
+import { PERSON_KIND_LABELS } from '../../people/models/person';
 import { OrganizationsStore, PlatformsStore } from '../../catalogs/state/catalog-store';
 import { channelContactId } from '../logic/contacts';
 import { isBeforeApplying } from '../logic/status-groups';
@@ -58,11 +58,11 @@ export class JobDetailsPage implements OnInit {
   readonly id = input.required<string>();
 
   protected readonly store = inject(ApplicationsStore);
-  protected readonly recruiters = inject(RecruitersStore);
+  protected readonly people = inject(PeopleStore);
   protected readonly interactions = inject(InteractionsStore);
   protected readonly organizations = inject(OrganizationsStore);
   protected readonly platforms = inject(PlatformsStore);
-  protected readonly kindLabels = RECRUITER_KIND_LABELS;
+  protected readonly kindLabels = PERSON_KIND_LABELS;
   protected readonly postingKindLabels = POSTING_KIND_LABELS;
   protected readonly applyMethodLabels = APPLY_METHOD_LABELS;
   protected readonly workModeLabels = WORK_MODE_LABELS;
@@ -103,10 +103,10 @@ export class JobDetailsPage implements OnInit {
   );
 
   /** איש הקשר שדרכו הגעתי למשרה (הערוץ). היומן במשרה מתנהל מולו. */
-  protected readonly recruiter = computed(() => {
+  protected readonly person = computed(() => {
     const job = this.job();
-    const recruiterId = job ? channelContactId(job) : null;
-    return recruiterId ? (this.recruiters.byId().get(recruiterId) ?? null) : null;
+    const personId = job ? channelContactId(job) : null;
+    return personId ? (this.people.byId().get(personId) ?? null) : null;
   });
 
   /** כל אנשי הקשר של המשרה, הערוץ ראשון. */
@@ -118,14 +118,14 @@ export class JobDetailsPage implements OnInit {
     return [...job.contacts]
       .sort((a, b) => Number(b.isChannel) - Number(a.isChannel))
       .flatMap((contact) => {
-        const recruiter = this.recruiters.byId().get(contact.recruiterId);
-        return recruiter ? [{ recruiter, isChannel: contact.isChannel }] : [];
+        const person = this.people.byId().get(contact.personId);
+        return person ? [{ person, isChannel: contact.isChannel }] : [];
       });
   });
 
   protected readonly title = computed(() => {
     const job = this.job();
-    return job ? jobTitle(job, this.recruiter()?.name ?? null) : '';
+    return job ? jobTitle(job, this.person()?.name ?? null) : '';
   });
 
   /** הטופס ביומן צריך את המשרה כרשימה, כדי לקשר אליה כל רשומה חדשה. */
@@ -140,7 +140,7 @@ export class JobDetailsPage implements OnInit {
 
   ngOnInit(): void {
     this.store.ensureLoaded();
-    this.recruiters.ensureLoaded();
+    this.people.ensureLoaded();
     this.interactions.ensureLoaded();
     this.organizations.ensureLoaded();
     this.platforms.ensureLoaded();

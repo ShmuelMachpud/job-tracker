@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Server.Features.Applications.Data;
 using Server.Features.Catalogs.Data;
 using Server.Features.Interactions.Data;
-using Server.Features.Recruiters.Data;
+using Server.Features.People.Data;
 
 namespace Server.Data;
 
@@ -21,7 +21,7 @@ public static class DatabaseSetup
 
         services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IApplicationRepository, EfApplicationRepository>();
-        services.AddScoped<IRecruiterRepository, EfRecruiterRepository>();
+        services.AddScoped<IPersonRepository, EfPersonRepository>();
         services.AddScoped<IInteractionRepository, EfInteractionRepository>();
         services.AddScoped(typeof(ICatalogRepository<>), typeof(EfCatalogRepository<>));
 

@@ -47,9 +47,9 @@ export type ApplicationForm = ReturnType<typeof createApplicationForm>;
 export type ApplicationFormValue = ReturnType<ApplicationForm['getRawValue']>;
 
 /** מוסיף שדה לאיש קשר נוסף. */
-export function addOtherContact(form: ApplicationForm, recruiterId = ''): void {
+export function addOtherContact(form: ApplicationForm, personId = ''): void {
   (form.controls.otherContactIds as FormArray<FormControl<string>>).push(
-    new FormControl(recruiterId, { nonNullable: true }),
+    new FormControl(personId, { nonNullable: true }),
   );
 }
 
@@ -68,7 +68,7 @@ export function fillForm(
 
   form.controls.otherContactIds.clear();
   for (const contact of extra) {
-    addOtherContact(form, contact.recruiterId);
+    addOtherContact(form, contact.personId);
   }
 
   form.patchValue({
@@ -90,8 +90,7 @@ export function fillForm(
     agencyName: agencyName ?? '',
     // במודעה המגייסת מהמודעה לא מסומנת כערוץ, אבל בטופס היא בשדה הראשון
     channelContactId:
-      (channel ?? (application.postingKind === 'listing' ? others[0] : undefined))?.recruiterId ??
-      '',
+      (channel ?? (application.postingKind === 'listing' ? others[0] : undefined))?.personId ?? '',
     salary: application.salary ?? '',
     nextAction: application.nextAction ?? '',
     nextActionAt: application.nextActionAt ?? '',
@@ -179,12 +178,12 @@ function toContacts(
   const seen = new Set<string>();
 
   if (channelId !== '') {
-    contacts.push({ recruiterId: channelId, isChannel: firstIsChannel });
+    contacts.push({ personId: channelId, isChannel: firstIsChannel });
     seen.add(channelId);
   }
   for (const id of otherIds) {
     if (id !== '' && !seen.has(id)) {
-      contacts.push({ recruiterId: id, isChannel: false });
+      contacts.push({ personId: id, isChannel: false });
       seen.add(id);
     }
   }

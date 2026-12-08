@@ -17,7 +17,7 @@ export interface StatusChange {
 
 /** איש קשר במשרה. לכל היותר אחד מסומן כערוץ: מי שדרכו הגעתי למשרה. */
 export interface ApplicationContact {
-  recruiterId: string;
+  personId: string;
   isChannel: boolean;
 }
 

@@ -118,13 +118,11 @@
 
                 <dt>אנשי קשר</dt>
                 <dd>
-                  @for (contact of contacts(); track contact.recruiter.id) {
+                  @for (contact of contacts(); track contact.person.id) {
                     <div>
-                      <a [routerLink]="['/contacts', contact.recruiter.id]">{{
-                        contact.recruiter.name
-                      }}</a>
+                      <a [routerLink]="['/people', contact.person.id]">{{ contact.person.name }}</a>
                       <span class="secondary">
-                        · {{ kindLabels[contact.recruiter.kind] }}
+                        · {{ kindLabels[contact.person.kind] }}
                         @if (contact.isChannel) {
                           · ערוץ
                         }
@@ -183,12 +181,8 @@
           <section class="surface-card log" aria-labelledby="log-title">
             <h2 id="log-title" class="list-title">יומן קשר</h2>
             <div class="log-body">
-              @if (recruiter(); as recruiter) {
-                <app-interaction-form
-                  [recruiter]="recruiter"
-                  [jobs]="jobAsList()"
-                  [fixedJob]="job"
-                />
+              @if (person(); as person) {
+                <app-interaction-form [person]="person" [jobs]="jobAsList()" [fixedJob]="job" />
               } @else {
                 <p class="hint">
                   היומן מתעד שיחות עם איש הקשר שדרכו הגעת למשרה. כדי לרשום כאן שיחות, בחר אותו בחלון
@@ -199,7 +193,7 @@
               @if (interactions.loadState() === 'loading') {
                 <mat-progress-bar mode="indeterminate" />
               } @else if (log().length === 0) {
-                @if (recruiter()) {
+                @if (person()) {
                   <p class="hint">
                     עדיין אין רשומות על המשרה הזו. מה שתרשום כאן יופיע גם ביומן של איש הקשר.
                   </p>
@@ -208,7 +202,7 @@
                 <app-interaction-timeline
                   [interactions]="log()"
                   [jobs]="jobAsList()"
-                  [recruiter]="recruiter()"
+                  [person]="person()"
                   [showJob]="false"
                 />
               }
