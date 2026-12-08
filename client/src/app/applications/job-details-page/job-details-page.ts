@@ -28,7 +28,7 @@ import { interactionsFor } from '../../recruiters/logic/interactions';
 import { InteractionsStore } from '../../recruiters/state/interactions-store';
 import { RecruitersStore } from '../../recruiters/state/recruiters-store';
 import { RECRUITER_KIND_LABELS } from '../../recruiters/models/recruiter';
-import { AgenciesStore, CompaniesStore, PlatformsStore } from '../../catalogs/state/catalog-store';
+import { OrganizationsStore, PlatformsStore } from '../../catalogs/state/catalog-store';
 import { channelContactId } from '../logic/contacts';
 import { isBeforeApplying } from '../logic/status-groups';
 import { APPLY_METHOD_LABELS, POSTING_KIND_LABELS, WORK_MODE_LABELS } from '../models/posting';
@@ -60,8 +60,7 @@ export class JobDetailsPage implements OnInit {
   protected readonly store = inject(ApplicationsStore);
   protected readonly recruiters = inject(RecruitersStore);
   protected readonly interactions = inject(InteractionsStore);
-  protected readonly companies = inject(CompaniesStore);
-  protected readonly agencies = inject(AgenciesStore);
+  protected readonly organizations = inject(OrganizationsStore);
   protected readonly platforms = inject(PlatformsStore);
   protected readonly kindLabels = RECRUITER_KIND_LABELS;
   protected readonly postingKindLabels = POSTING_KIND_LABELS;
@@ -143,8 +142,7 @@ export class JobDetailsPage implements OnInit {
     this.store.ensureLoaded();
     this.recruiters.ensureLoaded();
     this.interactions.ensureLoaded();
-    this.companies.ensureLoaded();
-    this.agencies.ensureLoaded();
+    this.organizations.ensureLoaded();
     this.platforms.ensureLoaded();
   }
 

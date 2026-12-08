@@ -2,7 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable, tap } from 'rxjs';
 
-import { AgenciesStore, CompaniesStore } from '../../catalogs/state/catalog-store';
+import { OrganizationsStore } from '../../catalogs/state/catalog-store';
 import { ApplicationsApi } from '../data/applications-api';
 import { computeMetrics } from '../logic/application-metrics';
 import { getFollowUps } from '../logic/follow-ups';
@@ -19,8 +19,7 @@ export type LoadState = 'idle' | 'loading' | 'loaded' | 'error';
 export class ApplicationsStore {
   private readonly api = inject(ApplicationsApi);
   private readonly snackBar = inject(MatSnackBar);
-  private readonly companies = inject(CompaniesStore);
-  private readonly agencies = inject(AgenciesStore);
+  private readonly organizations = inject(OrganizationsStore);
 
   private readonly items = signal<JobApplication[]>([]);
   private readonly state = signal<LoadState>('idle');
@@ -102,8 +101,8 @@ export class ApplicationsStore {
 
   /** שם חדש של חברה או חברת השמה נוסף לרשימה בשרת. טוענים אותה מחדש כדי שיופיע. */
   private refreshCatalogs(details: ApplicationDetailsRequest): void {
-    this.companies.refreshIfUnknown(details.companyName);
-    this.agencies.refreshIfUnknown(details.agencyName);
+    this.organizations.refreshIfUnknown(details.companyName);
+    this.organizations.refreshIfUnknown(details.agencyName);
   }
 
   delete(id: string): Observable<void> {

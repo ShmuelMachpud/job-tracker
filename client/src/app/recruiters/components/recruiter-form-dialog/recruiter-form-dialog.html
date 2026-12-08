@@ -22,7 +22,7 @@
         <app-name-field
           [control]="form.controls.agencyName"
           label="חברת השמה"
-          [items]="agencies.all()"
+          [items]="organizations.agencies()"
           placeholder="הקלד או בחר מהרשימה"
           newHint="חברת השמה חדשה: תיווסף לרשימה בשמירה"
           requiredError="חובה לבחור חברת השמה"
@@ -31,7 +31,7 @@
         <app-name-field
           [control]="form.controls.companyName"
           label="חברה"
-          [items]="companies.all()"
+          [items]="organizations.employers()"
           placeholder="הקלד או בחר מהרשימה"
           newHint="חברה חדשה: תיווסף לרשימה בשמירה"
         />

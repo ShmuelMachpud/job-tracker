@@ -10,35 +10,30 @@ import {
   CatalogFormValue,
 } from '../components/catalog-form-dialog/catalog-form-dialog';
 import {
-  Agency,
-  AgencyRequest,
-  Company,
-  CompanyRequest,
+  Organization,
+  ORGANIZATION_TYPE_LABELS,
+  ORGANIZATION_TYPES,
+  OrganizationRequest,
+  OrganizationType,
   Platform,
   PLATFORM_TEMPLATE_LABELS,
   PLATFORM_TEMPLATES,
   PlatformRequest,
 } from '../models/catalog';
-import { AgenciesStore, CompaniesStore, PlatformsStore } from './catalog-store';
+import { OrganizationsStore, PlatformsStore } from './catalog-store';
 
-const COMPANY_FIELDS: readonly CatalogField[] = [
+const ORGANIZATION_FIELDS: readonly CatalogField[] = [
   { key: 'name', label: 'שם', type: 'text', required: true },
+  {
+    key: 'type',
+    label: 'סוג',
+    type: 'select',
+    required: true,
+    options: ORGANIZATION_TYPES.map((value) => ({ value, label: ORGANIZATION_TYPE_LABELS[value] })),
+  },
   { key: 'industry', label: 'תחום', type: 'text', placeholder: 'למשל סייבר, פינטק, AI' },
   { key: 'website', label: 'אתר', type: 'url', placeholder: 'https://' },
   { key: 'careersUrl', label: 'עמוד קריירה', type: 'url', placeholder: 'https://' },
-  {
-    key: 'linkedIn',
-    label: 'עמוד לינקדאין',
-    type: 'url',
-    placeholder: 'https://www.linkedin.com/company/...',
-    full: true,
-  },
-  { key: 'notes', label: 'הערות', type: 'textarea' },
-];
-
-const AGENCY_FIELDS: readonly CatalogField[] = [
-  { key: 'name', label: 'שם', type: 'text', required: true },
-  { key: 'website', label: 'אתר', type: 'url', placeholder: 'https://' },
   { key: 'phone', label: 'טלפון', type: 'tel' },
   { key: 'email', label: 'מייל', type: 'email' },
   {
@@ -69,40 +64,25 @@ const PLATFORM_FIELDS: readonly CatalogField[] = [
 @Injectable({ providedIn: 'root' })
 export class CatalogDialogs {
   private readonly dialog = inject(MatDialog);
-  private readonly companies = inject(CompaniesStore);
-  private readonly agencies = inject(AgenciesStore);
+  private readonly organizations = inject(OrganizationsStore);
   private readonly platforms = inject(PlatformsStore);
 
-  company(
-    company: Company | null,
+  /** ארגון קיים לעריכה, או null להוספה. type: הסוג שמוצע לארגון חדש. */
+  organization(
+    organization: Organization | null,
+    type: OrganizationType,
     deleteWarning?: string,
   ): Observable<CatalogFormDialogResult | undefined> {
     return this.open({
-      itemLabel: 'חברה',
-      fields: COMPANY_FIELDS,
-      existing: company ? { ...company } : null,
+      itemLabel: ORGANIZATION_TYPE_LABELS[organization?.type ?? type],
+      fields: ORGANIZATION_FIELDS,
+      existing: organization ? { ...organization } : null,
+      initial: { type },
       save: (value) =>
-        company
-          ? this.companies.update(company.id, value as unknown as CompanyRequest)
-          : this.companies.create(value as unknown as CompanyRequest),
-      delete: company ? () => this.companies.delete(company.id) : undefined,
-      deleteWarning,
-    });
-  }
-
-  agency(
-    agency: Agency | null,
-    deleteWarning?: string,
-  ): Observable<CatalogFormDialogResult | undefined> {
-    return this.open({
-      itemLabel: 'חברת השמה',
-      fields: AGENCY_FIELDS,
-      existing: agency ? { ...agency } : null,
-      save: (value) =>
-        agency
-          ? this.agencies.update(agency.id, value as unknown as AgencyRequest)
-          : this.agencies.create(value as unknown as AgencyRequest),
-      delete: agency ? () => this.agencies.delete(agency.id) : undefined,
+        organization
+          ? this.organizations.update(organization.id, value as unknown as OrganizationRequest)
+          : this.organizations.create(value as unknown as OrganizationRequest),
+      delete: organization ? () => this.organizations.delete(organization.id) : undefined,
       deleteWarning,
     });
   }

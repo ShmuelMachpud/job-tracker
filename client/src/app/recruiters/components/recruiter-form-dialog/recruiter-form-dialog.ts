@@ -11,7 +11,7 @@ import { Observable } from 'rxjs';
 import { ApplicationsStore } from '../../../applications/state/applications-store';
 import { serverMessage } from '../../../catalogs/components/catalog-form-dialog/catalog-form-dialog';
 import { NameField } from '../../../catalogs/components/name-field/name-field';
-import { AgenciesStore, CompaniesStore } from '../../../catalogs/state/catalog-store';
+import { OrganizationsStore } from '../../../catalogs/state/catalog-store';
 import { createRecruiterForm, toFormValue, toRecruiterRequest } from '../../forms/recruiter-form';
 import { countJobsByRecruiter, jobCountFor } from '../../logic/recruiter-summary';
 import {
@@ -57,8 +57,7 @@ type BusyState = 'idle' | 'saving' | 'deleting';
 export class RecruiterFormDialog {
   private readonly store = inject(RecruitersStore);
   private readonly applications = inject(ApplicationsStore);
-  protected readonly companies = inject(CompaniesStore);
-  protected readonly agencies = inject(AgenciesStore);
+  protected readonly organizations = inject(OrganizationsStore);
   private readonly dialogRef =
     inject<MatDialogRef<RecruiterFormDialog, RecruiterFormDialogResult>>(MatDialogRef);
   private readonly data = inject<RecruiterFormDialogData>(MAT_DIALOG_DATA);
@@ -102,15 +101,14 @@ export class RecruiterFormDialog {
   });
 
   constructor() {
-    this.companies.ensureLoaded();
-    this.agencies.ensureLoaded();
+    this.organizations.ensureLoaded();
     const existing = this.existing;
     if (existing) {
       this.form.setValue(
         toFormValue(
           existing,
-          this.companies.nameOf(existing.companyId),
-          this.agencies.nameOf(existing.agencyId),
+          this.organizations.nameOf(existing.companyId),
+          this.organizations.nameOf(existing.agencyId),
         ),
       );
     } else {

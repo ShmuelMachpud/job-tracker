@@ -109,7 +109,7 @@
                   <dd>{{ place }}</dd>
                 }
 
-                @if (agencies.nameOf(job.agencyId); as agency) {
+                @if (organizations.nameOf(job.agencyId); as agency) {
                   <dt>חברת השמה</dt>
                   <dd>
                     <a [routerLink]="['/agencies', job.agencyId]">{{ agency }}</a>

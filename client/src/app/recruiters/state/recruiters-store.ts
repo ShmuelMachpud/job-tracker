@@ -2,7 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 
 import { ApplicationsStore, LoadState } from '../../applications/state/applications-store';
-import { AgenciesStore, CompaniesStore } from '../../catalogs/state/catalog-store';
+import { OrganizationsStore } from '../../catalogs/state/catalog-store';
 import { RecruitersApi } from '../data/recruiters-api';
 import { Recruiter, RecruiterRequest } from '../models/recruiter';
 
@@ -10,8 +10,7 @@ import { Recruiter, RecruiterRequest } from '../models/recruiter';
 export class RecruitersStore {
   private readonly api = inject(RecruitersApi);
   private readonly applications = inject(ApplicationsStore);
-  private readonly companies = inject(CompaniesStore);
-  private readonly agencies = inject(AgenciesStore);
+  private readonly organizations = inject(OrganizationsStore);
 
   private readonly items = signal<Recruiter[]>([]);
   private readonly state = signal<LoadState>('idle');
@@ -32,13 +31,12 @@ export class RecruitersStore {
    */
   readonly orgOf = (recruiter: Recruiter): string | null =>
     recruiter.kind === 'agency'
-      ? this.agencies.nameOf(recruiter.agencyId)
-      : this.companies.nameOf(recruiter.companyId);
+      ? this.organizations.nameOf(recruiter.agencyId)
+      : this.organizations.nameOf(recruiter.companyId);
 
   load(): void {
     // שמות החברות וחברות ההשמה מוצגים ליד כל איש קשר
-    this.companies.ensureLoaded();
-    this.agencies.ensureLoaded();
+    this.organizations.ensureLoaded();
     this.state.set('loading');
     this.api.getAll().subscribe({
       next: (recruiters) => {
@@ -81,8 +79,8 @@ export class RecruitersStore {
 
   /** שם חדש של חברה או חברת השמה נוסף לרשימה בשרת. טוענים אותה מחדש כדי שיופיע. */
   private refreshCatalogs(request: RecruiterRequest): void {
-    this.companies.refreshIfUnknown(request.companyName);
-    this.agencies.refreshIfUnknown(request.agencyName);
+    this.organizations.refreshIfUnknown(request.companyName);
+    this.organizations.refreshIfUnknown(request.agencyName);
   }
 
   /** חברה או חברת השמה נמחקה: השרת כבר ניתק אותה מאנשי הקשר. */

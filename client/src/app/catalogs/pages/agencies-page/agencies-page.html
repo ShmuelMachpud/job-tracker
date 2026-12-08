@@ -23,7 +23,7 @@
     }
     @default {
       <section class="surface-card list" aria-label="רשימת חברות ההשמה">
-        @if (store.all().length === 0) {
+        @if (store.agencies().length === 0) {
           <p class="message">
             עדיין אין חברות השמה. חברת השמה נוספת לרשימה גם כשמקלידים שם חדש בטופס של משרה או של איש
             קשר.

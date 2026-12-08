@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Server.Features.Applications.Entities;
 using Server.Features.Catalogs.Entities;
 using Server.Features.Interactions.Entities;
+using Server.Features.Organizations.Entities;
 using Server.Features.Recruiters.Entities;
 
 namespace Server.Data;
@@ -21,9 +22,7 @@ public class AppDbContext : DbContext, IDataProtectionKeyContext
 
     public DbSet<Interaction> Interactions => Set<Interaction>();
 
-    public DbSet<Company> Companies => Set<Company>();
-
-    public DbSet<Agency> Agencies => Set<Agency>();
+    public DbSet<Organization> Organizations => Set<Organization>();
 
     public DbSet<Platform> Platforms => Set<Platform>();
 

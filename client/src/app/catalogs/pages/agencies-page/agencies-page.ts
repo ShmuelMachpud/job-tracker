@@ -22,7 +22,7 @@ import {
   NO_JOBS,
 } from '../../logic/catalog-summary';
 import { CatalogDialogs } from '../../state/catalog-dialogs';
-import { AgenciesStore } from '../../state/catalog-store';
+import { OrganizationsStore } from '../../state/catalog-store';
 
 @Component({
   imports: [
@@ -39,7 +39,7 @@ import { AgenciesStore } from '../../state/catalog-store';
   templateUrl: './agencies-page.html',
 })
 export class AgenciesPage implements OnInit {
-  protected readonly store = inject(AgenciesStore);
+  protected readonly store = inject(OrganizationsStore);
   private readonly applications = inject(ApplicationsStore);
   private readonly recruiters = inject(RecruitersStore);
   private readonly dialogs = inject(CatalogDialogs);
@@ -56,7 +56,7 @@ export class AgenciesPage implements OnInit {
     const jobs = countJobsBy(this.applications.applications(), 'agencyId');
     const contacts = countContactsBy(this.recruiters.recruiters(), 'agencyId');
     return this.store
-      .all()
+      .agencies()
       .filter((agency) => matchesQuery(this.query(), agency.name))
       .map((agency) => ({
         id: agency.id,
@@ -70,7 +70,7 @@ export class AgenciesPage implements OnInit {
   });
 
   protected readonly summary = computed(() => {
-    const count = this.store.all().length;
+    const count = this.store.agencies().length;
     if (count === 0) {
       return 'כאן מרוכזות חברות ההשמה שאתה עובד איתן, עם המגייסות והמשרות שעברו דרכן.';
     }
@@ -92,6 +92,6 @@ export class AgenciesPage implements OnInit {
   }
 
   protected add(): void {
-    this.dialogs.agency(null).subscribe();
+    this.dialogs.organization(null, 'agency').subscribe();
   }
 }

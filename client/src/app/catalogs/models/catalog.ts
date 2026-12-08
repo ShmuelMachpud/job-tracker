@@ -8,27 +8,33 @@ export interface CatalogItem {
   updatedAt: IsoDateTime;
 }
 
-/** חברה מגייסת. מקביל ל־Company בשרת. */
-export interface Company extends CatalogItem {
+export const ORGANIZATION_TYPES = ['employer', 'agency'] as const;
+
+export type OrganizationType = (typeof ORGANIZATION_TYPES)[number];
+
+export const ORGANIZATION_TYPE_LABELS: Record<OrganizationType, string> = {
+  employer: 'חברה מעסיקה',
+  agency: 'חברת השמה',
+};
+
+/**
+ * ארגון: חברה מעסיקה או חברת השמה. מקביל ל־Organization בשרת.
+ * רשימה אחת לשני הסוגים; שדות שרלוונטיים לסוג אחד בלבד (למשל עמוד קריירה) אופציונליים.
+ */
+export interface Organization extends CatalogItem {
+  type: OrganizationType;
   website: string | null;
   careersUrl: string | null;
   linkedIn: string | null;
   industry: string | null;
-  notes: string | null;
-}
-
-export type CompanyRequest = Omit<Company, 'id' | 'createdAt' | 'updatedAt'>;
-
-/** חברת השמה. מקביל ל־Agency בשרת. */
-export interface Agency extends CatalogItem {
-  website: string | null;
-  linkedIn: string | null;
+  /** טלפון כללי של הארגון. */
   phone: string | null;
+  /** מייל כללי של הארגון. */
   email: string | null;
   notes: string | null;
 }
 
-export type AgencyRequest = Omit<Agency, 'id' | 'createdAt' | 'updatedAt'>;
+export type OrganizationRequest = Omit<Organization, 'id' | 'createdAt' | 'updatedAt'>;
 
 export const PLATFORM_TEMPLATES = [
   'linkedIn',

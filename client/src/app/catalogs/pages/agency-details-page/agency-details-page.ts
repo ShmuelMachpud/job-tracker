@@ -24,9 +24,9 @@ import { countJobsByRecruiter } from '../../../recruiters/logic/recruiter-summar
 import { Recruiter } from '../../../recruiters/models/recruiter';
 import { RecruitersStore } from '../../../recruiters/state/recruiters-store';
 import { detachWarning } from '../../logic/catalog-summary';
-import { Agency } from '../../models/catalog';
+import { Organization } from '../../models/catalog';
 import { CatalogDialogs } from '../../state/catalog-dialogs';
-import { AgenciesStore } from '../../state/catalog-store';
+import { OrganizationsStore } from '../../state/catalog-store';
 
 /** חברת השמה אחת: הפרטים שלה, המגייסות שלה, והמשרות שעברו דרכה. */
 @Component({
@@ -48,7 +48,7 @@ export class AgencyDetailsPage implements OnInit {
   /** מגיע מהכתובת /agencies/:id. */
   readonly id = input.required<string>();
 
-  protected readonly store = inject(AgenciesStore);
+  protected readonly store = inject(OrganizationsStore);
   protected readonly applications = inject(ApplicationsStore);
   protected readonly recruiters = inject(RecruitersStore);
   private readonly dialogs = inject(CatalogDialogs);
@@ -76,9 +76,9 @@ export class AgencyDetailsPage implements OnInit {
     this.recruiters.ensureLoaded();
   }
 
-  protected edit(agency: Agency): void {
+  protected edit(agency: Organization): void {
     const warning = detachWarning(this.jobs().length, this.contacts().length, 'ממנה');
-    this.dialogs.agency(agency, warning ?? undefined).subscribe((result) => {
+    this.dialogs.organization(agency, 'agency', warning ?? undefined).subscribe((result) => {
       if (result === 'saved') {
         this.snackBar.open('השינויים נשמרו', 'סגור', { duration: 4000 });
       } else if (result === 'deleted') {
@@ -91,7 +91,7 @@ export class AgencyDetailsPage implements OnInit {
   }
 
   /** מגייסת חדשה, כבר מקושרת לחברת ההשמה הזו. */
-  protected addRecruiter(agency: Agency): void {
+  protected addRecruiter(agency: Organization): void {
     this.dialog
       .open<RecruiterFormDialog, RecruiterFormDialogData, RecruiterFormDialogResult>(
         RecruiterFormDialog,
