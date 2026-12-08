@@ -15,10 +15,22 @@ export interface StatusChange {
   at: IsoDateTime;
 }
 
-/** איש קשר במשרה. לכל היותר אחד מסומן כערוץ: מי שדרכו הגעתי למשרה. */
-export interface ApplicationContact {
+/** מה אדם עשה במשרה מסוימת. מקביל ל־JobRole בשרת. */
+export const JOB_ROLES = ['publisher', 'recruiter', 'referrer', 'hiringManager'] as const;
+
+export type JobRole = (typeof JOB_ROLES)[number];
+
+export const JOB_ROLE_LABELS: Record<JobRole, string> = {
+  publisher: 'מפרסם',
+  recruiter: 'מגייס',
+  referrer: 'מפנה',
+  hiringManager: 'מנהל מגייס',
+};
+
+/** אדם שמעורב במשרה, והתפקיד שלו בה. מקביל ל־JobPerson בשרת. */
+export interface JobPerson {
   personId: string;
-  isChannel: boolean;
+  role: JobRole;
 }
 
 export interface JobApplication {
@@ -47,7 +59,8 @@ export interface JobApplication {
   workMode: WorkMode | null;
   /** הטקסט המלא של המודעה, הפוסט או הפנייה. */
   description: string | null;
-  contacts: ApplicationContact[];
+  /** האנשים שמעורבים במשרה, כל אחד עם התפקיד שלו בה. */
+  people: JobPerson[];
   salary: string | null;
   nextAction: string | null;
   nextActionAt: IsoDate | null;

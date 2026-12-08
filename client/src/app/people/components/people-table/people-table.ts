@@ -4,7 +4,7 @@ import { MatTableModule } from '@angular/material/table';
 
 import { CompanyAvatar } from '../../../applications/components/company-avatar/company-avatar';
 import { jobCountFor, PersonJobCount, personSubtitle } from '../../logic/person-summary';
-import { PERSON_KIND_LABELS, Person } from '../../models/person';
+import { Person } from '../../models/person';
 import { PeopleStore } from '../../state/people-store';
 
 @Component({
@@ -19,7 +19,6 @@ export class PeopleTable {
   readonly rowSelected = output<Person>();
 
   protected readonly columns = ['person', 'jobs', 'lastContact', 'nextAction'];
-  protected readonly kindLabels = PERSON_KIND_LABELS;
 
   protected jobs(person: Person): PersonJobCount {
     return jobCountFor(this.jobCounts(), person.id);
@@ -39,6 +38,7 @@ export class PeopleTable {
   }
 
   protected rowLabel(person: Person): string {
-    return `${person.name}, ${this.kindLabels[person.kind]}. לחץ לפרטים`;
+    const subtitle = this.subtitle(person);
+    return subtitle ? `${person.name}, ${subtitle}. לחץ לפרטים` : `${person.name}. לחץ לפרטים`;
   }
 }

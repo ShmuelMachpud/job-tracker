@@ -16,7 +16,7 @@ import { CompanyAvatar } from '../company-avatar/company-avatar';
 import { StatusBadge } from '../status-badge/status-badge';
 import { Person } from '../../../people/models/person';
 import { PlatformsStore } from '../../../catalogs/state/catalog-store';
-import { channelContactId } from '../../logic/contacts';
+import { mainPersonId } from '../../logic/job-people';
 
 export interface StatusChangeEvent {
   id: string;
@@ -63,9 +63,9 @@ export class ApplicationsTable {
   protected readonly subtitle = jobSubtitle;
   protected readonly link = jobLink;
 
-  /** איש הקשר שדרכו הגעתי למשרה (הערוץ). */
+  /** האדם הראשי במשרה: המפרסם או המגייס. */
   protected personFor(application: JobApplication): Person | null {
-    const id = channelContactId(application);
+    const id = mainPersonId(application);
     return id ? (this.people()?.get(id) ?? null) : null;
   }
 

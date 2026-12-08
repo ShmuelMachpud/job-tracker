@@ -14,17 +14,21 @@ import { NameField } from '../../../catalogs/components/name-field/name-field';
 import { OrganizationsStore } from '../../../catalogs/state/catalog-store';
 import { createPersonForm, toFormValue, toPersonRequest } from '../../forms/person-form';
 import { countJobsByPerson, jobCountFor } from '../../logic/person-summary';
-import { PERSON_KIND_LABELS, PERSON_KINDS, Person, PersonKind } from '../../models/person';
+import {
+  PERSON_AFFILIATION_LABELS,
+  PERSON_AFFILIATIONS,
+  Person,
+  PersonAffiliation,
+} from '../../models/person';
 import { PeopleStore } from '../../state/people-store';
 
 /** מה פותחים: null לאיש קשר חדש (אפשר עם ערכים התחלתיים), או איש קשר קיים לעריכה. */
 export interface PersonFormDialogData {
   person: Person | null;
   initialName?: string;
-  initialKind?: PersonKind;
+  initialAffiliation?: PersonAffiliation;
   /** למשל כשמוסיפים מגייסת מתוך עמוד של חברת השמה. */
-  initialAgencyName?: string;
-  initialCompanyName?: string;
+  initialOrganizationName?: string;
 }
 
 /** מה קרה בחלון. כשהחלון נסגר בלי פעולה, התוצאה היא undefined. */
@@ -57,16 +61,16 @@ export class PersonFormDialog {
     inject<MatDialogRef<PersonFormDialog, PersonFormDialogResult>>(MatDialogRef);
   private readonly data = inject<PersonFormDialogData>(MAT_DIALOG_DATA);
 
-  /** המגייס שנערך, או null כשמוסיפים מגייס חדש. */
+  /** האדם שנערך, או null כשמוסיפים אדם חדש. */
   protected readonly existing = this.data.person;
 
   protected readonly form = createPersonForm(inject(NonNullableFormBuilder));
-  protected readonly kinds = PERSON_KINDS;
-  protected readonly kindLabels = PERSON_KIND_LABELS;
+  protected readonly affiliations = PERSON_AFFILIATIONS;
+  protected readonly affiliationLabels = PERSON_AFFILIATION_LABELS;
 
-  /** מגייסת בחברת השמה מקושרת לחברת השמה; כל השאר לחברה. */
-  protected readonly kind = toSignal(this.form.controls.kind.valueChanges, {
-    initialValue: this.form.controls.kind.value,
+  /** רק לעובד בארגון בוחרים ארגון. */
+  protected readonly affiliation = toSignal(this.form.controls.affiliation.valueChanges, {
+    initialValue: this.form.controls.affiliation.value,
   });
 
   protected readonly busy = signal<BusyState>('idle');
@@ -99,19 +103,12 @@ export class PersonFormDialog {
     this.organizations.ensureLoaded();
     const existing = this.existing;
     if (existing) {
-      this.form.setValue(
-        toFormValue(
-          existing,
-          this.organizations.nameOf(existing.companyId),
-          this.organizations.nameOf(existing.agencyId),
-        ),
-      );
+      this.form.setValue(toFormValue(existing, this.organizations.nameOf(existing.organizationId)));
     } else {
       this.form.patchValue({
         name: this.data.initialName?.trim() ?? '',
-        kind: this.data.initialKind ?? 'internal',
-        agencyName: this.data.initialAgencyName ?? '',
-        companyName: this.data.initialCompanyName ?? '',
+        affiliation: this.data.initialAffiliation ?? 'employee',
+        organizationName: this.data.initialOrganizationName ?? '',
       });
     }
   }

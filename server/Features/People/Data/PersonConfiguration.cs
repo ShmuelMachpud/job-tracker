@@ -14,19 +14,14 @@ public class PersonConfiguration : IEntityTypeConfiguration<Person>
 
         builder.Property(r => r.Name).IsRequired().HasMaxLength(Person.MaxNameLength);
 
-        // נשמר כטקסט ("Agency") ולא כמספר, כמו הסטטוס של משרה
-        builder.Property(r => r.Kind).HasConversion<string>().HasMaxLength(20);
+        // נשמר כטקסט ("Employee") ולא כמספר, כמו הסטטוס של משרה
+        builder.Property(r => r.Affiliation).HasConversion<string>().HasMaxLength(20);
 
-        // מחיקת ארגון משאירה את איש הקשר, בלי הקישור
+        // מחיקת ארגון משאירה את האדם, בלי הקישור
         builder
             .HasOne<Organization>()
             .WithMany()
-            .HasForeignKey(r => r.AgencyId)
-            .OnDelete(DeleteBehavior.SetNull);
-        builder
-            .HasOne<Organization>()
-            .WithMany()
-            .HasForeignKey(r => r.CompanyId)
+            .HasForeignKey(r => r.OrganizationId)
             .OnDelete(DeleteBehavior.SetNull);
     }
 }

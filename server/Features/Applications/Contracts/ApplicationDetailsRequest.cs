@@ -4,7 +4,7 @@ namespace Server.Features.Applications.Contracts;
 
 /// <summary>
 /// פרטי משרה ביצירה ובעדכון.
-/// חברה וחברת השמה: מזהה של פריט קיים, או שם (קיים או חדש). ראו CatalogLinks.
+/// חברה וחברת השמה: מזהה של פריט קיים, או שם (קיים או חדש). ראו OrganizationLinks.
 /// בלי חברה = חברה לא ידועה.
 /// </summary>
 public record ApplicationDetailsRequest(
@@ -28,8 +28,8 @@ public record ApplicationDetailsRequest(
     string? NextAction,
     DateOnly? NextActionAt,
     string? Notes,
-    IReadOnlyList<ContactLinkRequest>? Contacts
+    IReadOnlyList<JobPersonRequest>? People
 );
 
-/// <summary>איש קשר במשרה. לכל היותר אחד מסומן כערוץ.</summary>
-public record ContactLinkRequest(Guid? PersonId, bool IsChannel);
+/// <summary>אדם במשרה, והתפקיד שלו בה.</summary>
+public record JobPersonRequest(Guid? PersonId, JobRole? Role);

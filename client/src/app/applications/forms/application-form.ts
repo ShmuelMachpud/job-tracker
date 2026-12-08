@@ -1,10 +1,10 @@
-import { FormArray, FormControl, NonNullableFormBuilder } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, NonNullableFormBuilder } from '@angular/forms';
 
 import { emptyToNull } from '../../catalogs/logic/catalog-names';
 import { nowTimeOfDay, todayIsoDate } from '../logic/iso-date';
 import { ApplicationDetailsRequest } from '../models/application-details-request';
 import { ApplicationStatus } from '../models/application-status';
-import { ApplicationContact, JobApplication } from '../models/job-application';
+import { JobApplication, JobPerson, JobRole } from '../models/job-application';
 import { ApplyMethod, isMessageMethod, PostingKind, WorkMode } from '../models/posting';
 import { isBeforeApplying } from '../logic/status-groups';
 import { NOT_SPECIFIED } from '../logic/job-labels';
@@ -32,10 +32,12 @@ export function createApplicationForm(fb: NonNullableFormBuilder) {
     /** בפנייה חדשה: סיכום ההודעה של המגייסת, שנרשם ביומן הקשר שלה. */
     outreachSummary: [''],
     agencyName: [''],
-    /** איש הקשר שדרכו הגעתי למשרה. */
-    channelContactId: [''],
-    /** אנשי קשר נוספים במשרה. */
-    otherContactIds: fb.array<FormControl<string>>([]),
+    /** האדם הראשי במשרה: מפרסם הפוסט, או המגייסת מהמודעה או מהפנייה. */
+    mainPersonId: [''],
+    /** התפקיד של האדם הראשי. נקבע לפי הסוג, ואפשר לשנות. */
+    mainPersonRole: ['recruiter' as JobRole],
+    /** אנשים נוספים במשרה, כל אחד עם התפקיד שלו. */
+    otherPeople: fb.array<OtherPersonGroup>([]),
     salary: [''],
     nextAction: [''],
     nextActionAt: [''],
@@ -43,13 +45,30 @@ export function createApplicationForm(fb: NonNullableFormBuilder) {
   });
 }
 
+/** שורה של אדם נוסף במשרה: מי, ובאיזה תפקיד. */
+export type OtherPersonGroup = FormGroup<{
+  personId: FormControl<string>;
+  role: FormControl<JobRole>;
+}>;
+
 export type ApplicationForm = ReturnType<typeof createApplicationForm>;
 export type ApplicationFormValue = ReturnType<ApplicationForm['getRawValue']>;
 
-/** מוסיף שדה לאיש קשר נוסף. */
-export function addOtherContact(form: ApplicationForm, personId = ''): void {
-  (form.controls.otherContactIds as FormArray<FormControl<string>>).push(
-    new FormControl(personId, { nonNullable: true }),
+/** התפקיד של האדם הראשי לפי סוג המשרה: בפוסט הוא המפרסם, ובכל השאר המגייס. */
+export function mainRoleFor(kind: PostingKind | ''): JobRole {
+  return kind === 'post' ? 'publisher' : 'recruiter';
+}
+
+/** מוסיף שורה לאדם נוסף במשרה. */
+export function addOtherPerson(
+  form: ApplicationForm,
+  person: JobPerson = { personId: '', role: 'recruiter' },
+): void {
+  (form.controls.otherPeople as FormArray<OtherPersonGroup>).push(
+    new FormGroup({
+      personId: new FormControl(person.personId, { nonNullable: true }),
+      role: new FormControl(person.role, { nonNullable: true }),
+    }),
   );
 }
 
@@ -62,13 +81,14 @@ export function fillForm(
   application: JobApplication,
   agencyName: string | null,
 ): void {
-  const channel = application.contacts.find((contact) => contact.isChannel);
-  const others = application.contacts.filter((contact) => !contact.isChannel);
-  const extra = !channel && application.postingKind === 'listing' ? others.slice(1) : others;
+  const mainRole = mainRoleFor(application.postingKind ?? '');
+  const main =
+    application.people.find((person) => person.role === mainRole) ?? application.people[0];
+  const others = application.people.filter((person) => person !== main);
 
-  form.controls.otherContactIds.clear();
-  for (const contact of extra) {
-    addOtherContact(form, contact.personId);
+  form.controls.otherPeople.clear();
+  for (const person of others) {
+    addOtherPerson(form, person);
   }
 
   form.patchValue({
@@ -88,9 +108,8 @@ export function fillForm(
     workMode: application.workMode ?? '',
     description: application.description ?? '',
     agencyName: agencyName ?? '',
-    // במודעה המגייסת מהמודעה לא מסומנת כערוץ, אבל בטופס היא בשדה הראשון
-    channelContactId:
-      (channel ?? (application.postingKind === 'listing' ? others[0] : undefined))?.personId ?? '',
+    mainPersonId: main?.personId ?? '',
+    mainPersonRole: main?.role ?? mainRole,
     salary: application.salary ?? '',
     nextAction: application.nextAction ?? '',
     nextActionAt: application.nextActionAt ?? '',
@@ -161,33 +180,25 @@ export function toDetailsRequest(value: ApplicationFormValue): ApplicationDetail
     nextAction: emptyToNull(value.nextAction),
     nextActionAt: emptyToNull(value.nextActionAt),
     notes: emptyToNull(value.notes),
-    contacts: toContacts(value.channelContactId, value.otherContactIds, kind !== 'listing'),
+    people: toPeople(
+      { personId: value.mainPersonId, role: value.mainPersonRole },
+      value.otherPeople,
+    ),
   };
 }
 
-/**
- * הערוץ ראשון, ואחריו השאר. שדות ריקים וכפולים לא נשלחים.
- * במודעה הערוץ הוא החברה עצמה, ולכן המגייסת מהמודעה נשלחת כאיש קשר רגיל.
- */
-function toContacts(
-  channelId: string,
-  otherIds: readonly string[],
-  firstIsChannel = true,
-): ApplicationContact[] {
-  const contacts: ApplicationContact[] = [];
+/** האדם הראשי ראשון, ואחריו השאר. שורות ריקות ואנשים כפולים לא נשלחים. */
+function toPeople(main: JobPerson, others: readonly JobPerson[]): JobPerson[] {
+  const people: JobPerson[] = [];
   const seen = new Set<string>();
 
-  if (channelId !== '') {
-    contacts.push({ personId: channelId, isChannel: firstIsChannel });
-    seen.add(channelId);
-  }
-  for (const id of otherIds) {
-    if (id !== '' && !seen.has(id)) {
-      contacts.push({ personId: id, isChannel: false });
-      seen.add(id);
+  for (const person of [main, ...others]) {
+    if (person.personId !== '' && !seen.has(person.personId)) {
+      people.push({ personId: person.personId, role: person.role });
+      seen.add(person.personId);
     }
   }
-  return contacts;
+  return people;
 }
 
 /** "09:30" מהדפדפן הופך ל־"09:30:00", הפורמט שהשרת מצפה לו. */
@@ -228,9 +239,9 @@ export function missingFields(
     require('companyName');
   } else if (kind === 'post') {
     require('url');
-    require('channelContactId');
+    require('mainPersonId');
   } else if (kind === 'outreach') {
-    require('channelContactId');
+    require('mainPersonId');
     if (isNew) require('outreachSummary');
   }
 

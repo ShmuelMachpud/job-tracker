@@ -57,7 +57,7 @@ export class ApplicationsStore {
     this.items.update((list) =>
       list.map((item) => ({
         ...item,
-        contacts: item.contacts.filter((contact) => contact.personId !== personId),
+        people: item.people.filter((person) => person.personId !== personId),
       })),
     );
   }

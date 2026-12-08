@@ -32,7 +32,7 @@
           <aside class="surface-card details" aria-label="פרטי איש הקשר">
             <dl>
               @if (orgLink(person); as org) {
-                <dt>{{ person.kind === 'agency' ? 'חברת השמה' : 'חברה' }}</dt>
+                <dt>{{ org.type }}</dt>
                 <dd>
                   <a [routerLink]="org.link">{{ org.label }}</a>
                 </dd>

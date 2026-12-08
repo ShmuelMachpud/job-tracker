@@ -63,7 +63,7 @@ export class AgencyDetailsPage implements OnInit {
   );
 
   protected readonly contacts = computed(() =>
-    this.people.people().filter((person) => person.agencyId === this.id()),
+    this.people.people().filter((person) => person.organizationId === this.id()),
   );
 
   protected readonly contactJobCounts = computed(() =>
@@ -83,7 +83,7 @@ export class AgencyDetailsPage implements OnInit {
         this.snackBar.open('השינויים נשמרו', 'סגור', { duration: 4000 });
       } else if (result === 'deleted') {
         this.applications.detach('agencyId', agency.id);
-        this.people.detach('agencyId', agency.id);
+        this.people.detachOrganization(agency.id);
         this.snackBar.open(`${agency.name} נמחקה`, 'סגור', { duration: 4000 });
         this.router.navigate(['/agencies']);
       }
@@ -94,7 +94,11 @@ export class AgencyDetailsPage implements OnInit {
   protected addPerson(agency: Organization): void {
     this.dialog
       .open<PersonFormDialog, PersonFormDialogData, PersonFormDialogResult>(PersonFormDialog, {
-        data: { person: null, initialKind: 'agency', initialAgencyName: agency.name },
+        data: {
+          person: null,
+          initialAffiliation: 'employee',
+          initialOrganizationName: agency.name,
+        },
         width: '640px',
         maxWidth: '95vw',
       })

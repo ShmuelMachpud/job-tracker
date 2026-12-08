@@ -64,24 +64,23 @@ public class PersonService : IPersonService
     public Task<bool> DeleteAsync(Guid id) => _repository.DeleteAsync(id);
 
     /// <summary>
-    /// מעתיק את הבקשה (אחרי בדיקה) לאיש הקשר. ביצירה ובעדכון זה אותו דבר.
-    /// מגייסת בחברת השמה מקושרת לחברת השמה בלבד; כל השאר מקושרים לחברה בלבד.
+    /// מעתיק את הבקשה (אחרי בדיקה) לאדם. ביצירה ובעדכון זה אותו דבר.
+    /// ארגון נשמר רק לעובד בארגון; לעצמאי ולהיכרות אישית אין ארגון.
     /// </summary>
     private async Task<Person> ApplyAsync(Person person, PersonRequest request, DateTimeOffset now)
     {
-        var kind = request.Kind!.Value;
-        var isAgency = kind == PersonKind.Agency;
+        var isEmployee = request.Affiliation == PersonAffiliation.Employee;
 
         return person with
         {
             Name = request.Name!.Trim(),
-            Kind = kind,
-            AgencyId = isAgency
-                ? await _links.ResolveAgencyAsync(request.AgencyId, request.AgencyName)
+            Affiliation = request.Affiliation,
+            OrganizationId = isEmployee
+                ? await _links.ResolveOrganizationAsync(
+                    request.OrganizationId,
+                    request.OrganizationName
+                )
                 : null,
-            CompanyId = isAgency
-                ? null
-                : await _links.ResolveCompanyAsync(request.CompanyId, request.CompanyName),
             Title = Text.Clean(request.Title),
             Phone = Text.Clean(request.Phone),
             Email = Text.Clean(request.Email),
@@ -99,20 +98,12 @@ public class PersonService : IPersonService
 
         Text.ValidateName(errors, "name", request.Name, Person.MaxNameLength);
 
-        if (request.Kind is null)
-            errors["kind"] = ["חובה לבחור סוג"];
-
-        if (request.Kind == PersonKind.Agency)
-        {
-            if (!OrganizationLinks.HasValue(request.AgencyId, request.AgencyName))
-                errors["agencyId"] = ["חובה לבחור חברת השמה"];
-            else
-                await _links.ValidateAgencyAsync(errors, request.AgencyId, request.AgencyName);
-        }
-        else
-        {
-            await _links.ValidateCompanyAsync(errors, request.CompanyId, request.CompanyName);
-        }
+        if (request.Affiliation == PersonAffiliation.Employee)
+            await _links.ValidateOrganizationAsync(
+                errors,
+                request.OrganizationId,
+                request.OrganizationName
+            );
 
         if (Text.Clean(request.Email) is { } email && !email.Contains('@'))
             errors["email"] = ["כתובת מייל לא תקינה"];

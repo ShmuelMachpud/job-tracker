@@ -6,7 +6,7 @@ const TODAY = '2026-11-23';
 
 function followUps(
   people = [person()],
-  jobs = [job({ contacts: [{ personId: 'r1', isChannel: true }] })],
+  jobs = [job({ people: [{ personId: 'r1', role: 'recruiter' }] })],
 ) {
   return getPersonFollowUps(people, countJobsByPerson(jobs), TODAY);
 }
@@ -41,7 +41,7 @@ describe('getPersonFollowUps', () => {
   it('skips a silent person when all their jobs are closed', () => {
     const result = followUps(
       [person({ lastContactAt: '2026-09-01' })],
-      [job({ contacts: [{ personId: 'r1', isChannel: true }], status: 'rejected' })],
+      [job({ people: [{ personId: 'r1', role: 'recruiter' }], status: 'rejected' })],
     );
 
     expect(result).toEqual([]);
@@ -51,8 +51,8 @@ describe('getPersonFollowUps', () => {
     const fresh = person({ createdAt: '2026-11-20T08:00:00+00:00' });
     const old = person({ id: 'r2', createdAt: '2026-11-01T08:00:00+00:00' });
     const jobs = [
-      job({ contacts: [{ personId: 'r1', isChannel: true }] }),
-      job({ id: 'j2', contacts: [{ personId: 'r2', isChannel: true }] }),
+      job({ people: [{ personId: 'r1', role: 'recruiter' }] }),
+      job({ id: 'j2', people: [{ personId: 'r2', role: 'recruiter' }] }),
     ];
 
     const result = followUps([fresh, old], jobs);

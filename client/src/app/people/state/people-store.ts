@@ -26,13 +26,11 @@ export class PeopleStore {
   readonly byId = computed(() => new Map(this.items().map((item) => [item.id, item])));
 
   /**
-   * שם הארגון של איש קשר: חברת ההשמה למגייסת השמה, אחרת החברה.
+   * שם הארגון שבו האדם עובד.
    * פונקציית חץ, כדי שאפשר יהיה להעביר אותה כמו שהיא ללוגיקה.
    */
   readonly orgOf = (person: Person): string | null =>
-    person.kind === 'agency'
-      ? this.organizations.nameOf(person.agencyId)
-      : this.organizations.nameOf(person.companyId);
+    this.organizations.nameOf(person.organizationId);
 
   load(): void {
     // שמות החברות וחברות ההשמה מוצגים ליד כל איש קשר
@@ -77,16 +75,15 @@ export class PeopleStore {
     );
   }
 
-  /** שם חדש של חברה או חברת השמה נוסף לרשימה בשרת. טוענים אותה מחדש כדי שיופיע. */
+  /** שם חדש של ארגון נוסף לרשימה בשרת. טוענים אותה מחדש כדי שיופיע. */
   private refreshCatalogs(request: PersonRequest): void {
-    this.organizations.refreshIfUnknown(request.companyName);
-    this.organizations.refreshIfUnknown(request.agencyName);
+    this.organizations.refreshIfUnknown(request.organizationName);
   }
 
-  /** חברה או חברת השמה נמחקה: השרת כבר ניתק אותה מאנשי הקשר. */
-  detach(field: 'companyId' | 'agencyId', id: string): void {
+  /** ארגון נמחק: השרת כבר ניתק אותו מהאנשים שעובדים בו. */
+  detachOrganization(id: string): void {
     this.items.update((list) =>
-      list.map((item) => (item[field] === id ? { ...item, [field]: null } : item)),
+      list.map((item) => (item.organizationId === id ? { ...item, organizationId: null } : item)),
     );
   }
 

@@ -15,8 +15,8 @@ import {
   CatalogTable,
 } from '../../components/catalog-table/catalog-table';
 import {
-  countContactsBy,
   countJobsBy,
+  countPeopleByOrganization,
   jobsLabel,
   matchesQuery,
   NO_JOBS,
@@ -54,7 +54,7 @@ export class CompaniesPage implements OnInit {
 
   protected readonly rows = computed<CatalogRow[]>(() => {
     const jobs = countJobsBy(this.applications.applications(), 'companyId');
-    const contacts = countContactsBy(this.people.people(), 'companyId');
+    const contacts = countPeopleByOrganization(this.people.people());
     return this.store
       .employers()
       .filter((company) => matchesQuery(this.query(), company.name, company.industry))

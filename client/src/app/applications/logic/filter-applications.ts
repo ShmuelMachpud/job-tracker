@@ -1,5 +1,5 @@
 import { ApplicationFilter } from '../models/application-filter';
-import { hasContact } from './contacts';
+import { hasPerson } from './job-people';
 import { JobApplication } from '../models/job-application';
 
 export function filterApplications(
@@ -11,7 +11,7 @@ export function filterApplications(
   return applications.filter(
     (application) =>
       matchesStatus(application, filter.status) &&
-      (filter.personId === null || hasContact(application, filter.personId)) &&
+      (filter.personId === null || hasPerson(application, filter.personId)) &&
       matchesQuery(application, query),
   );
 }

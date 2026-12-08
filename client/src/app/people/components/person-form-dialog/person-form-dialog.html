@@ -10,30 +10,22 @@
       </mat-form-field>
 
       <mat-form-field appearance="outline">
-        <mat-label>סוג</mat-label>
-        <mat-select formControlName="kind">
-          @for (kind of kinds; track kind) {
-            <mat-option [value]="kind">{{ kindLabels[kind] }}</mat-option>
+        <mat-label>איפה הוא נמצא</mat-label>
+        <mat-select formControlName="affiliation">
+          @for (affiliation of affiliations; track affiliation) {
+            <mat-option [value]="affiliation">{{ affiliationLabels[affiliation] }}</mat-option>
           }
+          <mat-option value="">לא ידוע</mat-option>
         </mat-select>
       </mat-form-field>
 
-      @if (kind() === 'agency') {
+      @if (affiliation() === 'employee') {
         <app-name-field
-          [control]="form.controls.agencyName"
-          label="חברת השמה"
-          [items]="organizations.agencies()"
-          placeholder="הקלד או בחר מהרשימה"
-          newHint="חברת השמה חדשה: תיווסף לרשימה בשמירה"
-          requiredError="חובה לבחור חברת השמה"
-        />
-      } @else {
-        <app-name-field
-          [control]="form.controls.companyName"
-          label="חברה"
-          [items]="organizations.employers()"
-          placeholder="הקלד או בחר מהרשימה"
-          newHint="חברה חדשה: תיווסף לרשימה בשמירה"
+          [control]="form.controls.organizationName"
+          label="ארגון"
+          [items]="organizations.all()"
+          placeholder="חברה או חברת השמה. ריק = לא ידוע"
+          newHint="ארגון חדש: יתווסף לרשימה כחברה מעסיקה בשמירה"
         />
       }
 

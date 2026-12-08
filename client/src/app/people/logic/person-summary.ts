@@ -1,6 +1,6 @@
 import { isClosed } from '../../applications/logic/status-groups';
 import { JobApplication } from '../../applications/models/job-application';
-import { PERSON_KIND_LABELS, Person, PersonKind } from '../models/person';
+import { PERSON_AFFILIATION_LABELS, Person, PersonAffiliation } from '../models/person';
 
 export interface PersonJobCount {
   total: number;
@@ -10,14 +10,14 @@ export interface PersonJobCount {
 
 const NO_JOBS: PersonJobCount = { total: 0, active: 0 };
 
-/** כמה משרות מקושרות לכל איש קשר (כערוץ או סתם). איש קשר בלי משרות לא מופיע במפה. */
+/** כמה משרות מקושרות לכל אדם, בכל תפקיד. אדם בלי משרות לא מופיע במפה. */
 export function countJobsByPerson(
   applications: readonly JobApplication[],
 ): Map<string, PersonJobCount> {
   const counts = new Map<string, PersonJobCount>();
 
   for (const application of applications) {
-    for (const { personId } of application.contacts) {
+    for (const { personId } of application.people) {
       const current = counts.get(personId) ?? NO_JOBS;
       counts.set(personId, {
         total: current.total + 1,
@@ -29,7 +29,7 @@ export function countJobsByPerson(
   return counts;
 }
 
-/** שם הארגון של איש קשר: חברת ההשמה למגייסת השמה, אחרת החברה. null כשאין. */
+/** שם הארגון שבו האדם עובד. null כשאין. */
 export type OrgOf = (person: Person) => string | null;
 
 export function jobCountFor(
@@ -41,10 +41,10 @@ export function jobCountFor(
 
 export interface PersonFilter {
   query: string;
-  kind: PersonKind | null;
+  affiliation: PersonAffiliation | null;
 }
 
-export const EMPTY_PERSON_FILTER: PersonFilter = { query: '', kind: null };
+export const EMPTY_PERSON_FILTER: PersonFilter = { query: '', affiliation: null };
 
 export function filterPeople(
   people: readonly Person[],
@@ -55,7 +55,7 @@ export function filterPeople(
 
   return people.filter(
     (person) =>
-      (filter.kind === null || person.kind === filter.kind) &&
+      (filter.affiliation === null || person.affiliation === filter.affiliation) &&
       (query === '' ||
         [person.name, orgOf(person), person.email, person.title].some(
           (value) => value !== null && normalize(value).includes(query),
@@ -64,7 +64,7 @@ export function filterPeople(
 }
 
 export function isPersonFilterActive(filter: PersonFilter): boolean {
-  return normalize(filter.query) !== '' || filter.kind !== null;
+  return normalize(filter.query) !== '' || filter.affiliation !== null;
 }
 
 /** אנשי קשר ששמם או הארגון שלהם מתאימים לטקסט שהוקלד, להשלמה אוטומטית. */
@@ -93,9 +93,13 @@ export function personLabel(person: Person, org: string | null): string {
   return distinct ? `${person.name} (${distinct})` : person.name;
 }
 
-/** השורה שמתחת לשם: הסוג, התפקיד והארגון. */
+/** השורה שמתחת לשם: התפקיד והארגון, או "עצמאי" / "היכרות אישית" למי שלא עובד בארגון. */
 export function personSubtitle(person: Person, org: string | null): string {
-  return [PERSON_KIND_LABELS[person.kind], person.title, distinctOrg(person, org)]
+  const affiliation =
+    person.affiliation === null || person.affiliation === 'employee'
+      ? null
+      : PERSON_AFFILIATION_LABELS[person.affiliation];
+  return [person.title, distinctOrg(person, org), affiliation]
     .filter((part): part is string => !!part && part.trim() !== '')
     .join(' · ');
 }

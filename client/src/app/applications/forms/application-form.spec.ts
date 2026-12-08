@@ -1,10 +1,11 @@
-import { FormControl, NonNullableFormBuilder } from '@angular/forms';
+import { NonNullableFormBuilder } from '@angular/forms';
 import { TestBed } from '@angular/core/testing';
 
 import { nowTimeOfDay } from '../logic/iso-date';
 import { JobDetailsSuggestion } from '../models/job-details-suggestion';
 import { job } from '../../people/testing/builders';
 import {
+  addOtherPerson,
   applySuggestion,
   createApplicationForm,
   fillForm,
@@ -96,25 +97,46 @@ describe('platform from a suggestion', () => {
   });
 });
 
-describe('contacts in the request', () => {
-  it('sends the channel first, then the others, without blanks or duplicates', () => {
+describe('people in the request', () => {
+  it('sends the main person first, then the others, without blanks or duplicates', () => {
     const form = createApplicationForm(TestBed.inject(NonNullableFormBuilder));
     fillForm(
       form,
       job({
-        contacts: [
-          { personId: 'r2', isChannel: false },
-          { personId: 'r1', isChannel: true },
+        people: [
+          { personId: 'r2', role: 'referrer' },
+          { personId: 'r1', role: 'recruiter' },
         ],
       }),
       null,
     );
-    form.controls.otherContactIds.push(new FormControl('', { nonNullable: true }));
-    form.controls.otherContactIds.push(new FormControl('r1', { nonNullable: true }));
+    addOtherPerson(form, { personId: '', role: 'recruiter' });
+    addOtherPerson(form, { personId: 'r1', role: 'hiringManager' });
 
-    expect(toDetailsRequest(form.getRawValue()).contacts).toEqual([
-      { personId: 'r1', isChannel: true },
-      { personId: 'r2', isChannel: false },
+    expect(toDetailsRequest(form.getRawValue()).people).toEqual([
+      { personId: 'r1', role: 'recruiter' },
+      { personId: 'r2', role: 'referrer' },
+    ]);
+  });
+
+  it('fills the publisher of a post as the main person', () => {
+    const form = createApplicationForm(TestBed.inject(NonNullableFormBuilder));
+    fillForm(
+      form,
+      job({
+        postingKind: 'post',
+        people: [
+          { personId: 'r2', role: 'recruiter' },
+          { personId: 'r1', role: 'publisher' },
+        ],
+      }),
+      null,
+    );
+
+    expect(form.controls.mainPersonId.value).toBe('r1');
+    expect(form.controls.mainPersonRole.value).toBe('publisher');
+    expect(form.controls.otherPeople.getRawValue()).toEqual([
+      { personId: 'r2', role: 'recruiter' },
     ]);
   });
 
@@ -161,17 +183,17 @@ describe('missingFields by posting kind', () => {
   it('requires the link, role and the poster for a post, but not the company', () => {
     const value = formWith({ postingKind: 'post', applyMethod: 'email' });
 
-    expect(missingFields(value, 'applied', true)).toEqual(['role', 'url', 'channelContactId']);
+    expect(missingFields(value, 'applied', true)).toEqual(['role', 'url', 'mainPersonId']);
   });
 
   it('requires only the person and the summary for a new outreach', () => {
     const value = formWith({ postingKind: 'outreach' });
 
     expect(missingFields(value, 'recruiterOutreach', true)).toEqual([
-      'channelContactId',
+      'mainPersonId',
       'outreachSummary',
     ]);
-    expect(missingFields(value, 'recruiterOutreach', false)).toEqual(['channelContactId']);
+    expect(missingFields(value, 'recruiterOutreach', false)).toEqual(['mainPersonId']);
   });
 
   it('keeps the old rules (role only) without a kind', () => {
@@ -180,12 +202,12 @@ describe('missingFields by posting kind', () => {
 });
 
 describe('posting details in the request', () => {
-  it('sends the listing person as a contact, not as the channel', () => {
+  it('sends the main person with the role chosen for it', () => {
     const form = createApplicationForm(TestBed.inject(NonNullableFormBuilder));
-    form.patchValue({ postingKind: 'listing', channelContactId: 'r1' });
+    form.patchValue({ postingKind: 'listing', mainPersonId: 'r1', mainPersonRole: 'recruiter' });
 
-    expect(toDetailsRequest(form.getRawValue()).contacts).toEqual([
-      { personId: 'r1', isChannel: false },
+    expect(toDetailsRequest(form.getRawValue()).people).toEqual([
+      { personId: 'r1', role: 'recruiter' },
     ]);
   });
 

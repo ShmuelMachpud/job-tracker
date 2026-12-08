@@ -3,17 +3,15 @@ using Server.Features.People.Entities;
 namespace Server.Features.People.Contracts;
 
 /// <summary>
-/// מה שהאתר שולח ביצירה ובעדכון של איש קשר.
-/// חברה וחברת השמה: מזהה של פריט קיים, או שם (קיים או חדש). ראו CatalogLinks.
+/// מה שהאתר שולח ביצירה ובעדכון של אדם.
+/// ארגון: מזהה של ארגון קיים, או שם (קיים או חדש). ראו OrganizationLinks.
 /// "קשר אחרון" לא נשלח: הוא מחושב מיומן הקשר.
 /// </summary>
 public record PersonRequest(
     string? Name,
-    PersonKind? Kind,
-    Guid? AgencyId,
-    string? AgencyName,
-    Guid? CompanyId,
-    string? CompanyName,
+    PersonAffiliation? Affiliation,
+    Guid? OrganizationId,
+    string? OrganizationName,
     string? Title,
     string? Phone,
     string? Email,

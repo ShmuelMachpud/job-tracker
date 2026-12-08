@@ -22,7 +22,12 @@ import {
   filterPeople,
   isPersonFilterActive,
 } from '../logic/person-summary';
-import { PERSON_KIND_LABELS, PERSON_KINDS, Person, PersonKind } from '../models/person';
+import {
+  PERSON_AFFILIATION_LABELS,
+  PERSON_AFFILIATIONS,
+  Person,
+  PersonAffiliation,
+} from '../models/person';
 import { PeopleStore } from '../state/people-store';
 
 @Component({
@@ -46,8 +51,8 @@ export class PeoplePage implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
 
-  protected readonly kinds = PERSON_KINDS;
-  protected readonly kindLabels = PERSON_KIND_LABELS;
+  protected readonly affiliations = PERSON_AFFILIATIONS;
+  protected readonly affiliationLabels = PERSON_AFFILIATION_LABELS;
 
   protected readonly filter = signal(EMPTY_PERSON_FILTER);
   protected readonly filterActive = computed(() => isPersonFilterActive(this.filter()));
@@ -78,8 +83,8 @@ export class PeoplePage implements OnInit {
     this.filter.update((current) => ({ ...current, query }));
   }
 
-  protected onKindChange(kind: PersonKind | null): void {
-    this.filter.update((current) => ({ ...current, kind }));
+  protected onAffiliationChange(affiliation: PersonAffiliation | null): void {
+    this.filter.update((current) => ({ ...current, affiliation }));
   }
 
   protected clearFilter(): void {
