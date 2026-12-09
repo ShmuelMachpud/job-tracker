@@ -1,12 +1,12 @@
 using Server.Common;
+using Server.Features.Activities.Contracts;
+using Server.Features.Activities.Entities;
+using Server.Features.Activities.Services;
 using Server.Features.Applications.Contracts;
 using Server.Features.Applications.Data;
 using Server.Features.Applications.Entities;
 using Server.Features.Catalogs.Data;
 using Server.Features.Catalogs.Entities;
-using Server.Features.Interactions.Contracts;
-using Server.Features.Interactions.Entities;
-using Server.Features.Interactions.Services;
 using Server.Features.Organizations.Entities;
 using Server.Features.Organizations.Services;
 using Server.Features.People.Data;
@@ -20,7 +20,7 @@ public class ApplicationService : IApplicationService
     private readonly ICatalogRepository<Platform> _platforms;
     private readonly ICatalogRepository<Organization> _organizations;
     private readonly OrganizationLinks _links;
-    private readonly IInteractionService _interactions;
+    private readonly IActivityService _activities;
     private readonly TimeProvider _time;
 
     public ApplicationService(
@@ -29,16 +29,16 @@ public class ApplicationService : IApplicationService
         ICatalogRepository<Platform> platforms,
         ICatalogRepository<Organization> organizations,
         OrganizationLinks links,
-        IInteractionService interactions,
+        IActivityService activities,
         TimeProvider time
     )
     {
-        _interactions = interactions;
         _repository = repository;
         _people = people;
         _platforms = platforms;
         _organizations = organizations;
         _links = links;
+        _activities = activities;
         _time = time;
     }
 
@@ -99,20 +99,21 @@ public class ApplicationService : IApplicationService
     }
 
     /// <summary>
-    /// ההודעה של המגייסת נרשמת ביומן הקשר שלה: "פנו אליי", בלינקדאין, בתאריך הפנייה.
+    /// ההודעה של המגייסת נרשמת כפעולה "קיבלתי הודעה" בלינקדאין, מולה ועל המשרה, בתאריך הפנייה.
     /// כך "קשר אחרון" שלה מתעדכן, והפנייה מופיעה גם בעמוד המשרה.
     /// </summary>
     private async Task LogOutreachAsync(JobApplication application, string summary)
     {
         var personId = application.People.First(p => p.Role == JobRole.Recruiter).PersonId;
-        await _interactions.CreateAsync(
-            new InteractionRequest(
+        await _activities.CreateAsync(
+            new ActivityRequest(
+                ActivityType.ReceivedMessage,
+                application.AppliedAt,
+                ActivityChannel.LinkedIn,
+                summary,
                 personId,
                 application.Id,
-                application.AppliedAt,
-                InteractionChannel.LinkedIn,
-                InteractionDirection.Incoming,
-                summary,
+                null,
                 null
             )
         );

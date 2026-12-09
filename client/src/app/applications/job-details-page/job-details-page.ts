@@ -8,6 +8,10 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 
+import { ActivityForm } from '../../activities/components/activity-form/activity-form';
+import { ActivityTimeline } from '../../activities/components/activity-timeline/activity-timeline';
+import { activitiesFor } from '../../activities/logic/activities';
+import { ActivitiesStore } from '../../activities/state/activities-store';
 import {
   ApplicationFormDialog,
   ApplicationFormDialogData,
@@ -22,24 +26,20 @@ import { APPLICATION_STATUSES, ApplicationStatus } from '../models/application-s
 import { JOB_ROLE_LABELS, JobApplication } from '../models/job-application';
 import { ApplicationsStore } from '../state/applications-store';
 import { AppShell } from '../../layout/app-shell/app-shell';
-import { InteractionForm } from '../../people/components/interaction-form/interaction-form';
-import { InteractionTimeline } from '../../people/components/interaction-timeline/interaction-timeline';
-import { interactionsFor } from '../../people/logic/interactions';
-import { InteractionsStore } from '../../people/state/interactions-store';
 import { PeopleStore } from '../../people/state/people-store';
 import { OrganizationsStore, PlatformsStore } from '../../catalogs/state/catalog-store';
 import { mainPersonId } from '../logic/job-people';
 import { isBeforeApplying } from '../logic/status-groups';
 import { APPLY_METHOD_LABELS, POSTING_KIND_LABELS, WORK_MODE_LABELS } from '../models/posting';
 
-/** כל מה שידוע על משרה אחת: הפרטים, היסטוריית הסטטוסים ויומן הקשר עם המגייס. */
+/** כל מה שידוע על משרה אחת: הפרטים, היסטוריית הסטטוסים והפעולות. */
 @Component({
   imports: [
+    ActivityForm,
+    ActivityTimeline,
     AppShell,
     CompanyAvatar,
     DatePipe,
-    InteractionForm,
-    InteractionTimeline,
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
@@ -58,7 +58,7 @@ export class JobDetailsPage implements OnInit {
 
   protected readonly store = inject(ApplicationsStore);
   protected readonly people = inject(PeopleStore);
-  protected readonly interactions = inject(InteractionsStore);
+  protected readonly activities = inject(ActivitiesStore);
   protected readonly organizations = inject(OrganizationsStore);
   protected readonly platforms = inject(PlatformsStore);
   protected readonly roleLabels = JOB_ROLE_LABELS;
@@ -101,7 +101,7 @@ export class JobDetailsPage implements OnInit {
     () => this.store.applications().find((application) => application.id === this.id()) ?? null,
   );
 
-  /** האדם הראשי במשרה (המפרסם או המגייס). היומן במשרה מתנהל מולו. */
+  /** האדם הראשי במשרה (המפרסם או המגייס). */
   protected readonly person = computed(() => {
     const job = this.job();
     const personId = job ? mainPersonId(job) : null;
@@ -120,25 +120,28 @@ export class JobDetailsPage implements OnInit {
     });
   });
 
+  /** האנשים לבחירה בטופס הפעולות. הראשי ראשון, כי רוב הפעולות במשרה הן מולו. */
+  protected readonly peopleForActivities = computed(() => {
+    const main = this.person();
+    const others = this.jobPeople()
+      .map(({ person }) => person)
+      .filter((person) => person !== main);
+    return main ? [main, ...others] : others;
+  });
+
   protected readonly title = computed(() => {
     const job = this.job();
     return job ? jobTitle(job, this.person()?.name ?? null) : '';
   });
 
-  /** הטופס ביומן צריך את המשרה כרשימה, כדי לקשר אליה כל רשומה חדשה. */
-  protected readonly jobAsList = computed(() => {
-    const job = this.job();
-    return job ? [job] : [];
-  });
-
   protected readonly log = computed(() =>
-    interactionsFor(this.interactions.interactions(), { applicationId: this.id() }),
+    activitiesFor(this.activities.activities(), { applicationId: this.id() }),
   );
 
   ngOnInit(): void {
     this.store.ensureLoaded();
     this.people.ensureLoaded();
-    this.interactions.ensureLoaded();
+    this.activities.ensureLoaded();
     this.organizations.ensureLoaded();
     this.platforms.ensureLoaded();
   }

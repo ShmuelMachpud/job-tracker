@@ -5,7 +5,7 @@ namespace Server.Features.People.Contracts;
 /// <summary>
 /// מה שהאתר שולח ביצירה ובעדכון של אדם.
 /// ארגון: מזהה של ארגון קיים, או שם (קיים או חדש). ראו OrganizationLinks.
-/// "קשר אחרון" לא נשלח: הוא מחושב מיומן הקשר.
+/// "קשר אחרון" לא נשלח: הוא מחושב מהפעולות מול האדם.
 /// </summary>
 public record PersonRequest(
     string? Name,

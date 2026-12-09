@@ -29,7 +29,7 @@ export function createApplicationForm(fb: NonNullableFormBuilder) {
     location: [''],
     workMode: ['' as WorkMode | ''],
     description: [''],
-    /** בפנייה חדשה: סיכום ההודעה של המגייסת, שנרשם ביומן הקשר שלה. */
+    /** בפנייה חדשה: סיכום ההודעה של המגייסת, שנרשם כפעולה "קיבלתי הודעה" מולה. */
     outreachSummary: [''],
     agencyName: [''],
     /** האדם הראשי במשרה: מפרסם הפוסט, או המגייסת מהמודעה או מהפנייה. */

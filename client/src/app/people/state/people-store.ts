@@ -52,7 +52,7 @@ export class PeopleStore {
     }
   }
 
-  /** מגייס שהשתנה בשרת דרך פעולה אחרת (למשל רשומה ביומן שעדכנה את "קשר אחרון"). */
+  /** אדם שהשתנה בשרת דרך פעולה אחרת (למשל פעולה ביומן שעדכנה את "קשר אחרון"). */
   replace(updated: Person): void {
     this.items.update((list) => list.map((item) => (item.id === updated.id ? updated : item)));
   }

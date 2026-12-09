@@ -1,5 +1,4 @@
 import { JobApplication } from '../../applications/models/job-application';
-import { Interaction } from '../models/interaction';
 import { Person } from '../models/person';
 
 /** נתוני בדיקה: ערכי ברירת מחדל סבירים, וכל בדיקה משנה רק את מה שחשוב לה. */
@@ -51,21 +50,6 @@ export function job(overrides: Partial<JobApplication> = {}): JobApplication {
     history: [],
     createdAt: '2026-11-01T10:00:00+00:00',
     updatedAt: '2026-11-01T10:00:00+00:00',
-    ...overrides,
-  };
-}
-
-export function interaction(overrides: Partial<Interaction> = {}): Interaction {
-  return {
-    id: 'i1',
-    personId: 'r1',
-    applicationId: null,
-    date: '2026-11-10',
-    channel: 'phone',
-    direction: 'outgoing',
-    summary: 'שיחה',
-    createdAt: '2026-11-10T10:00:00+00:00',
-    updatedAt: '2026-11-10T10:00:00+00:00',
     ...overrides,
   };
 }

@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using Server.Features.Activities.Data;
 using Server.Features.Applications.Data;
 using Server.Features.Catalogs.Data;
-using Server.Features.Interactions.Data;
 using Server.Features.People.Data;
 
 namespace Server.Data;
@@ -22,7 +22,7 @@ public static class DatabaseSetup
         services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IApplicationRepository, EfApplicationRepository>();
         services.AddScoped<IPersonRepository, EfPersonRepository>();
-        services.AddScoped<IInteractionRepository, EfInteractionRepository>();
+        services.AddScoped<IActivityRepository, EfActivityRepository>();
         services.AddScoped(typeof(ICatalogRepository<>), typeof(EfCatalogRepository<>));
 
         // מפתחות ההצפנה של עוגיית ההתחברות נשמרים במסד ולא בקובץ בשרת.

@@ -176,30 +176,22 @@
           </aside>
 
           <section class="surface-card log" aria-labelledby="log-title">
-            <h2 id="log-title" class="list-title">יומן קשר</h2>
+            <h2 id="log-title" class="list-title">פעולות</h2>
             <div class="log-body">
-              @if (person(); as person) {
-                <app-interaction-form [person]="person" [jobs]="jobAsList()" [fixedJob]="job" />
-              } @else {
-                <p class="hint">
-                  היומן מתעד שיחות עם איש הקשר שדרכו הגעת למשרה. כדי לרשום כאן שיחות, בחר אותו בחלון
-                  העריכה, בשדה "דרך מי (ערוץ)".
-                </p>
-              }
+              <app-activity-form [people]="peopleForActivities()" [fixedJob]="job" />
 
-              @if (interactions.loadState() === 'loading') {
+              @if (activities.loadState() === 'loading') {
                 <mat-progress-bar mode="indeterminate" />
               } @else if (log().length === 0) {
-                @if (person()) {
-                  <p class="hint">
-                    עדיין אין רשומות על המשרה הזו. מה שתרשום כאן יופיע גם ביומן של איש הקשר.
-                  </p>
-                }
+                <p class="hint">
+                  עדיין אין פעולות על המשרה הזו. פעולה מול אדם תופיע גם בעמוד שלו, ו"שלחתי קו״ח"
+                  מעדכן את הסטטוס ל"הוגש".
+                </p>
               } @else {
-                <app-interaction-timeline
-                  [interactions]="log()"
-                  [jobs]="jobAsList()"
-                  [person]="person()"
+                <app-activity-timeline
+                  [activities]="log()"
+                  [people]="peopleForActivities()"
+                  [fixedJob]="job"
                   [showJob]="false"
                 />
               }
