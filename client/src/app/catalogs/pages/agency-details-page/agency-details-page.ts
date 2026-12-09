@@ -15,18 +15,18 @@ import { JobApplication } from '../../../applications/models/job-application';
 import { ApplicationsStore } from '../../../applications/state/applications-store';
 import { AppShell } from '../../../layout/app-shell/app-shell';
 import {
-  RecruiterFormDialog,
-  RecruiterFormDialogData,
-  RecruiterFormDialogResult,
-} from '../../../recruiters/components/recruiter-form-dialog/recruiter-form-dialog';
-import { RecruitersTable } from '../../../recruiters/components/recruiters-table/recruiters-table';
-import { countJobsByRecruiter } from '../../../recruiters/logic/recruiter-summary';
-import { Recruiter } from '../../../recruiters/models/recruiter';
-import { RecruitersStore } from '../../../recruiters/state/recruiters-store';
+  PersonFormDialog,
+  PersonFormDialogData,
+  PersonFormDialogResult,
+} from '../../../people/components/person-form-dialog/person-form-dialog';
+import { PeopleTable } from '../../../people/components/people-table/people-table';
+import { countJobsByPerson } from '../../../people/logic/person-summary';
+import { Person } from '../../../people/models/person';
+import { PeopleStore } from '../../../people/state/people-store';
 import { detachWarning } from '../../logic/catalog-summary';
-import { Agency } from '../../models/catalog';
+import { Organization } from '../../models/catalog';
 import { CatalogDialogs } from '../../state/catalog-dialogs';
-import { AgenciesStore } from '../../state/catalog-store';
+import { OrganizationsStore } from '../../state/catalog-store';
 
 /** חברת השמה אחת: הפרטים שלה, המגייסות שלה, והמשרות שעברו דרכה. */
 @Component({
@@ -37,7 +37,7 @@ import { AgenciesStore } from '../../state/catalog-store';
     MatButtonModule,
     MatIconModule,
     MatProgressBarModule,
-    RecruitersTable,
+    PeopleTable,
     RouterLink,
   ],
   selector: 'app-agency-details-page',
@@ -48,9 +48,9 @@ export class AgencyDetailsPage implements OnInit {
   /** מגיע מהכתובת /agencies/:id. */
   readonly id = input.required<string>();
 
-  protected readonly store = inject(AgenciesStore);
+  protected readonly store = inject(OrganizationsStore);
   protected readonly applications = inject(ApplicationsStore);
-  protected readonly recruiters = inject(RecruitersStore);
+  protected readonly people = inject(PeopleStore);
   private readonly dialogs = inject(CatalogDialogs);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
@@ -63,27 +63,27 @@ export class AgencyDetailsPage implements OnInit {
   );
 
   protected readonly contacts = computed(() =>
-    this.recruiters.recruiters().filter((recruiter) => recruiter.agencyId === this.id()),
+    this.people.people().filter((person) => person.organizationId === this.id()),
   );
 
   protected readonly contactJobCounts = computed(() =>
-    countJobsByRecruiter(this.applications.applications()),
+    countJobsByPerson(this.applications.applications()),
   );
 
   ngOnInit(): void {
     this.store.ensureLoaded();
     this.applications.ensureLoaded();
-    this.recruiters.ensureLoaded();
+    this.people.ensureLoaded();
   }
 
-  protected edit(agency: Agency): void {
+  protected edit(agency: Organization): void {
     const warning = detachWarning(this.jobs().length, this.contacts().length, 'ממנה');
-    this.dialogs.agency(agency, warning ?? undefined).subscribe((result) => {
+    this.dialogs.organization(agency, 'agency', warning ?? undefined).subscribe((result) => {
       if (result === 'saved') {
         this.snackBar.open('השינויים נשמרו', 'סגור', { duration: 4000 });
       } else if (result === 'deleted') {
         this.applications.detach('agencyId', agency.id);
-        this.recruiters.detach('agencyId', agency.id);
+        this.people.detachOrganization(agency.id);
         this.snackBar.open(`${agency.name} נמחקה`, 'סגור', { duration: 4000 });
         this.router.navigate(['/agencies']);
       }
@@ -91,20 +91,21 @@ export class AgencyDetailsPage implements OnInit {
   }
 
   /** מגייסת חדשה, כבר מקושרת לחברת ההשמה הזו. */
-  protected addRecruiter(agency: Agency): void {
+  protected addPerson(agency: Organization): void {
     this.dialog
-      .open<RecruiterFormDialog, RecruiterFormDialogData, RecruiterFormDialogResult>(
-        RecruiterFormDialog,
-        {
-          data: { recruiter: null, initialKind: 'agency', initialAgencyName: agency.name },
-          width: '640px',
-          maxWidth: '95vw',
+      .open<PersonFormDialog, PersonFormDialogData, PersonFormDialogResult>(PersonFormDialog, {
+        data: {
+          person: null,
+          initialAffiliation: 'employee',
+          initialOrganizationName: agency.name,
         },
-      )
+        width: '640px',
+        maxWidth: '95vw',
+      })
       .afterClosed()
       .subscribe((result) => {
         if (result?.kind === 'created') {
-          this.snackBar.open(`${result.recruiter.name} נוספה`, 'סגור', { duration: 4000 });
+          this.snackBar.open(`${result.person.name} נוספה`, 'סגור', { duration: 4000 });
         }
       });
   }
@@ -113,8 +114,8 @@ export class AgencyDetailsPage implements OnInit {
     this.router.navigate(['/jobs', application.id]);
   }
 
-  protected openContact(recruiter: Recruiter): void {
-    this.router.navigate(['/contacts', recruiter.id]);
+  protected openContact(person: Person): void {
+    this.router.navigate(['/people', person.id]);
   }
 
   protected onStatusChange({ id, status }: StatusChangeEvent): void {

@@ -1,15 +1,17 @@
-import { FormControl, NonNullableFormBuilder } from '@angular/forms';
+import { NonNullableFormBuilder } from '@angular/forms';
 import { TestBed } from '@angular/core/testing';
 
 import { nowTimeOfDay } from '../logic/iso-date';
 import { JobDetailsSuggestion } from '../models/job-details-suggestion';
-import { job } from '../../recruiters/testing/builders';
+import { job } from '../../people/testing/builders';
 import {
+  addOtherPerson,
   applySuggestion,
   createApplicationForm,
   fillForm,
   initialStatus,
   missingFields,
+  publisherError,
   toDetailsRequest,
   toIsoTime,
 } from './application-form';
@@ -96,25 +98,46 @@ describe('platform from a suggestion', () => {
   });
 });
 
-describe('contacts in the request', () => {
-  it('sends the channel first, then the others, without blanks or duplicates', () => {
+describe('people in the request', () => {
+  it('sends the main person first, then the others, without blanks or duplicates', () => {
     const form = createApplicationForm(TestBed.inject(NonNullableFormBuilder));
     fillForm(
       form,
       job({
-        contacts: [
-          { recruiterId: 'r2', isChannel: false },
-          { recruiterId: 'r1', isChannel: true },
+        people: [
+          { personId: 'r2', role: 'referrer' },
+          { personId: 'r1', role: 'recruiter' },
         ],
       }),
       null,
     );
-    form.controls.otherContactIds.push(new FormControl('', { nonNullable: true }));
-    form.controls.otherContactIds.push(new FormControl('r1', { nonNullable: true }));
+    addOtherPerson(form, { personId: '', role: 'recruiter' });
+    addOtherPerson(form, { personId: 'r1', role: 'hiringManager' });
 
-    expect(toDetailsRequest(form.getRawValue()).contacts).toEqual([
-      { recruiterId: 'r1', isChannel: true },
-      { recruiterId: 'r2', isChannel: false },
+    expect(toDetailsRequest(form.getRawValue()).people).toEqual([
+      { personId: 'r1', role: 'recruiter' },
+      { personId: 'r2', role: 'referrer' },
+    ]);
+  });
+
+  it('fills the publisher of a post as the main person', () => {
+    const form = createApplicationForm(TestBed.inject(NonNullableFormBuilder));
+    fillForm(
+      form,
+      job({
+        postingKind: 'post',
+        people: [
+          { personId: 'r2', role: 'recruiter' },
+          { personId: 'r1', role: 'publisher' },
+        ],
+      }),
+      null,
+    );
+
+    expect(form.controls.mainPersonId.value).toBe('r1');
+    expect(form.controls.mainPersonRole.value).toBe('publisher');
+    expect(form.controls.otherPeople.getRawValue()).toEqual([
+      { personId: 'r2', role: 'recruiter' },
     ]);
   });
 
@@ -122,7 +145,7 @@ describe('contacts in the request', () => {
     const form = createApplicationForm(TestBed.inject(NonNullableFormBuilder));
     form.controls.role.setValue('Backend');
 
-    expect(toDetailsRequest(form.getRawValue()).companyName).toBeNull();
+    expect(toDetailsRequest(form.getRawValue()).employerName).toBeNull();
   });
 });
 
@@ -142,7 +165,7 @@ describe('missingFields by posting kind', () => {
     expect(missingFields(value, 'applied', true)).toEqual([
       'role',
       'url',
-      'companyName',
+      'employerName',
       'applyMethod',
     ]);
   });
@@ -152,7 +175,7 @@ describe('missingFields by posting kind', () => {
       postingKind: 'listing',
       role: 'Backend',
       url: 'https://x',
-      companyName: 'Wix',
+      employerName: 'Wix',
     });
 
     expect(missingFields(value, 'notApplied', true)).toEqual([]);
@@ -161,17 +184,17 @@ describe('missingFields by posting kind', () => {
   it('requires the link, role and the poster for a post, but not the company', () => {
     const value = formWith({ postingKind: 'post', applyMethod: 'email' });
 
-    expect(missingFields(value, 'applied', true)).toEqual(['role', 'url', 'channelContactId']);
+    expect(missingFields(value, 'applied', true)).toEqual(['role', 'url', 'mainPersonId']);
   });
 
-  it('requires only the recruiter and the summary for a new outreach', () => {
+  it('requires only the person and the summary for a new outreach', () => {
     const value = formWith({ postingKind: 'outreach' });
 
     expect(missingFields(value, 'recruiterOutreach', true)).toEqual([
-      'channelContactId',
+      'mainPersonId',
       'outreachSummary',
     ]);
-    expect(missingFields(value, 'recruiterOutreach', false)).toEqual(['channelContactId']);
+    expect(missingFields(value, 'recruiterOutreach', false)).toEqual(['mainPersonId']);
   });
 
   it('keeps the old rules (role only) without a kind', () => {
@@ -180,12 +203,12 @@ describe('missingFields by posting kind', () => {
 });
 
 describe('posting details in the request', () => {
-  it('sends the listing recruiter as a contact, not as the channel', () => {
+  it('sends the main person with the role chosen for it', () => {
     const form = createApplicationForm(TestBed.inject(NonNullableFormBuilder));
-    form.patchValue({ postingKind: 'listing', channelContactId: 'r1' });
+    form.patchValue({ postingKind: 'listing', mainPersonId: 'r1', mainPersonRole: 'recruiter' });
 
-    expect(toDetailsRequest(form.getRawValue()).contacts).toEqual([
-      { recruiterId: 'r1', isChannel: false },
+    expect(toDetailsRequest(form.getRawValue()).people).toEqual([
+      { personId: 'r1', role: 'recruiter' },
     ]);
   });
 
@@ -207,9 +230,41 @@ describe('posting details in the request', () => {
     expect(form.controls.role.value).toBe('');
   });
 
-  it('starts an outreach as recruiter outreach and anything else as applied', () => {
+  it('starts an outreach as person outreach and anything else as applied', () => {
     expect(initialStatus('outreach')).toBe('recruiterOutreach');
     expect(initialStatus('listing')).toBe('applied');
     expect(initialStatus('')).toBe('applied');
+  });
+});
+
+describe('publisherError', () => {
+  function formWith(values: Parameters<ReturnType<typeof createApplicationForm>['patchValue']>[0]) {
+    const form = createApplicationForm(TestBed.inject(NonNullableFormBuilder));
+    form.patchValue(values);
+    return form.getRawValue();
+  }
+
+  it('accepts an unknown publisher when nobody has the publisher role', () => {
+    expect(publisherError(formWith({ publisher: '' }))).toBeNull();
+  });
+
+  it('requires "person" when someone in the job is the publisher, and the other way round', () => {
+    const withPublisher = { mainPersonId: 'p1', mainPersonRole: 'publisher' as const };
+
+    expect(publisherError(formWith({ ...withPublisher, publisher: 'employer' }))).not.toBeNull();
+    expect(publisherError(formWith({ ...withPublisher, publisher: 'person' }))).toBeNull();
+    expect(publisherError(formWith({ publisher: 'person' }))).not.toBeNull();
+  });
+
+  it('requires the company or the agency that published it', () => {
+    expect(publisherError(formWith({ publisher: 'employer' }))).not.toBeNull();
+    expect(publisherError(formWith({ publisher: 'employer', employerName: 'Wix' }))).toBeNull();
+    expect(publisherError(formWith({ publisher: 'agency' }))).not.toBeNull();
+    expect(publisherError(formWith({ publisher: 'agency', agencyName: 'Nisha' }))).toBeNull();
+  });
+
+  it('is sent as null when unknown', () => {
+    expect(toDetailsRequest(formWith({ publisher: '' })).publisher).toBeNull();
+    expect(toDetailsRequest(formWith({ publisher: 'agency' })).publisher).toBe('agency');
   });
 });

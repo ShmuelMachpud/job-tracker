@@ -8,6 +8,10 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 
+import { ActivityForm } from '../../activities/components/activity-form/activity-form';
+import { ActivityTimeline } from '../../activities/components/activity-timeline/activity-timeline';
+import { activitiesFor } from '../../activities/logic/activities';
+import { ActivitiesStore } from '../../activities/state/activities-store';
 import {
   ApplicationFormDialog,
   ApplicationFormDialogData,
@@ -19,28 +23,23 @@ import { StatusHistory } from '../components/status-history/status-history';
 import { isArchived } from '../logic/archive';
 import { jobLink, jobSubtitle, jobTitle } from '../logic/job-labels';
 import { APPLICATION_STATUSES, ApplicationStatus } from '../models/application-status';
-import { JobApplication } from '../models/job-application';
+import { JOB_PUBLISHER_LABELS, JOB_ROLE_LABELS, JobApplication } from '../models/job-application';
 import { ApplicationsStore } from '../state/applications-store';
 import { AppShell } from '../../layout/app-shell/app-shell';
-import { InteractionForm } from '../../recruiters/components/interaction-form/interaction-form';
-import { InteractionTimeline } from '../../recruiters/components/interaction-timeline/interaction-timeline';
-import { interactionsFor } from '../../recruiters/logic/interactions';
-import { InteractionsStore } from '../../recruiters/state/interactions-store';
-import { RecruitersStore } from '../../recruiters/state/recruiters-store';
-import { RECRUITER_KIND_LABELS } from '../../recruiters/models/recruiter';
-import { AgenciesStore, CompaniesStore, PlatformsStore } from '../../catalogs/state/catalog-store';
-import { channelContactId } from '../logic/contacts';
+import { PeopleStore } from '../../people/state/people-store';
+import { OrganizationsStore, PlatformsStore } from '../../catalogs/state/catalog-store';
+import { mainPersonId } from '../logic/job-people';
 import { isBeforeApplying } from '../logic/status-groups';
 import { APPLY_METHOD_LABELS, POSTING_KIND_LABELS, WORK_MODE_LABELS } from '../models/posting';
 
-/** כל מה שידוע על משרה אחת: הפרטים, היסטוריית הסטטוסים ויומן הקשר עם המגייס. */
+/** כל מה שידוע על משרה אחת: הפרטים, היסטוריית הסטטוסים והפעולות. */
 @Component({
   imports: [
+    ActivityForm,
+    ActivityTimeline,
     AppShell,
     CompanyAvatar,
     DatePipe,
-    InteractionForm,
-    InteractionTimeline,
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
@@ -58,12 +57,12 @@ export class JobDetailsPage implements OnInit {
   readonly id = input.required<string>();
 
   protected readonly store = inject(ApplicationsStore);
-  protected readonly recruiters = inject(RecruitersStore);
-  protected readonly interactions = inject(InteractionsStore);
-  protected readonly companies = inject(CompaniesStore);
-  protected readonly agencies = inject(AgenciesStore);
+  protected readonly people = inject(PeopleStore);
+  protected readonly activities = inject(ActivitiesStore);
+  protected readonly organizations = inject(OrganizationsStore);
   protected readonly platforms = inject(PlatformsStore);
-  protected readonly kindLabels = RECRUITER_KIND_LABELS;
+  protected readonly roleLabels = JOB_ROLE_LABELS;
+  protected readonly publisherLabels = JOB_PUBLISHER_LABELS;
   protected readonly postingKindLabels = POSTING_KIND_LABELS;
   protected readonly applyMethodLabels = APPLY_METHOD_LABELS;
   protected readonly workModeLabels = WORK_MODE_LABELS;
@@ -85,6 +84,23 @@ export class JobDetailsPage implements OnInit {
     return job.postingKind ? `${this.postingKindLabels[job.postingKind]} ב־${platform}` : platform;
   }
 
+  /** מי פרסם: שם החברה, חברת ההשמה או האדם. null כשלא ידוע. */
+  protected publisherLabel(job: JobApplication): string | null {
+    switch (job.publisher) {
+      case 'employer':
+        return job.employerName ?? this.publisherLabels.employer;
+      case 'agency':
+        return this.organizations.nameOf(job.agencyId) ?? this.publisherLabels.agency;
+      case 'person':
+        return (
+          this.jobPeople().find(({ role }) => role === 'publisher')?.person.name ??
+          this.publisherLabels.person
+        );
+      default:
+        return null;
+    }
+  }
+
   /** "מהמשרד · תל אביב" */
   protected placeLabel(job: JobApplication): string | null {
     const parts = [job.workMode ? this.workModeLabels[job.workMode] : null, job.location];
@@ -103,48 +119,48 @@ export class JobDetailsPage implements OnInit {
     () => this.store.applications().find((application) => application.id === this.id()) ?? null,
   );
 
-  /** איש הקשר שדרכו הגעתי למשרה (הערוץ). היומן במשרה מתנהל מולו. */
-  protected readonly recruiter = computed(() => {
+  /** האדם הראשי במשרה (המפרסם או המגייס). */
+  protected readonly person = computed(() => {
     const job = this.job();
-    const recruiterId = job ? channelContactId(job) : null;
-    return recruiterId ? (this.recruiters.byId().get(recruiterId) ?? null) : null;
+    const personId = job ? mainPersonId(job) : null;
+    return personId ? (this.people.byId().get(personId) ?? null) : null;
   });
 
-  /** כל אנשי הקשר של המשרה, הערוץ ראשון. */
-  protected readonly contacts = computed(() => {
+  /** כל האנשים של המשרה, עם התפקיד של כל אחד, לפי הסדר שבו נשמרו. */
+  protected readonly jobPeople = computed(() => {
     const job = this.job();
     if (!job) {
       return [];
     }
-    return [...job.contacts]
-      .sort((a, b) => Number(b.isChannel) - Number(a.isChannel))
-      .flatMap((contact) => {
-        const recruiter = this.recruiters.byId().get(contact.recruiterId);
-        return recruiter ? [{ recruiter, isChannel: contact.isChannel }] : [];
-      });
+    return job.people.flatMap(({ personId, role }) => {
+      const person = this.people.byId().get(personId);
+      return person ? [{ person, role }] : [];
+    });
+  });
+
+  /** האנשים לבחירה בטופס הפעולות. הראשי ראשון, כי רוב הפעולות במשרה הן מולו. */
+  protected readonly peopleForActivities = computed(() => {
+    const main = this.person();
+    const others = this.jobPeople()
+      .map(({ person }) => person)
+      .filter((person) => person !== main);
+    return main ? [main, ...others] : others;
   });
 
   protected readonly title = computed(() => {
     const job = this.job();
-    return job ? jobTitle(job, this.recruiter()?.name ?? null) : '';
-  });
-
-  /** הטופס ביומן צריך את המשרה כרשימה, כדי לקשר אליה כל רשומה חדשה. */
-  protected readonly jobAsList = computed(() => {
-    const job = this.job();
-    return job ? [job] : [];
+    return job ? jobTitle(job, this.person()?.name ?? null) : '';
   });
 
   protected readonly log = computed(() =>
-    interactionsFor(this.interactions.interactions(), { applicationId: this.id() }),
+    activitiesFor(this.activities.activities(), { applicationId: this.id() }),
   );
 
   ngOnInit(): void {
     this.store.ensureLoaded();
-    this.recruiters.ensureLoaded();
-    this.interactions.ensureLoaded();
-    this.companies.ensureLoaded();
-    this.agencies.ensureLoaded();
+    this.people.ensureLoaded();
+    this.activities.ensureLoaded();
+    this.organizations.ensureLoaded();
     this.platforms.ensureLoaded();
   }
 
@@ -182,7 +198,7 @@ export class JobDetailsPage implements OnInit {
           this.snackBar.open(`המשרה ב־${jobTitle(result.application)} נמחקה`, 'סגור', {
             duration: 4000,
           });
-          this.router.navigate(['/']);
+          this.router.navigate(['/jobs']);
         }
       });
   }

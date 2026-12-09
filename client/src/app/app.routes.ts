@@ -1,10 +1,16 @@
 import { Routes } from '@angular/router';
 
-import { ApplicationsPage } from './applications/applications-page/applications-page';
+import { HomePage } from './home/home-page/home-page';
 
 export const routes: Routes = [
-  { path: '', component: ApplicationsPage, title: 'משרות · JobTracker' },
+  { path: '', component: HomePage, title: 'ראשי · JobTracker' },
   // שאר המסכים נטענים רק כשנכנסים אליהם, כדי שהמסך הראשי ייטען מהר
+  {
+    path: 'jobs',
+    title: 'משרות · JobTracker',
+    loadComponent: () =>
+      import('./applications/applications-page/applications-page').then((m) => m.ApplicationsPage),
+  },
   {
     path: 'jobs/:id',
     title: 'משרה · JobTracker',
@@ -12,18 +18,15 @@ export const routes: Routes = [
       import('./applications/job-details-page/job-details-page').then((m) => m.JobDetailsPage),
   },
   {
-    path: 'contacts',
-    title: 'אנשי קשר · JobTracker',
-    loadComponent: () =>
-      import('./recruiters/recruiters-page/recruiters-page').then((m) => m.RecruitersPage),
+    path: 'people',
+    title: 'אנשים · JobTracker',
+    loadComponent: () => import('./people/people-page/people-page').then((m) => m.PeoplePage),
   },
   {
-    path: 'contacts/:id',
-    title: 'איש קשר · JobTracker',
+    path: 'people/:id',
+    title: 'אדם · JobTracker',
     loadComponent: () =>
-      import('./recruiters/recruiter-details-page/recruiter-details-page').then(
-        (m) => m.RecruiterDetailsPage,
-      ),
+      import('./people/person-details-page/person-details-page').then((m) => m.PersonDetailsPage),
   },
   {
     path: 'companies',
@@ -59,8 +62,17 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./catalogs/pages/platforms-page/platforms-page').then((m) => m.PlatformsPage),
   },
-  // כתובות ישנות, מלפני שהמגייסים נקראו אנשי קשר
-  { path: 'recruiters', redirectTo: 'contacts' },
-  { path: 'recruiters/:id', redirectTo: 'contacts/:id' },
+  {
+    path: 'activities',
+    title: 'פעולות · JobTracker',
+    loadComponent: () =>
+      import('./activities/activities-page/activities-page').then((m) => m.ActivitiesPage),
+  },
+  { path: 'organizations', redirectTo: 'companies' },
+  // כתובות ישנות, מלפני שאנשי הקשר נקראו "אנשים" ולפני כן "מגייסים"
+  { path: 'contacts', redirectTo: 'people' },
+  { path: 'contacts/:id', redirectTo: 'people/:id' },
+  { path: 'recruiters', redirectTo: 'people' },
+  { path: 'recruiters/:id', redirectTo: 'people/:id' },
   { path: '**', redirectTo: '' },
 ];

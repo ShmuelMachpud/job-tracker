@@ -15,18 +15,41 @@ export interface StatusChange {
   at: IsoDateTime;
 }
 
-/** איש קשר במשרה. לכל היותר אחד מסומן כערוץ: מי שדרכו הגעתי למשרה. */
-export interface ApplicationContact {
-  recruiterId: string;
-  isChannel: boolean;
+/** מה אדם עשה במשרה מסוימת. מקביל ל־JobRole בשרת. */
+export const JOB_ROLES = ['publisher', 'recruiter', 'referrer', 'hiringManager'] as const;
+
+export type JobRole = (typeof JOB_ROLES)[number];
+
+export const JOB_ROLE_LABELS: Record<JobRole, string> = {
+  publisher: 'מפרסם',
+  recruiter: 'מגייס',
+  referrer: 'מפנה',
+  hiringManager: 'מנהל מגייס',
+};
+
+/** אדם שמעורב במשרה, והתפקיד שלו בה. מקביל ל־JobPerson בשרת. */
+export interface JobPerson {
+  personId: string;
+  role: JobRole;
 }
+
+/** מי פרסם את המשרה. מקביל ל־JobPublisher בשרת. */
+export const JOB_PUBLISHERS = ['employer', 'agency', 'person'] as const;
+
+export type JobPublisher = (typeof JOB_PUBLISHERS)[number];
+
+export const JOB_PUBLISHER_LABELS: Record<JobPublisher, string> = {
+  employer: 'החברה',
+  agency: 'חברת ההשמה',
+  person: 'אדם',
+};
 
 export interface JobApplication {
   id: string;
-  /** null = חברה לא ידועה. */
-  companyId: string | null;
+  /** החברה המעסיקה. null = חברה לא ידועה. */
+  employerId: string | null;
   /** שם החברה לתצוגה, כפי שהשרת החזיר אותו. */
-  companyName: string | null;
+  employerName: string | null;
   role: string;
   appliedAt: IsoDate;
   /** שעת ההגשה לפי שעון ישראל, אם ידועה. */
@@ -35,6 +58,8 @@ export interface JobApplication {
   platformId: string | null;
   /** חברת ההשמה שדרכה המשרה מתנהלת, אם יש. */
   agencyId: string | null;
+  /** מי פרסם את המשרה. null = לא ידוע. */
+  publisher: JobPublisher | null;
   /** הקישור שבו מצאתי את המשרה: המודעה, הפוסט, או קישור שהמגייסת שלחה. */
   url: string | null;
   postingKind: PostingKind | null;
@@ -47,7 +72,8 @@ export interface JobApplication {
   workMode: WorkMode | null;
   /** הטקסט המלא של המודעה, הפוסט או הפנייה. */
   description: string | null;
-  contacts: ApplicationContact[];
+  /** האנשים שמעורבים במשרה, כל אחד עם התפקיד שלו בה. */
+  people: JobPerson[];
   salary: string | null;
   nextAction: string | null;
   nextActionAt: IsoDate | null;

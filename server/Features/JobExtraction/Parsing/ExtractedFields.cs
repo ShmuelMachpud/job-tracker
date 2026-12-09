@@ -1,5 +1,3 @@
-using Server.Features.Catalogs.Entities;
-
 namespace Server.Features.JobExtraction.Parsing;
 
 /// <summary>

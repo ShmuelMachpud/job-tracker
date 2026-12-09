@@ -1,8 +1,5 @@
 <app-shell>
-  <button shellActions matButton="filled" type="button" (click)="add()">
-    <mat-icon>add_business</mat-icon>
-    הוסף חברה
-  </button>
+  <app-organization-tabs />
 
   <header class="page-header">
     <h1>חברות</h1>
@@ -23,7 +20,7 @@
     }
     @default {
       <section class="surface-card list" aria-label="רשימת החברות">
-        @if (store.all().length === 0) {
+        @if (store.employers().length === 0) {
           <p class="message">
             עדיין אין חברות. חברה נוספת לרשימה גם כשמקלידים שם חדש בטופס של משרה.
           </p>

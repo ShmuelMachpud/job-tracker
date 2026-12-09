@@ -1,0 +1,29 @@
+:host {
+  display: block;
+  margin-block-end: 16px;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-block-end: 1px solid var(--mat-sys-outline-variant);
+
+  a {
+    padding: 8px 16px;
+    margin-block-end: -1px;
+    border-block-end: 2px solid transparent;
+    color: var(--mat-sys-on-surface-variant);
+    font-weight: 500;
+    text-decoration: none;
+
+    &.active {
+      border-block-end-color: var(--app-brand);
+      color: var(--app-brand);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--app-brand);
+      outline-offset: 2px;
+    }
+  }
+}

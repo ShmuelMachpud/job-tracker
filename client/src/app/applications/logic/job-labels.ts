@@ -12,12 +12,12 @@ export function isNotSpecified(value: string): boolean {
  * כשהחברה לא ידועה, "לא צוין" לא עוזר להבדיל בין משרות, ולכן מציגים את התפקיד,
  * ואם יש, גם דרך איזה מגייס הוגשה המועמדות.
  */
-export function jobTitle(application: JobApplication, recruiterName: string | null = null): string {
+export function jobTitle(application: JobApplication, personName: string | null = null): string {
   if (isKnownCompany(application)) {
-    return application.companyName!;
+    return application.employerName!;
   }
   const role = isNotSpecified(application.role) ? 'משרה בלי פרטים' : application.role;
-  return recruiterName ? `${role} · דרך ${recruiterName}` : role;
+  return personName ? `${role} · דרך ${personName}` : role;
 }
 
 /** השורה שמתחת לשם: התפקיד, או "חברה לא ידועה" כשהתפקיד כבר מופיע בשם. */
@@ -27,11 +27,11 @@ export function jobSubtitle(application: JobApplication): string {
 
 /** שם החברה לתצוגה, או "חברה לא ידועה". */
 export function companyLabel(application: JobApplication): string {
-  return isKnownCompany(application) ? application.companyName! : 'חברה לא ידועה';
+  return isKnownCompany(application) ? application.employerName! : 'חברה לא ידועה';
 }
 
 function isKnownCompany(application: JobApplication): boolean {
-  const name = application.companyName;
+  const name = application.employerName;
   return name !== null && name.trim() !== '' && !isNotSpecified(name);
 }
 

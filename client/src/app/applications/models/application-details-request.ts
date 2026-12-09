@@ -1,4 +1,4 @@
-import { ApplicationContact, IsoDate, IsoTime } from './job-application';
+import { IsoDate, IsoTime, JobPerson, JobPublisher } from './job-application';
 import { ApplyMethod, PostingKind, WorkMode } from './posting';
 
 /**
@@ -6,14 +6,16 @@ import { ApplyMethod, PostingKind, WorkMode } from './posting';
  * חברה וחברת השמה נשלחות בשם: השרת מקשר לפריט קיים באותו שם, או יוצר חדש.
  */
 export interface ApplicationDetailsRequest {
-  companyId: string | null;
-  companyName: string | null;
+  employerId: string | null;
+  employerName: string | null;
   role: string;
   appliedAt: IsoDate | null;
   appliedTime: IsoTime | null;
   platformId: string | null;
   agencyId: string | null;
   agencyName: string | null;
+  /** "אדם" רק כשיש במשרה אדם בתפקיד "מפרסם". */
+  publisher: JobPublisher | null;
   url: string | null;
   postingKind: PostingKind | null;
   applyMethod: ApplyMethod | null;
@@ -26,5 +28,5 @@ export interface ApplicationDetailsRequest {
   nextAction: string | null;
   nextActionAt: IsoDate | null;
   notes: string | null;
-  contacts: ApplicationContact[];
+  people: JobPerson[];
 }

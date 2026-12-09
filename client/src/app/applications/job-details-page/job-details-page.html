@@ -11,7 +11,7 @@
     }
     @case ('loaded') {
       @if (job(); as job) {
-        <a class="back" routerLink="/" [queryParams]="backQuery(job)">
+        <a class="back" routerLink="/jobs" [queryParams]="backQuery(job)">
           <mat-icon aria-hidden="true">arrow_forward</mat-icon>
           {{ backLabel(job) }}
         </a>
@@ -67,8 +67,8 @@
 
                 <dt>חברה</dt>
                 <dd>
-                  @if (job.companyId && job.companyName) {
-                    <a [routerLink]="['/companies', job.companyId]">{{ job.companyName }}</a>
+                  @if (job.employerId && job.employerName) {
+                    <a [routerLink]="['/companies', job.employerId]">{{ job.employerName }}</a>
                   } @else {
                     חברה לא ידועה
                   }
@@ -109,26 +109,26 @@
                   <dd>{{ place }}</dd>
                 }
 
-                @if (agencies.nameOf(job.agencyId); as agency) {
+                @if (organizations.nameOf(job.agencyId); as agency) {
                   <dt>חברת השמה</dt>
                   <dd>
                     <a [routerLink]="['/agencies', job.agencyId]">{{ agency }}</a>
                   </dd>
                 }
 
+                @if (publisherLabel(job); as publisher) {
+                  <dt>מפרסם</dt>
+                  <dd>{{ publisher }}</dd>
+                }
+
                 <dt>אנשי קשר</dt>
                 <dd>
-                  @for (contact of contacts(); track contact.recruiter.id) {
+                  @for (jobPerson of jobPeople(); track jobPerson.person.id) {
                     <div>
-                      <a [routerLink]="['/contacts', contact.recruiter.id]">{{
-                        contact.recruiter.name
+                      <a [routerLink]="['/people', jobPerson.person.id]">{{
+                        jobPerson.person.name
                       }}</a>
-                      <span class="secondary">
-                        · {{ kindLabels[contact.recruiter.kind] }}
-                        @if (contact.isChannel) {
-                          · ערוץ
-                        }
-                      </span>
+                      <span class="secondary"> · {{ roleLabels[jobPerson.role] }}</span>
                     </div>
                   } @empty {
                     -
@@ -181,34 +181,22 @@
           </aside>
 
           <section class="surface-card log" aria-labelledby="log-title">
-            <h2 id="log-title" class="list-title">יומן קשר</h2>
+            <h2 id="log-title" class="list-title">פעולות</h2>
             <div class="log-body">
-              @if (recruiter(); as recruiter) {
-                <app-interaction-form
-                  [recruiter]="recruiter"
-                  [jobs]="jobAsList()"
-                  [fixedJob]="job"
-                />
-              } @else {
-                <p class="hint">
-                  היומן מתעד שיחות עם איש הקשר שדרכו הגעת למשרה. כדי לרשום כאן שיחות, בחר אותו בחלון
-                  העריכה, בשדה "דרך מי (ערוץ)".
-                </p>
-              }
+              <app-activity-form [people]="peopleForActivities()" [fixedJob]="job" />
 
-              @if (interactions.loadState() === 'loading') {
+              @if (activities.loadState() === 'loading') {
                 <mat-progress-bar mode="indeterminate" />
               } @else if (log().length === 0) {
-                @if (recruiter()) {
-                  <p class="hint">
-                    עדיין אין רשומות על המשרה הזו. מה שתרשום כאן יופיע גם ביומן של איש הקשר.
-                  </p>
-                }
+                <p class="hint">
+                  עדיין אין פעולות על המשרה הזו. פעולה מול אדם תופיע גם בעמוד שלו, ו"שלחתי קו״ח"
+                  מעדכן את הסטטוס ל"הוגש".
+                </p>
               } @else {
-                <app-interaction-timeline
-                  [interactions]="log()"
-                  [jobs]="jobAsList()"
-                  [recruiter]="recruiter()"
+                <app-activity-timeline
+                  [activities]="log()"
+                  [people]="peopleForActivities()"
+                  [fixedJob]="job"
                   [showJob]="false"
                 />
               }
@@ -218,7 +206,7 @@
       } @else {
         <div class="surface-card message">
           <p>המשרה לא נמצאה. ייתכן שנמחקה.</p>
-          <a matButton="outlined" routerLink="/">לכל המשרות</a>
+          <a matButton="outlined" routerLink="/jobs">לכל המשרות</a>
         </div>
       }
     }

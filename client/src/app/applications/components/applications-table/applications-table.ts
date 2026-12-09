@@ -14,9 +14,9 @@ import { JobApplication } from '../../models/job-application';
 import { jobLink, jobSubtitle, jobTitle } from '../../logic/job-labels';
 import { CompanyAvatar } from '../company-avatar/company-avatar';
 import { StatusBadge } from '../status-badge/status-badge';
-import { Recruiter } from '../../../recruiters/models/recruiter';
+import { Person } from '../../../people/models/person';
 import { PlatformsStore } from '../../../catalogs/state/catalog-store';
-import { channelContactId } from '../../logic/contacts';
+import { mainPersonId } from '../../logic/job-people';
 
 export interface StatusChangeEvent {
   id: string;
@@ -46,14 +46,12 @@ export class ApplicationsTable {
    * המגייסים, כדי להציג את שם המגייס בכל שורה.
    * בלי מגייסים (למשל במסך של מגייס אחד, שבו כולן שלו) אין עמודת מגייס.
    */
-  readonly recruiters = input<ReadonlyMap<string, Recruiter> | null>(null);
+  readonly people = input<ReadonlyMap<string, Person> | null>(null);
 
   private readonly platforms = inject(PlatformsStore);
 
   protected readonly columns = computed(() =>
-    this.recruiters()
-      ? ['job', 'status', 'recruiter', 'nextAction']
-      : ['job', 'status', 'nextAction'],
+    this.people() ? ['job', 'status', 'person', 'nextAction'] : ['job', 'status', 'nextAction'],
   );
   protected readonly statuses = APPLICATION_STATUSES;
 
@@ -65,10 +63,10 @@ export class ApplicationsTable {
   protected readonly subtitle = jobSubtitle;
   protected readonly link = jobLink;
 
-  /** איש הקשר שדרכו הגעתי למשרה (הערוץ). */
-  protected recruiterFor(application: JobApplication): Recruiter | null {
-    const id = channelContactId(application);
-    return id ? (this.recruiters()?.get(id) ?? null) : null;
+  /** האדם הראשי במשרה: המפרסם או המגייס. */
+  protected personFor(application: JobApplication): Person | null {
+    const id = mainPersonId(application);
+    return id ? (this.people()?.get(id) ?? null) : null;
   }
 
   /** הפלטפורמה שבה מצאתי את המשרה, כשאין איש קשר. */

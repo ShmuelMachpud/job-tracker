@@ -1,0 +1,61 @@
+<ol class="timeline">
+  @for (item of activities(); track item.id) {
+    <li>
+      <span class="icon" [class.incoming]="incomingTypes.has(item.type)" aria-hidden="true">
+        <mat-icon>{{ typeIcons[item.type] }}</mat-icon>
+      </span>
+
+      <div class="body">
+        @if (editingId() === item.id) {
+          <app-activity-form
+            [person]="person()"
+            [people]="people()"
+            [jobs]="jobs()"
+            [fixedJob]="fixedJob()"
+            [organizations]="organizations()"
+            [existing]="item"
+            (saved)="editingId.set(null)"
+            (cancelled)="editingId.set(null)"
+          />
+        } @else {
+          <div class="meta">
+            <span class="type">{{ typeLabels[item.type] }}</span>
+            <span>·</span>
+            <span>{{ item.date | date: 'dd/MM/yyyy' }}</span>
+            @if (item.channel) {
+              <span>·</span>
+              <span>{{ channelLabels[item.channel] }}</span>
+            }
+            @if (personName(item); as name) {
+              <span>·</span>
+              <span>{{ name }}</span>
+            }
+            @if (organizationName(item); as organization) {
+              <span>·</span>
+              <span>{{ organization }}</span>
+            }
+            @if (jobLabel(item); as job) {
+              <span class="job">{{ job }}</span>
+            }
+          </div>
+          @if (item.summary) {
+            <p class="summary">{{ item.summary }}</p>
+          }
+
+          <div class="item-actions">
+            <button matButton type="button" (click)="edit(item)">עריכה</button>
+            <button
+              matButton
+              type="button"
+              class="delete"
+              [class.confirming]="confirmingDeleteId() === item.id"
+              (click)="delete(item)"
+            >
+              {{ confirmingDeleteId() === item.id ? 'בטוח? לחץ שוב' : 'מחיקה' }}
+            </button>
+          </div>
+        }
+      </div>
+    </li>
+  }
+</ol>

@@ -8,21 +8,21 @@ import { Router } from '@angular/router';
 
 import { ApplicationsStore } from '../../../applications/state/applications-store';
 import { AppShell } from '../../../layout/app-shell/app-shell';
-import { RecruitersStore } from '../../../recruiters/state/recruiters-store';
+import { PeopleStore } from '../../../people/state/people-store';
 import {
   CatalogColumn,
   CatalogRow,
   CatalogTable,
 } from '../../components/catalog-table/catalog-table';
+import { OrganizationTabs } from '../../components/organization-tabs/organization-tabs';
 import {
-  countContactsBy,
   countJobsBy,
+  countPeopleByOrganization,
   jobsLabel,
   matchesQuery,
   NO_JOBS,
 } from '../../logic/catalog-summary';
-import { CatalogDialogs } from '../../state/catalog-dialogs';
-import { AgenciesStore } from '../../state/catalog-store';
+import { OrganizationsStore } from '../../state/catalog-store';
 
 @Component({
   imports: [
@@ -33,16 +33,16 @@ import { AgenciesStore } from '../../state/catalog-store';
     MatIconModule,
     MatInputModule,
     MatProgressBarModule,
+    OrganizationTabs,
   ],
   selector: 'app-agencies-page',
   styleUrl: '../catalog-list.scss',
   templateUrl: './agencies-page.html',
 })
 export class AgenciesPage implements OnInit {
-  protected readonly store = inject(AgenciesStore);
+  protected readonly store = inject(OrganizationsStore);
   private readonly applications = inject(ApplicationsStore);
-  private readonly recruiters = inject(RecruitersStore);
-  private readonly dialogs = inject(CatalogDialogs);
+  private readonly people = inject(PeopleStore);
   private readonly router = inject(Router);
 
   protected readonly query = signal('');
@@ -54,9 +54,9 @@ export class AgenciesPage implements OnInit {
 
   protected readonly rows = computed<CatalogRow[]>(() => {
     const jobs = countJobsBy(this.applications.applications(), 'agencyId');
-    const contacts = countContactsBy(this.recruiters.recruiters(), 'agencyId');
+    const contacts = countPeopleByOrganization(this.people.people());
     return this.store
-      .all()
+      .agencies()
       .filter((agency) => matchesQuery(this.query(), agency.name))
       .map((agency) => ({
         id: agency.id,
@@ -70,7 +70,7 @@ export class AgenciesPage implements OnInit {
   });
 
   protected readonly summary = computed(() => {
-    const count = this.store.all().length;
+    const count = this.store.agencies().length;
     if (count === 0) {
       return 'כאן מרוכזות חברות ההשמה שאתה עובד איתן, עם המגייסות והמשרות שעברו דרכן.';
     }
@@ -80,7 +80,7 @@ export class AgenciesPage implements OnInit {
   ngOnInit(): void {
     this.store.ensureLoaded();
     this.applications.ensureLoaded();
-    this.recruiters.ensureLoaded();
+    this.people.ensureLoaded();
   }
 
   protected onQueryInput(event: Event): void {
@@ -89,9 +89,5 @@ export class AgenciesPage implements OnInit {
 
   protected open(row: CatalogRow): void {
     this.router.navigate(['/agencies', row.id]);
-  }
-
-  protected add(): void {
-    this.dialogs.agency(null).subscribe();
   }
 }

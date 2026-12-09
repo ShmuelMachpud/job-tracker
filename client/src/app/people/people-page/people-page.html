@@ -1,0 +1,86 @@
+<app-shell>
+  <header class="page-header">
+    <h1>אנשים</h1>
+    @if (store.loadState() === 'loaded') {
+      <p class="summary">{{ summary() }}</p>
+    }
+  </header>
+
+  @switch (store.loadState()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    @case ('error') {
+      <div class="surface-card message">
+        <p>לא הצלחנו לטעון את אנשי הקשר. ודא שהשרת רץ.</p>
+        <button matButton="outlined" (click)="store.load()">נסה שוב</button>
+      </div>
+    }
+    @default {
+      <section class="surface-card list" aria-label="רשימת אנשי הקשר">
+        @if (store.people().length === 0) {
+          <p class="message">עדיין אין אנשים. לחץ על "הוספה" למעלה כדי להוסיף את הראשון.</p>
+        } @else {
+          <div class="toolbar">
+            <div class="filters">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search-field">
+                <mat-icon matPrefix>search</mat-icon>
+                <input
+                  matInput
+                  type="search"
+                  placeholder="חיפוש שם, חברה, תפקיד או מייל"
+                  aria-label="חיפוש"
+                  [value]="filter().query"
+                  (input)="onQueryInput($event)"
+                />
+              </mat-form-field>
+
+              <mat-form-field
+                appearance="outline"
+                subscriptSizing="dynamic"
+                class="affiliation-field"
+              >
+                <mat-select
+                  [value]="filter().affiliation"
+                  placeholder="כולם"
+                  aria-label="סינון לפי איפה האדם נמצא"
+                  (selectionChange)="onAffiliationChange($event.value)"
+                >
+                  <mat-option [value]="null">כולם</mat-option>
+                  @for (affiliation of affiliations; track affiliation) {
+                    <mat-option [value]="affiliation">{{
+                      affiliationLabels[affiliation]
+                    }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              @if (filterActive()) {
+                <button matButton type="button" (click)="clearFilter()">נקה</button>
+              }
+            </div>
+
+            @if (filterActive()) {
+              <p class="count">
+                מוצגים {{ visiblePeople().length }} מתוך {{ store.people().length }}
+              </p>
+            }
+          </div>
+
+          @if (visiblePeople().length === 0) {
+            <div class="message">
+              <p>לא נמצאו אנשי קשר שמתאימים לסינון.</p>
+              <button matButton="outlined" (click)="clearFilter()">נקה סינון</button>
+            </div>
+          } @else {
+            <app-people-table
+              [people]="visiblePeople()"
+              [jobCounts]="jobCounts()"
+              (rowSelected)="openDetails($event)"
+            />
+          }
+        }
+      </section>
+    }
+  }
+</app-shell>

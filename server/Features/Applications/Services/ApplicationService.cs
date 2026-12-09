@@ -1,43 +1,44 @@
 using Server.Common;
+using Server.Features.Activities.Contracts;
+using Server.Features.Activities.Entities;
+using Server.Features.Activities.Services;
 using Server.Features.Applications.Contracts;
 using Server.Features.Applications.Data;
 using Server.Features.Applications.Entities;
 using Server.Features.Catalogs.Data;
 using Server.Features.Catalogs.Entities;
-using Server.Features.Catalogs.Services;
-using Server.Features.Interactions.Contracts;
-using Server.Features.Interactions.Entities;
-using Server.Features.Interactions.Services;
-using Server.Features.Recruiters.Data;
+using Server.Features.Organizations.Entities;
+using Server.Features.Organizations.Services;
+using Server.Features.People.Data;
 
 namespace Server.Features.Applications.Services;
 
 public class ApplicationService : IApplicationService
 {
     private readonly IApplicationRepository _repository;
-    private readonly IRecruiterRepository _recruiters;
+    private readonly IPersonRepository _people;
     private readonly ICatalogRepository<Platform> _platforms;
-    private readonly ICatalogRepository<Company> _companies;
-    private readonly CatalogLinks _links;
-    private readonly IInteractionService _interactions;
+    private readonly ICatalogRepository<Organization> _organizations;
+    private readonly OrganizationLinks _links;
+    private readonly IActivityService _activities;
     private readonly TimeProvider _time;
 
     public ApplicationService(
         IApplicationRepository repository,
-        IRecruiterRepository recruiters,
+        IPersonRepository people,
         ICatalogRepository<Platform> platforms,
-        ICatalogRepository<Company> companies,
-        CatalogLinks links,
-        IInteractionService interactions,
+        ICatalogRepository<Organization> organizations,
+        OrganizationLinks links,
+        IActivityService activities,
         TimeProvider time
     )
     {
-        _interactions = interactions;
         _repository = repository;
-        _recruiters = recruiters;
+        _people = people;
         _platforms = platforms;
-        _companies = companies;
+        _organizations = organizations;
         _links = links;
+        _activities = activities;
         _time = time;
     }
 
@@ -94,24 +95,25 @@ public class ApplicationService : IApplicationService
         if (application.PostingKind == PostingKind.Outreach)
             await LogOutreachAsync(application, request.OutreachSummary!);
 
-        return Result<JobApplication>.Success(await WithCompanyNameAsync(application));
+        return Result<JobApplication>.Success(await WithEmployerNameAsync(application));
     }
 
     /// <summary>
-    /// ההודעה של המגייסת נרשמת ביומן הקשר שלה: "פנו אליי", בלינקדאין, בתאריך הפנייה.
+    /// ההודעה של המגייסת נרשמת כפעולה "קיבלתי הודעה" בלינקדאין, מולה ועל המשרה, בתאריך הפנייה.
     /// כך "קשר אחרון" שלה מתעדכן, והפנייה מופיעה גם בעמוד המשרה.
     /// </summary>
     private async Task LogOutreachAsync(JobApplication application, string summary)
     {
-        var recruiterId = application.Contacts.First(c => c.IsChannel).RecruiterId;
-        await _interactions.CreateAsync(
-            new InteractionRequest(
-                recruiterId,
-                application.Id,
+        var personId = application.People.First(p => p.Role == JobRole.Recruiter).PersonId;
+        await _activities.CreateAsync(
+            new ActivityRequest(
+                ActivityType.ReceivedMessage,
                 application.AppliedAt,
-                InteractionChannel.LinkedIn,
-                InteractionDirection.Incoming,
+                ActivityChannel.LinkedIn,
                 summary,
+                personId,
+                application.Id,
+                null,
                 null
             )
         );
@@ -189,13 +191,17 @@ public class ApplicationService : IApplicationService
     ) =>
         application with
         {
-            CompanyId = await _links.ResolveCompanyAsync(details.CompanyId, details.CompanyName),
+            EmployerId = await _links.ResolveEmployerAsync(
+                details.EmployerId,
+                details.EmployerName
+            ),
             // בפנייה התפקיד לא תמיד ידוע. כמו במודעה שלא חשפה אותו, נרשם "לא צוין"
             Role = Clean(details.Role) ?? NotSpecified,
             AppliedAt = appliedAt,
             AppliedTime = details.AppliedTime,
             PlatformId = details.PlatformId,
             AgencyId = await _links.ResolveAgencyAsync(details.AgencyId, details.AgencyName),
+            Publisher = details.Publisher,
             Url = Clean(details.Url),
             PostingKind = details.PostingKind,
             ApplyMethod = details.ApplyMethod,
@@ -209,22 +215,22 @@ public class ApplicationService : IApplicationService
             NextAction = Clean(details.NextAction),
             NextActionAt = details.NextActionAt,
             Notes = Clean(details.Notes),
-            Contacts = (details.Contacts ?? [])
-                .Select(c => new ApplicationContact
+            People = (details.People ?? [])
+                .Select(p => new JobPerson
                 {
                     ApplicationId = application.Id,
-                    RecruiterId = c.RecruiterId!.Value,
-                    IsChannel = c.IsChannel,
+                    PersonId = p.PersonId!.Value,
+                    Role = p.Role!.Value,
                 })
                 .ToList(),
             UpdatedAt = now,
         };
 
-    private async Task<JobApplication> WithCompanyNameAsync(JobApplication application) =>
+    private async Task<JobApplication> WithEmployerNameAsync(JobApplication application) =>
         application with
         {
-            CompanyName = application.CompanyId is { } id
-                ? (await _companies.GetByIdAsync(id))?.Name
+            EmployerName = application.EmployerId is { } id
+                ? (await _organizations.GetByIdAsync(id))?.Name
                 : null,
         };
 
@@ -258,7 +264,7 @@ public class ApplicationService : IApplicationService
     {
         var saved = await _repository.UpdateAsync(application);
         return saved
-            ? Result<JobApplication>.Success(await WithCompanyNameAsync(application))
+            ? Result<JobApplication>.Success(await WithEmployerNameAsync(application))
             : Result<JobApplication>.NotFound();
     }
 
@@ -271,7 +277,7 @@ public class ApplicationService : IApplicationService
 
         if (request.PostingKind != PostingKind.Outreach || Clean(request.Role) is not null)
             ValidateName(errors, "role", request.Role, "תפקיד");
-        await _links.ValidateCompanyAsync(errors, request.CompanyId, request.CompanyName);
+        await _links.ValidateEmployerAsync(errors, request.EmployerId, request.EmployerName);
         await _links.ValidateAgencyAsync(errors, request.AgencyId, request.AgencyName);
 
         Platform? platform = null;
@@ -283,21 +289,22 @@ public class ApplicationService : IApplicationService
         }
 
         ValidatePosting(errors, request, status, platform);
+        ValidatePublisher(errors, request);
 
-        var contacts = request.Contacts ?? [];
-        if (contacts.Any(c => c.RecruiterId is null))
-            errors["contacts"] = ["חסר איש קשר"];
-        else if (contacts.Select(c => c.RecruiterId).Distinct().Count() != contacts.Count)
-            errors["contacts"] = ["אותו איש קשר מופיע פעמיים"];
-        else if (contacts.Count(c => c.IsChannel) > 1)
-            errors["contacts"] = ["רק איש קשר אחד יכול להיות הערוץ"];
+        var people = request.People ?? [];
+        if (people.Any(p => p.PersonId is null))
+            errors["people"] = ["חסר איש קשר"];
+        else if (people.Any(p => p.Role is null))
+            errors["people"] = ["חסר תפקיד במשרה"];
+        else if (people.Select(p => p.PersonId).Distinct().Count() != people.Count)
+            errors["people"] = ["אותו איש קשר מופיע פעמיים"];
         else
         {
-            foreach (var contact in contacts)
+            foreach (var person in people)
             {
-                if (!await _recruiters.ExistsAsync(contact.RecruiterId!.Value))
+                if (!await _people.ExistsAsync(person.PersonId!.Value))
                 {
-                    errors["contacts"] = ["איש הקשר לא נמצא. ייתכן שנמחק"];
+                    errors["people"] = ["איש הקשר לא נמצא. ייתכן שנמחק"];
                     break;
                 }
             }
@@ -309,8 +316,8 @@ public class ApplicationService : IApplicationService
     /// <summary>
     /// החוקים של כל סוג משרה בלינקדאין (ראו docs/spec-sources-recruiters.md):
     /// מודעה: קישור, חברה, והגשה ב־Easy Apply או באתר חיצוני.
-    /// פוסט: קישור ומפרסם (איש הקשר שמסומן כערוץ), והגשה בכל דרך חוץ מ־Easy Apply.
-    /// פנייה: המגייסת (ערוץ). דרך ההגשה ממולאת רק כשבאמת שולחים קורות חיים.
+    /// פוסט: קישור ומפרסם (אדם בתפקיד "מפרסם"), והגשה בכל דרך חוץ מ־Easy Apply.
+    /// פנייה: המגייסת שפנתה (אדם בתפקיד "מגייס"). דרך ההגשה ממולאת רק כשבאמת שולחים קורות חיים.
     /// דרך הגשה חובה כשהמשרה כבר הוגשה.
     /// </summary>
     private static void ValidatePosting(
@@ -335,7 +342,9 @@ public class ApplicationService : IApplicationService
             return;
         }
 
-        var hasChannel = (request.Contacts ?? []).Any(c => c.IsChannel);
+        var people = request.People ?? [];
+        var hasPublisher = people.Any(p => p.Role == JobRole.Publisher);
+        var hasRecruiter = people.Any(p => p.Role == JobRole.Recruiter);
         var applied =
             status
             is not (
@@ -349,8 +358,8 @@ public class ApplicationService : IApplicationService
             case PostingKind.Listing:
                 if (Clean(request.Url) is null)
                     errors["url"] = ["חובה להדביק את הקישור למודעה"];
-                if (!CatalogLinks.HasValue(request.CompanyId, request.CompanyName))
-                    errors["companyId"] = ["במודעה חובה למלא חברה"];
+                if (!OrganizationLinks.HasValue(request.EmployerId, request.EmployerName))
+                    errors["employerId"] = ["במודעה חובה למלא חברה"];
                 if (
                     request.ApplyMethod
                     is not (null or ApplyMethod.EasyApply or ApplyMethod.ExternalSite)
@@ -361,20 +370,47 @@ public class ApplicationService : IApplicationService
             case PostingKind.Post:
                 if (Clean(request.Url) is null)
                     errors["url"] = ["חובה להדביק את הקישור לפוסט"];
-                if (!hasChannel)
-                    errors["contacts"] = ["חובה לבחור את מפרסם הפוסט"];
+                if (!hasPublisher)
+                    errors["people"] = ["חובה לבחור את מפרסם הפוסט"];
                 if (request.ApplyMethod == ApplyMethod.EasyApply)
                     errors["applyMethod"] = ["Easy Apply קיים רק במודעות"];
                 break;
 
             case PostingKind.Outreach:
-                if (!hasChannel)
-                    errors["contacts"] = ["חובה לבחור את המגייסת שפנתה"];
+                if (!hasRecruiter)
+                    errors["people"] = ["חובה לבחור את המגייסת שפנתה"];
                 break;
         }
 
         if (applied && kind != PostingKind.Outreach && request.ApplyMethod is null)
             errors.TryAdd("applyMethod", ["חובה לבחור איך הגשת"]);
+    }
+
+    /// <summary>
+    /// המפרסם צריך להתאים לשאר הפרטים: "אדם" אם ורק אם יש במשרה אדם בתפקיד "מפרסם",
+    /// והחברה או חברת ההשמה רק כשהן נבחרו.
+    /// </summary>
+    private static void ValidatePublisher(
+        Dictionary<string, string[]> errors,
+        ApplicationDetailsRequest request
+    )
+    {
+        var hasPublisherPerson = (request.People ?? []).Any(p => p.Role == JobRole.Publisher);
+
+        if (hasPublisherPerson && request.Publisher != JobPublisher.Person)
+            errors["publisher"] = ["יש במשרה אדם בתפקיד מפרסם, ולכן המפרסם הוא אדם"];
+        else if (request.Publisher == JobPublisher.Person && !hasPublisherPerson)
+            errors["publisher"] = ["בחר מי מהאנשים במשרה פרסם אותה, בתפקיד מפרסם"];
+        else if (
+            request.Publisher == JobPublisher.Employer
+            && !OrganizationLinks.HasValue(request.EmployerId, request.EmployerName)
+        )
+            errors["publisher"] = ["המפרסם הוא החברה, אבל לא נבחרה חברה"];
+        else if (
+            request.Publisher == JobPublisher.Agency
+            && !OrganizationLinks.HasValue(request.AgencyId, request.AgencyName)
+        )
+            errors["publisher"] = ["המפרסם הוא חברת ההשמה, אבל לא נבחרה חברת השמה"];
     }
 
     /// <summary>הגשה בהודעה, בוואטסאפ או במייל: שומרים גם לאן נשלחו קורות החיים.</summary>

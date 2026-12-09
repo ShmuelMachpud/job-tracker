@@ -71,7 +71,7 @@
             <section class="surface-card list" aria-labelledby="contacts-title">
               <div class="list-header">
                 <h2 id="contacts-title" class="list-title">המגייסות ב{{ agency.name }}</h2>
-                <button matButton type="button" (click)="addRecruiter(agency)">
+                <button matButton type="button" (click)="addPerson(agency)">
                   <mat-icon>person_add</mat-icon>
                   הוסף מגייסת
                 </button>
@@ -79,8 +79,8 @@
               @if (contacts().length === 0) {
                 <p class="message">עדיין אין מגייסות מחברת ההשמה הזו.</p>
               } @else {
-                <app-recruiters-table
-                  [recruiters]="contacts()"
+                <app-people-table
+                  [people]="contacts()"
                   [jobCounts]="contactJobCounts()"
                   (rowSelected)="openContact($event)"
                 />
@@ -99,7 +99,7 @@
               } @else {
                 <app-applications-table
                   [applications]="jobs()"
-                  [recruiters]="recruiters.byId()"
+                  [people]="people.byId()"
                   (statusChange)="onStatusChange($event)"
                   (rowSelected)="openJob($event)"
                 />

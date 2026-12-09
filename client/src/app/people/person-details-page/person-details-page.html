@@ -1,0 +1,133 @@
+<app-shell>
+  <a class="back" routerLink="/people">
+    <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+    כל אנשי הקשר
+  </a>
+
+  @switch (store.loadState()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    @case ('error') {
+      <div class="surface-card message">
+        <p>לא הצלחנו לטעון את איש הקשר. ודא שהשרת רץ.</p>
+        <button matButton="outlined" (click)="store.load()">נסה שוב</button>
+      </div>
+    }
+    @case ('loaded') {
+      @if (person(); as person) {
+        <header class="page-header">
+          <app-company-avatar [company]="person.name" />
+          <div class="title">
+            <h1>{{ person.name }}</h1>
+            <p class="subtitle">{{ subtitle(person) }}</p>
+          </div>
+          <button matButton="outlined" type="button" (click)="edit(person)">
+            <mat-icon>edit</mat-icon>
+            עריכה
+          </button>
+        </header>
+
+        <div class="layout">
+          <aside class="surface-card details" aria-label="פרטי איש הקשר">
+            <dl>
+              @if (orgLink(person); as org) {
+                <dt>{{ org.type }}</dt>
+                <dd>
+                  <a [routerLink]="org.link">{{ org.label }}</a>
+                </dd>
+              }
+              @if (person.phone) {
+                <dt>טלפון</dt>
+                <dd>
+                  <a dir="ltr" [href]="telHref(person.phone)">{{ person.phone }}</a>
+                </dd>
+              }
+              @if (person.email) {
+                <dt>מייל</dt>
+                <dd>
+                  <a dir="ltr" [href]="'mailto:' + person.email">{{ person.email }}</a>
+                </dd>
+              }
+              @if (person.linkedIn) {
+                <dt>LinkedIn</dt>
+                <dd>
+                  <a [href]="person.linkedIn" target="_blank" rel="noopener noreferrer">
+                    לפרופיל
+                  </a>
+                </dd>
+              }
+              <dt>קשר אחרון</dt>
+              <dd>
+                {{ person.lastContactAt ? (person.lastContactAt | date: 'dd/MM/yyyy') : '-' }}
+              </dd>
+              <dt>פעולה הבאה</dt>
+              <dd>
+                @if (person.nextAction) {
+                  {{ person.nextAction }}
+                  @if (person.nextActionAt) {
+                    <span class="secondary">· {{ person.nextActionAt | date: 'dd/MM/yyyy' }}</span>
+                  }
+                } @else {
+                  -
+                }
+              </dd>
+            </dl>
+
+            @if (person.notes) {
+              <h2>הערות</h2>
+              <p class="notes">{{ person.notes }}</p>
+            }
+          </aside>
+
+          <div class="main">
+            <section class="surface-card list" aria-labelledby="jobs-title">
+              <h2 id="jobs-title" class="list-title">משרות דרך {{ person.name }}</h2>
+              @if (applications.loadState() === 'loading') {
+                <mat-progress-bar mode="indeterminate" />
+              } @else if (jobs().length === 0) {
+                <p class="message">
+                  עדיין אין משרות שמקושרות לאיש הקשר הזה. אפשר לקשר משרה מחלון העריכה שלה, בשדה
+                  "אנשי קשר".
+                </p>
+              } @else {
+                <app-applications-table
+                  [applications]="jobs()"
+                  (statusChange)="onStatusChange($event)"
+                  (rowSelected)="openJob($event)"
+                />
+              }
+            </section>
+
+            <section class="surface-card log" aria-labelledby="log-title">
+              <h2 id="log-title" class="list-title">פעולות</h2>
+              <div class="log-body">
+                <app-activity-form [person]="person" [jobs]="jobs()" />
+
+                @if (activities.loadState() === 'loading') {
+                  <mat-progress-bar mode="indeterminate" />
+                } @else if (log().length === 0) {
+                  <p class="empty-log">
+                    עדיין אין פעולות. כל פעולה שתרשום כאן תעדכן גם את "קשר אחרון".
+                  </p>
+                } @else {
+                  <app-activity-timeline
+                    [activities]="log()"
+                    [jobs]="jobs()"
+                    [person]="person"
+                    [showPerson]="false"
+                  />
+                }
+              </div>
+            </section>
+          </div>
+        </div>
+      } @else {
+        <div class="surface-card message">
+          <p>איש הקשר לא נמצא. ייתכן שנמחק.</p>
+          <a matButton="outlined" routerLink="/people">לכל אנשי הקשר</a>
+        </div>
+      }
+    }
+  }
+</app-shell>

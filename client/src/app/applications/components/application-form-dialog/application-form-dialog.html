@@ -58,9 +58,9 @@
       </mat-form-field>
 
       <app-name-field
-        [control]="form.controls.companyName"
+        [control]="form.controls.employerName"
         label="חברה"
-        [items]="companies.all()"
+        [items]="organizations.employers()"
         [placeholder]="kind() === 'listing' ? '' : 'ריק = חברה לא ידועה'"
         newHint="חברה חדשה: תיווסף לרשימה בשמירה"
         requiredError="במודעה חובה למלא חברה"
@@ -76,19 +76,42 @@
         <mat-error>חובה למלא תפקיד</mat-error>
       </mat-form-field>
 
-      <app-recruiter-picker
-        [control]="form.controls.channelContactId"
-        [label]="contactLabel()"
-        [exclude]="chosenContacts()"
-      />
+      <div class="person-row full">
+        <app-person-picker
+          [control]="form.controls.mainPersonId"
+          [label]="contactLabel()"
+          [exclude]="chosenPeople()"
+        />
+        <mat-form-field appearance="outline" class="role-field">
+          <mat-label>תפקיד במשרה</mat-label>
+          <mat-select [formControl]="form.controls.mainPersonRole">
+            @for (role of roles; track role) {
+              <mat-option [value]="role">{{ roleLabels[role] }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
 
       <app-name-field
         [control]="form.controls.agencyName"
         label="חברת השמה"
-        [items]="agencies.all()"
+        [items]="organizations.agencies()"
         placeholder="אם המשרה דרך חברת השמה"
         newHint="חברת השמה חדשה: תיווסף לרשימה בשמירה"
       />
+
+      <mat-form-field appearance="outline">
+        <mat-label>מי פרסם</mat-label>
+        <mat-select formControlName="publisher">
+          <mat-option value="">לא ידוע</mat-option>
+          @for (publisher of publishers; track publisher) {
+            <mat-option [value]="publisher">{{ publisherLabels[publisher] }}</mat-option>
+          }
+        </mat-select>
+        @if (publisherMessage(); as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
 
       @if (isNewOutreach()) {
         <mat-form-field appearance="outline" class="full">
@@ -97,7 +120,7 @@
             matInput
             formControlName="outreachSummary"
             rows="2"
-            placeholder="סיכום קצר של הפנייה. יירשם ביומן הקשר שלה"
+            placeholder="סיכום קצר של הפנייה. יירשם כפעולה בעמוד שלה"
           ></textarea>
           <mat-error>חובה לכתוב סיכום של הפנייה</mat-error>
         </mat-form-field>
@@ -171,24 +194,32 @@
       <span></span>
 
       <div class="full contacts">
-        @for (control of form.controls.otherContactIds.controls; track control; let i = $index) {
-          <div class="contact-row">
-            <app-recruiter-picker
-              [control]="control"
+        @for (group of form.controls.otherPeople.controls; track group; let i = $index) {
+          <div class="person-row">
+            <app-person-picker
+              [control]="group.controls.personId"
               label="איש קשר נוסף"
-              [exclude]="chosenContacts()"
+              [exclude]="chosenPeople()"
             />
+            <mat-form-field appearance="outline" class="role-field">
+              <mat-label>תפקיד במשרה</mat-label>
+              <mat-select [formControl]="group.controls.role">
+                @for (role of roles; track role) {
+                  <mat-option [value]="role">{{ roleLabels[role] }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
             <button
               matIconButton
               type="button"
               aria-label="הסר את איש הקשר מהמשרה"
-              (click)="removeContact(i)"
+              (click)="removePerson(i)"
             >
               <mat-icon>remove_circle_outline</mat-icon>
             </button>
           </div>
         }
-        <button matButton type="button" class="add-contact" (click)="addContact()">
+        <button matButton type="button" class="add-contact" (click)="addPerson()">
           <mat-icon>person_add</mat-icon>
           הוסף איש קשר נוסף
         </button>

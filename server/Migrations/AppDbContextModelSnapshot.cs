@@ -41,105 +41,7 @@ namespace Server.Migrations
                     b.ToTable("DataProtectionKeys");
                 });
 
-            modelBuilder.Entity("Server.Models.Agency", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Email")
-                        .HasColumnType("text");
-
-                    b.Property<string>("LinkedIn")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("Notes")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Phone")
-                        .HasColumnType("text");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Website")
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
-
-                    b.ToTable("Agencies", (string)null);
-                });
-
-            modelBuilder.Entity("Server.Models.ApplicationContact", b =>
-                {
-                    b.Property<Guid>("ApplicationId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("RecruiterId")
-                        .HasColumnType("uuid");
-
-                    b.Property<bool>("IsChannel")
-                        .HasColumnType("boolean");
-
-                    b.HasKey("ApplicationId", "RecruiterId");
-
-                    b.HasIndex("RecruiterId");
-
-                    b.ToTable("ApplicationContacts", (string)null);
-                });
-
-            modelBuilder.Entity("Server.Models.Company", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("CareersUrl")
-                        .HasColumnType("text");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Industry")
-                        .HasColumnType("text");
-
-                    b.Property<string>("LinkedIn")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("Notes")
-                        .HasColumnType("text");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Website")
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
-
-                    b.ToTable("Companies", (string)null);
-                });
-
-            modelBuilder.Entity("Server.Models.Interaction", b =>
+            modelBuilder.Entity("Server.Features.Activities.Entities.Activity", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -149,7 +51,6 @@ namespace Server.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<string>("Channel")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
@@ -159,18 +60,20 @@ namespace Server.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
-                    b.Property<string>("Direction")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
+                    b.Property<Guid?>("OrganizationId")
+                        .HasColumnType("uuid");
 
-                    b.Property<Guid>("RecruiterId")
+                    b.Property<Guid?>("PersonId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Summary")
-                        .IsRequired()
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -179,12 +82,14 @@ namespace Server.Migrations
 
                     b.HasIndex("ApplicationId");
 
-                    b.HasIndex("RecruiterId");
+                    b.HasIndex("OrganizationId");
 
-                    b.ToTable("Interactions", (string)null);
+                    b.HasIndex("PersonId");
+
+                    b.ToTable("Activities", (string)null);
                 });
 
-            modelBuilder.Entity("Server.Models.JobApplication", b =>
+            modelBuilder.Entity("Server.Features.Applications.Entities.JobApplication", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -209,14 +114,14 @@ namespace Server.Migrations
                     b.Property<string>("ApplyUrl")
                         .HasColumnType("text");
 
-                    b.Property<Guid?>("CompanyId")
-                        .HasColumnType("uuid");
-
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Description")
                         .HasColumnType("text");
+
+                    b.Property<Guid?>("EmployerId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("History")
                         .IsRequired()
@@ -238,6 +143,10 @@ namespace Server.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<string>("PostingKind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Publisher")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
@@ -268,14 +177,34 @@ namespace Server.Migrations
 
                     b.HasIndex("AgencyId");
 
-                    b.HasIndex("CompanyId");
+                    b.HasIndex("EmployerId");
 
                     b.HasIndex("PlatformId");
 
                     b.ToTable("Applications", (string)null);
                 });
 
-            modelBuilder.Entity("Server.Models.Platform", b =>
+            modelBuilder.Entity("Server.Features.Applications.Entities.JobPerson", b =>
+                {
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("ApplicationId", "PersonId");
+
+                    b.HasIndex("PersonId");
+
+                    b.ToTable("JobPeople", (string)null);
+                });
+
+            modelBuilder.Entity("Server.Features.Catalogs.Entities.Platform", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -314,17 +243,14 @@ namespace Server.Migrations
                     b.ToTable("Platforms", (string)null);
                 });
 
-            modelBuilder.Entity("Server.Models.Recruiter", b =>
+            modelBuilder.Entity("Server.Features.Organizations.Entities.Organization", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("AgencyId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("CompanyId")
-                        .HasColumnType("uuid");
+                    b.Property<string>("CareersUrl")
+                        .HasColumnType("text");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -332,10 +258,57 @@ namespace Server.Migrations
                     b.Property<string>("Email")
                         .HasColumnType("text");
 
-                    b.Property<string>("Kind")
+                    b.Property<string>("Industry")
+                        .HasColumnType("text");
+
+                    b.Property<string>("LinkedIn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Phone")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Website")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Organizations", (string)null);
+                });
+
+            modelBuilder.Entity("Server.Features.People.Entities.Person", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Affiliation")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .HasColumnType("text");
 
                     b.Property<DateOnly?>("LastContactAt")
                         .HasColumnType("date");
@@ -357,6 +330,9 @@ namespace Server.Migrations
                     b.Property<string>("Notes")
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Phone")
                         .HasColumnType("text");
 
@@ -368,76 +344,73 @@ namespace Server.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AgencyId");
+                    b.HasIndex("OrganizationId");
 
-                    b.HasIndex("CompanyId");
-
-                    b.ToTable("Recruiters", (string)null);
+                    b.ToTable("People", (string)null);
                 });
 
-            modelBuilder.Entity("Server.Models.ApplicationContact", b =>
+            modelBuilder.Entity("Server.Features.Activities.Entities.Activity", b =>
                 {
-                    b.HasOne("Server.Models.JobApplication", null)
-                        .WithMany("Contacts")
-                        .HasForeignKey("ApplicationId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Server.Models.Recruiter", null)
-                        .WithMany()
-                        .HasForeignKey("RecruiterId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Server.Models.Interaction", b =>
-                {
-                    b.HasOne("Server.Models.JobApplication", null)
+                    b.HasOne("Server.Features.Applications.Entities.JobApplication", null)
                         .WithMany()
                         .HasForeignKey("ApplicationId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("Server.Models.Recruiter", null)
+                    b.HasOne("Server.Features.Organizations.Entities.Organization", null)
                         .WithMany()
-                        .HasForeignKey("RecruiterId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Server.Features.People.Entities.Person", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
-            modelBuilder.Entity("Server.Models.JobApplication", b =>
+            modelBuilder.Entity("Server.Features.Applications.Entities.JobApplication", b =>
                 {
-                    b.HasOne("Server.Models.Agency", null)
+                    b.HasOne("Server.Features.Organizations.Entities.Organization", null)
                         .WithMany()
                         .HasForeignKey("AgencyId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("Server.Models.Company", null)
+                    b.HasOne("Server.Features.Organizations.Entities.Organization", null)
                         .WithMany()
-                        .HasForeignKey("CompanyId")
+                        .HasForeignKey("EmployerId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("Server.Models.Platform", null)
+                    b.HasOne("Server.Features.Catalogs.Entities.Platform", null)
                         .WithMany()
                         .HasForeignKey("PlatformId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
-            modelBuilder.Entity("Server.Models.Recruiter", b =>
+            modelBuilder.Entity("Server.Features.Applications.Entities.JobPerson", b =>
                 {
-                    b.HasOne("Server.Models.Agency", null)
-                        .WithMany()
-                        .HasForeignKey("AgencyId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                    b.HasOne("Server.Features.Applications.Entities.JobApplication", null)
+                        .WithMany("People")
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
-                    b.HasOne("Server.Models.Company", null)
+                    b.HasOne("Server.Features.People.Entities.Person", null)
                         .WithMany()
-                        .HasForeignKey("CompanyId")
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Server.Features.People.Entities.Person", b =>
+                {
+                    b.HasOne("Server.Features.Organizations.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
-            modelBuilder.Entity("Server.Models.JobApplication", b =>
+            modelBuilder.Entity("Server.Features.Applications.Entities.JobApplication", b =>
                 {
-                    b.Navigation("Contacts");
+                    b.Navigation("People");
                 });
 #pragma warning restore 612, 618
         }

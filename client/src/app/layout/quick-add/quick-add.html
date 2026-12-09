@@ -1,0 +1,23 @@
+<button matButton="filled" type="button" [matMenuTriggerFor]="menu" aria-label="הוספה">
+  <mat-icon>add</mat-icon>
+  הוספה
+</button>
+
+<mat-menu #menu="matMenu" xPosition="before">
+  <button mat-menu-item type="button" (click)="addJob()">
+    <mat-icon>work</mat-icon>
+    משרה
+  </button>
+  <button mat-menu-item type="button" (click)="addPerson()">
+    <mat-icon>person_add</mat-icon>
+    אדם
+  </button>
+  <button mat-menu-item type="button" (click)="addOrganization()">
+    <mat-icon>add_business</mat-icon>
+    ארגון
+  </button>
+  <button mat-menu-item type="button" (click)="addActivity()">
+    <mat-icon>event_note</mat-icon>
+    פעולה
+  </button>
+</mat-menu>

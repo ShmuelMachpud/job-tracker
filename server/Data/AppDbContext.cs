@@ -1,9 +1,10 @@
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Server.Features.Activities.Entities;
 using Server.Features.Applications.Entities;
 using Server.Features.Catalogs.Entities;
-using Server.Features.Interactions.Entities;
-using Server.Features.Recruiters.Entities;
+using Server.Features.Organizations.Entities;
+using Server.Features.People.Entities;
 
 namespace Server.Data;
 
@@ -17,17 +18,15 @@ public class AppDbContext : DbContext, IDataProtectionKeyContext
 
     public DbSet<JobApplication> Applications => Set<JobApplication>();
 
-    public DbSet<Recruiter> Recruiters => Set<Recruiter>();
+    public DbSet<Person> People => Set<Person>();
 
-    public DbSet<Interaction> Interactions => Set<Interaction>();
+    public DbSet<Activity> Activities => Set<Activity>();
 
-    public DbSet<Company> Companies => Set<Company>();
-
-    public DbSet<Agency> Agencies => Set<Agency>();
+    public DbSet<Organization> Organizations => Set<Organization>();
 
     public DbSet<Platform> Platforms => Set<Platform>();
 
-    public DbSet<ApplicationContact> ApplicationContacts => Set<ApplicationContact>();
+    public DbSet<JobPerson> JobPeople => Set<JobPerson>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 

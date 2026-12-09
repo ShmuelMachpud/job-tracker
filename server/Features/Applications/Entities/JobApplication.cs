@@ -5,11 +5,11 @@ public record JobApplication
     public const int MaxNameLength = 200;
     public Guid Id { get; init; }
 
-    /// <summary>החברה המגייסת. null = חברה לא ידועה (למשל בפוסט שלא מציין אותה).</summary>
-    public Guid? CompanyId { get; init; }
+    /// <summary>החברה המעסיקה. null = חברה לא ידועה (למשל בפוסט שלא מציין אותה).</summary>
+    public Guid? EmployerId { get; init; }
 
     /// <summary>שם החברה, לתצוגה. לא נשמר במשרה: ממולא בקריאה מטבלת החברות.</summary>
-    public string? CompanyName { get; init; }
+    public string? EmployerName { get; init; }
     public required string Role { get; init; }
     public DateOnly AppliedAt { get; init; }
 
@@ -21,6 +21,9 @@ public record JobApplication
 
     /// <summary>חברת ההשמה שדרכה המשרה מתנהלת, אם יש.</summary>
     public Guid? AgencyId { get; init; }
+
+    /// <summary>מי פרסם את המשרה. null = לא ידוע.</summary>
+    public JobPublisher? Publisher { get; init; }
 
     /// <summary>הקישור שבו מצאתי את המשרה: המודעה, הפוסט, או קישור שהמגייסת שלחה.</summary>
     public string? Url { get; init; }
@@ -48,8 +51,8 @@ public record JobApplication
     public ApplicationStatus Status { get; init; }
     public IReadOnlyList<StatusChange> History { get; init; } = [];
 
-    /// <summary>אנשי הקשר של המשרה. לכל היותר אחד מסומן כערוץ.</summary>
-    public List<ApplicationContact> Contacts { get; init; } = [];
+    /// <summary>האנשים שמעורבים במשרה, כל אחד עם התפקיד שלו בה.</summary>
+    public List<JobPerson> People { get; init; } = [];
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset UpdatedAt { get; init; }
 }

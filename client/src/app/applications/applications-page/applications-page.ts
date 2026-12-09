@@ -1,50 +1,31 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatDialog } from '@angular/material/dialog';
-import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router } from '@angular/router';
 
-import {
-  ApplicationFormDialog,
-  ApplicationFormDialogData,
-  ApplicationFormDialogResult,
-} from '../components/application-form-dialog/application-form-dialog';
-import { ApplicationMetricsPanel } from '../components/application-metrics/application-metrics';
 import { ApplicationsFilters } from '../components/applications-filters/applications-filters';
 import {
   ApplicationsTable,
   StatusChangeEvent,
 } from '../components/applications-table/applications-table';
-import { FollowUpList } from '../components/follow-up-list/follow-up-list';
 import { countByView, inView, isArchived, ListView } from '../logic/archive';
-import { formatLongDate, greetingFor, summarize } from '../logic/dashboard-summary';
-import { mergeFollowUps } from '../logic/follow-up-entries';
-import { todayIsoDate } from '../logic/iso-date';
 import { filterApplications, isFilterActive } from '../logic/filter-applications';
 import { EMPTY_FILTER } from '../models/application-filter';
 import { JobApplication } from '../models/job-application';
 import { ApplicationsStore } from '../state/applications-store';
 import { AppShell } from '../../layout/app-shell/app-shell';
-import { getRecruiterFollowUps } from '../../recruiters/logic/recruiter-follow-ups';
-import { countJobsByRecruiter } from '../../recruiters/logic/recruiter-summary';
-import { Recruiter } from '../../recruiters/models/recruiter';
-import { RecruitersStore } from '../../recruiters/state/recruiters-store';
+import { PeopleStore } from '../../people/state/people-store';
 import { PlatformsStore } from '../../catalogs/state/catalog-store';
-import { jobTitle } from '../logic/job-labels';
 
 @Component({
   imports: [
     AppShell,
-    ApplicationMetricsPanel,
     ApplicationsFilters,
     ApplicationsTable,
-    FollowUpList,
     MatButtonModule,
     MatButtonToggleModule,
-    MatIconModule,
     MatProgressBarModule,
   ],
   selector: 'app-applications-page',
@@ -53,9 +34,8 @@ import { jobTitle } from '../logic/job-labels';
 })
 export class ApplicationsPage implements OnInit {
   protected readonly store = inject(ApplicationsStore);
-  protected readonly recruiters = inject(RecruitersStore);
+  protected readonly people = inject(PeopleStore);
   private readonly platforms = inject(PlatformsStore);
-  private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -63,26 +43,7 @@ export class ApplicationsPage implements OnInit {
   protected readonly filter = signal(EMPTY_FILTER);
   protected readonly filterActive = computed(() => isFilterActive(this.filter()));
 
-  // נקבעים פעם אחת, כשהמסך נפתח.
-  private readonly openedAt = new Date();
-  protected readonly greeting = greetingFor(this.openedAt);
-  protected readonly dateLabel = formatLongDate(this.openedAt);
-  protected readonly summary = computed(() =>
-    summarize(this.store.metrics(), this.followUps().length),
-  );
-  /** משרות ומגייסים שמחכים לפעולה, ברשימה אחת. */
-  protected readonly followUps = computed(() =>
-    mergeFollowUps(
-      this.store.followUps(),
-      getRecruiterFollowUps(
-        this.recruiters.recruiters(),
-        countJobsByRecruiter(this.store.applications()),
-        todayIsoDate(),
-      ),
-    ),
-  );
-
-  /** פעילות או ארכיון. החיפוש והסינון חלים על הרשימה שנבחרה, והמדדים על כל המשרות. */
+  /** פעילות או ארכיון. החיפוש והסינון חלים על הרשימה שנבחרה. */
   protected readonly view = signal<ListView>('active');
   protected readonly viewCounts = computed(() => countByView(this.store.applications()));
   protected readonly viewApplications = computed(() =>
@@ -98,7 +59,7 @@ export class ApplicationsPage implements OnInit {
       this.view.set('archive');
     }
     this.store.ensureLoaded();
-    this.recruiters.ensureLoaded();
+    this.people.ensureLoaded();
     this.platforms.ensureLoaded();
   }
 
@@ -125,37 +86,7 @@ export class ApplicationsPage implements OnInit {
     }
   }
 
-  protected openRecruiter(recruiter: Recruiter): void {
-    this.router.navigate(['/contacts', recruiter.id]);
-  }
-
   protected clearFilter(): void {
     this.filter.set(EMPTY_FILTER);
-  }
-
-  /** null פותח חלון למשרה חדשה, משרה קיימת פותחת אותה לעריכה. */
-  protected openDialog(application: JobApplication | null): void {
-    this.dialog
-      .open<ApplicationFormDialog, ApplicationFormDialogData, ApplicationFormDialogResult>(
-        ApplicationFormDialog,
-        { data: { application }, width: '640px', maxWidth: '95vw' },
-      )
-      .afterClosed()
-      .subscribe((result) => {
-        if (result) {
-          this.snackBar.open(resultMessage(result), 'סגור', { duration: 4000 });
-        }
-      });
-  }
-}
-
-function resultMessage({ kind, application }: ApplicationFormDialogResult): string {
-  switch (kind) {
-    case 'created':
-      return `המשרה ב־${jobTitle(application)} נוספה`;
-    case 'updated':
-      return 'השינויים נשמרו';
-    case 'deleted':
-      return `המשרה ב־${jobTitle(application)} נמחקה`;
   }
 }

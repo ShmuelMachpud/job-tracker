@@ -2,10 +2,10 @@ import { Component, input, output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 
 import { FollowUpEntry, followUpKey } from '../../logic/follow-up-entries';
-import { channelContactId } from '../../logic/contacts';
+import { mainPersonId } from '../../logic/job-people';
 import { jobTitle } from '../../logic/job-labels';
 import { JobApplication } from '../../models/job-application';
-import { Recruiter } from '../../../recruiters/models/recruiter';
+import { Person } from '../../../people/models/person';
 
 @Component({
   imports: [MatIconModule],
@@ -16,9 +16,9 @@ import { Recruiter } from '../../../recruiters/models/recruiter';
 export class FollowUpList {
   readonly items = input.required<FollowUpEntry[]>();
   /** כדי לזהות משרה בלי שם חברה לפי המגייס שדרכו הוגשה. */
-  readonly recruiters = input<ReadonlyMap<string, Recruiter>>(new Map());
+  readonly people = input<ReadonlyMap<string, Person>>(new Map());
   readonly selected = output<JobApplication>();
-  readonly recruiterSelected = output<Recruiter>();
+  readonly personSelected = output<Person>();
 
   protected readonly key = followUpKey;
 
@@ -26,18 +26,18 @@ export class FollowUpList {
     if (entry.kind === 'application') {
       this.selected.emit(entry.followUp.application);
     } else {
-      this.recruiterSelected.emit(entry.followUp.recruiter);
+      this.personSelected.emit(entry.followUp.person);
     }
   }
 
   protected title(entry: FollowUpEntry): string {
-    if (entry.kind === 'recruiter') {
-      return entry.followUp.recruiter.name;
+    if (entry.kind === 'person') {
+      return entry.followUp.person.name;
     }
     const application = entry.followUp.application;
-    const contactId = channelContactId(application);
-    const recruiter = contactId ? this.recruiters().get(contactId) : undefined;
-    return jobTitle(application, recruiter?.name ?? null);
+    const contactId = mainPersonId(application);
+    const person = contactId ? this.people().get(contactId) : undefined;
+    return jobTitle(application, person?.name ?? null);
   }
 
   protected describe(entry: FollowUpEntry): string {

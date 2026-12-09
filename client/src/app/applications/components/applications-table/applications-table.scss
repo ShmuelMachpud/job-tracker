@@ -47,7 +47,7 @@ td.mat-mdc-cell {
   inline-size: 30%;
 }
 
-.mat-column-recruiter {
+.mat-column-person {
   inline-size: 160px;
 }
 
@@ -79,7 +79,7 @@ td.mat-mdc-cell {
   }
 }
 
-.recruiter-link {
+.person-link {
   color: var(--app-brand);
   text-decoration: none;
 
@@ -136,17 +136,17 @@ td.mat-mdc-cell {
   color: var(--mat-sys-primary);
 }
 
-.mobile-recruiter {
+.mobile-person {
   display: none;
 }
 
 // בטלפון אין מקום לעמודת מגייס: שם המגייס עובר לשורה של המשרה
 @media (max-width: 600px) {
-  .mat-column-recruiter {
+  .mat-column-person {
     display: none;
   }
 
-  .mobile-recruiter {
+  .mobile-person {
     display: block;
   }
 }

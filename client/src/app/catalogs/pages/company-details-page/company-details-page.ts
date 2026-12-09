@@ -13,14 +13,14 @@ import { CompanyAvatar } from '../../../applications/components/company-avatar/c
 import { JobApplication } from '../../../applications/models/job-application';
 import { ApplicationsStore } from '../../../applications/state/applications-store';
 import { AppShell } from '../../../layout/app-shell/app-shell';
-import { RecruitersTable } from '../../../recruiters/components/recruiters-table/recruiters-table';
-import { countJobsByRecruiter } from '../../../recruiters/logic/recruiter-summary';
-import { Recruiter } from '../../../recruiters/models/recruiter';
-import { RecruitersStore } from '../../../recruiters/state/recruiters-store';
+import { PeopleTable } from '../../../people/components/people-table/people-table';
+import { countJobsByPerson } from '../../../people/logic/person-summary';
+import { Person } from '../../../people/models/person';
+import { PeopleStore } from '../../../people/state/people-store';
 import { detachWarning } from '../../logic/catalog-summary';
-import { Company } from '../../models/catalog';
+import { Organization } from '../../models/catalog';
 import { CatalogDialogs } from '../../state/catalog-dialogs';
-import { CompaniesStore } from '../../state/catalog-store';
+import { OrganizationsStore } from '../../state/catalog-store';
 
 /** חברה אחת: הפרטים שלה, המשרות שלי בה, ואנשי הקשר שעובדים בה. */
 @Component({
@@ -31,7 +31,7 @@ import { CompaniesStore } from '../../state/catalog-store';
     MatButtonModule,
     MatIconModule,
     MatProgressBarModule,
-    RecruitersTable,
+    PeopleTable,
     RouterLink,
   ],
   selector: 'app-company-details-page',
@@ -42,9 +42,9 @@ export class CompanyDetailsPage implements OnInit {
   /** מגיע מהכתובת /companies/:id. */
   readonly id = input.required<string>();
 
-  protected readonly store = inject(CompaniesStore);
+  protected readonly store = inject(OrganizationsStore);
   protected readonly applications = inject(ApplicationsStore);
-  protected readonly recruiters = inject(RecruitersStore);
+  protected readonly people = inject(PeopleStore);
   private readonly dialogs = inject(CatalogDialogs);
   private readonly snackBar = inject(MatSnackBar);
   private readonly router = inject(Router);
@@ -52,35 +52,35 @@ export class CompanyDetailsPage implements OnInit {
   protected readonly company = computed(() => this.store.byId().get(this.id()) ?? null);
 
   protected readonly jobs = computed(() =>
-    this.applications.applications().filter((job) => job.companyId === this.id()),
+    this.applications.applications().filter((job) => job.employerId === this.id()),
   );
 
   protected readonly contacts = computed(() =>
-    this.recruiters.recruiters().filter((recruiter) => recruiter.companyId === this.id()),
+    this.people.people().filter((person) => person.organizationId === this.id()),
   );
 
   protected readonly contactJobCounts = computed(() =>
-    countJobsByRecruiter(this.applications.applications()),
+    countJobsByPerson(this.applications.applications()),
   );
 
   ngOnInit(): void {
     this.store.ensureLoaded();
     this.applications.ensureLoaded();
-    this.recruiters.ensureLoaded();
+    this.people.ensureLoaded();
   }
 
-  protected edit(company: Company): void {
+  protected edit(company: Organization): void {
     const warning = detachWarning(this.jobs().length, this.contacts().length, 'ממנה');
-    this.dialogs.company(company, warning ?? undefined).subscribe((result) => {
+    this.dialogs.organization(company, 'employer', warning ?? undefined).subscribe((result) => {
       if (result === 'saved') {
         const updated = this.store.byId().get(company.id);
         if (updated) {
-          this.applications.renameCompany(company.id, updated.name);
+          this.applications.renameEmployer(company.id, updated.name);
         }
         this.snackBar.open('השינויים נשמרו', 'סגור', { duration: 4000 });
       } else if (result === 'deleted') {
-        this.applications.detach('companyId', company.id);
-        this.recruiters.detach('companyId', company.id);
+        this.applications.detach('employerId', company.id);
+        this.people.detachOrganization(company.id);
         this.snackBar.open(`${company.name} נמחקה`, 'סגור', { duration: 4000 });
         this.router.navigate(['/companies']);
       }
@@ -91,8 +91,8 @@ export class CompanyDetailsPage implements OnInit {
     this.router.navigate(['/jobs', application.id]);
   }
 
-  protected openContact(recruiter: Recruiter): void {
-    this.router.navigate(['/contacts', recruiter.id]);
+  protected openContact(person: Person): void {
+    this.router.navigate(['/people', person.id]);
   }
 
   protected onStatusChange({ id, status }: StatusChangeEvent): void {

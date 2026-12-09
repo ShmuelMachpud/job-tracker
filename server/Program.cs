@@ -1,18 +1,20 @@
 using Server.Common;
 using Server.Data;
+using Server.Features.Activities.Endpoints;
+using Server.Features.Activities.Services;
 using Server.Features.Applications.Endpoints;
 using Server.Features.Applications.Services;
 using Server.Features.Auth.Endpoints;
 using Server.Features.Catalogs.Endpoints;
 using Server.Features.Catalogs.Services;
-using Server.Features.Interactions.Endpoints;
-using Server.Features.Interactions.Services;
 using Server.Features.JobExtraction.Endpoints;
 using Server.Features.JobExtraction.Fetching;
 using Server.Features.JobExtraction.Parsing;
 using Server.Features.JobExtraction.Services;
-using Server.Features.Recruiters.Endpoints;
-using Server.Features.Recruiters.Services;
+using Server.Features.Organizations.Endpoints;
+using Server.Features.Organizations.Services;
+using Server.Features.People.Endpoints;
+using Server.Features.People.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,15 +28,16 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddScoped<IApplicationService, ApplicationService>();
 
-// רשימות מנוהלות: חברות, חברות השמה, פלטפורמות
-builder.Services.AddScoped<CompanyService>();
-builder.Services.AddScoped<AgencyService>();
-builder.Services.AddScoped<PlatformService>();
-builder.Services.AddScoped<CatalogLinks>();
+// ארגונים: חברות מעסיקות וחברות השמה
+builder.Services.AddScoped<OrganizationService>();
+builder.Services.AddScoped<OrganizationLinks>();
 
-// אנשי קשר (בקוד: Recruiter)
-builder.Services.AddScoped<IRecruiterService, RecruiterService>();
-builder.Services.AddScoped<IInteractionService, InteractionService>();
+// רשימות מנוהלות: פלטפורמות
+builder.Services.AddScoped<PlatformService>();
+
+// אנשים
+builder.Services.AddScoped<IPersonService, PersonService>();
+builder.Services.AddScoped<IActivityService, ActivityService>();
 
 // חילוץ פרטי משרה מקישור
 builder
@@ -77,9 +80,10 @@ app.MapHealthChecks("/health").AllowAnonymous();
 
 app.MapAuthEndpoints();
 app.MapApplicationEndpoints();
+app.MapOrganizationEndpoints();
 app.MapCatalogEndpoints();
-app.MapRecruiterEndpoints();
-app.MapInteractionEndpoints();
+app.MapPersonEndpoints();
+app.MapActivityEndpoints();
 app.MapJobExtractionEndpoints();
 
 // כתובת /api שלא קיימת מחזירה 404, ולא את דף האתר

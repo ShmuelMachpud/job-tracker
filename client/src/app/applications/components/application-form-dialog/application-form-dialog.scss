@@ -37,13 +37,17 @@
   margin-block-end: 8px;
 }
 
-.contact-row {
+.person-row {
   display: flex;
   align-items: flex-start;
   gap: 4px;
 
-  app-recruiter-picker {
+  app-person-picker {
     flex: 1;
+  }
+
+  .role-field {
+    inline-size: 150px;
   }
 
   button {

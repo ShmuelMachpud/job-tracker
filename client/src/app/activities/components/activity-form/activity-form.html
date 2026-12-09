@@ -1,0 +1,109 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div class="fields">
+    <mat-form-field appearance="outline">
+      <mat-label>מה קרה</mat-label>
+      <mat-select formControlName="type">
+        @for (type of types; track type) {
+          <mat-option [value]="type">{{ typeLabels[type] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>תאריך</mat-label>
+      <input matInput type="date" formControlName="date" required />
+      <mat-error>חובה לבחור תאריך</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>ערוץ</mat-label>
+      <mat-select formControlName="channel">
+        <mat-option value="">לא צוין</mat-option>
+        @for (channel of channels; track channel) {
+          <mat-option [value]="channel">{{ channelLabels[channel] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (!person() && personChoices().length > 0) {
+      <mat-form-field appearance="outline">
+        <mat-label>מול מי</mat-label>
+        <mat-select formControlName="personId" (selectionChange)="fillNextAction()">
+          <mat-option value="">אף אחד מסוים</mat-option>
+          @for (choice of personChoices(); track choice.id) {
+            <mat-option [value]="choice.id">{{ choice.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
+    @if (jobs().length > 0 && !fixedJob()) {
+      <mat-form-field appearance="outline">
+        <mat-label>על איזו משרה</mat-label>
+        <mat-select formControlName="applicationId">
+          <mat-option value="">כללי, לא משרה מסוימת</mat-option>
+          @for (job of jobs(); track job.id) {
+            <mat-option [value]="job.id">{{ jobLabel(job) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
+    @if (organizations().length > 0) {
+      <mat-form-field appearance="outline">
+        <mat-label>מול איזה ארגון</mat-label>
+        <mat-select formControlName="organizationId">
+          <mat-option value="">אף ארגון מסוים</mat-option>
+          @for (organization of organizations(); track organization.id) {
+            <mat-option [value]="organization.id">{{ organization.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline" class="full">
+      <mat-label>פרטים</mat-label>
+      <textarea
+        matInput
+        formControlName="summary"
+        rows="2"
+        placeholder="למשל: סיפרה על משרת Backend חדשה, שולחת לי פרטים"
+      ></textarea>
+      @if (form.hasError('summaryRequired') && form.controls.summary.touched) {
+        <mat-hint class="error">בפעולה מסוג "אחר" חובה לכתוב מה היה</mat-hint>
+      }
+    </mat-form-field>
+  </div>
+
+  @if (!existing() && selectedPerson(); as selected) {
+    <mat-checkbox formControlName="updateNextAction">
+      לעדכן גם את הפעולה הבאה מול {{ selected.name }}
+    </mat-checkbox>
+
+    @if (form.controls.updateNextAction.value) {
+      <div class="fields next-action">
+        <mat-form-field appearance="outline">
+          <mat-label>פעולה הבאה</mat-label>
+          <input matInput formControlName="nextAction" placeholder="ריק = אין פעולה הבאה" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>תאריך לפעולה הבאה</mat-label>
+          <input matInput type="date" formControlName="nextActionAt" />
+        </mat-form-field>
+      </div>
+    }
+  }
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="actions">
+    @if (existing()) {
+      <button matButton type="button" (click)="cancelled.emit()">ביטול</button>
+    }
+    <button matButton="filled" type="submit" [disabled]="busy()">
+      {{ busy() ? 'שומר...' : existing() ? 'שמירה' : 'הוסף ליומן' }}
+    </button>
+  </div>
+</form>

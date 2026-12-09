@@ -11,11 +11,13 @@ import { MatSelectModule } from '@angular/material/select';
 import { Observable } from 'rxjs';
 
 import {
-  addOtherContact,
+  addOtherPerson,
   createApplicationForm,
   fillForm,
   initialStatus,
+  mainRoleFor,
   missingFields,
+  publisherError,
   toDetailsRequest,
 } from '../../forms/application-form';
 import { isBeforeApplying } from '../../logic/status-groups';
@@ -33,18 +35,20 @@ import {
 } from '../../models/posting';
 import { serverMessage } from '../../../catalogs/components/catalog-form-dialog/catalog-form-dialog';
 import { NameField } from '../../../catalogs/components/name-field/name-field';
-import {
-  AgenciesStore,
-  CompaniesStore,
-  PlatformsStore,
-} from '../../../catalogs/state/catalog-store';
+import { OrganizationsStore, PlatformsStore } from '../../../catalogs/state/catalog-store';
 import { PLATFORM_TEMPLATE_LABELS } from '../../../catalogs/models/catalog';
 import { APPLICATION_STATUSES, ApplicationStatus } from '../../models/application-status';
-import { JobApplication } from '../../models/job-application';
+import {
+  JOB_PUBLISHER_LABELS,
+  JOB_PUBLISHERS,
+  JOB_ROLE_LABELS,
+  JOB_ROLES,
+  JobApplication,
+} from '../../models/job-application';
 import { ApplicationsStore } from '../../state/applications-store';
 import { JobLinkImport } from '../job-link-import/job-link-import';
 import { StatusBadge } from '../status-badge/status-badge';
-import { RecruiterPicker } from '../../../recruiters/components/recruiter-picker/recruiter-picker';
+import { PersonPicker } from '../../../people/components/person-picker/person-picker';
 
 /** מה פותחים: null למשרה חדשה, או משרה קיימת לעריכה. */
 export interface ApplicationFormDialogData {
@@ -71,7 +75,7 @@ type BusyState = 'idle' | 'saving' | 'deleting';
     MatInputModule,
     MatSelectModule,
     ReactiveFormsModule,
-    RecruiterPicker,
+    PersonPicker,
     StatusBadge,
   ],
   selector: 'app-application-form-dialog',
@@ -80,12 +84,15 @@ type BusyState = 'idle' | 'saving' | 'deleting';
 })
 export class ApplicationFormDialog {
   private readonly store = inject(ApplicationsStore);
-  protected readonly companies = inject(CompaniesStore);
-  protected readonly agencies = inject(AgenciesStore);
+  protected readonly organizations = inject(OrganizationsStore);
   protected readonly platforms = inject(PlatformsStore);
   protected readonly templateLabels = PLATFORM_TEMPLATE_LABELS;
   protected readonly kinds = POSTING_KINDS;
   protected readonly kindLabels = POSTING_KIND_LABELS;
+  protected readonly roles = JOB_ROLES;
+  protected readonly roleLabels = JOB_ROLE_LABELS;
+  protected readonly publishers = JOB_PUBLISHERS;
+  protected readonly publisherLabels = JOB_PUBLISHER_LABELS;
   protected readonly kindHints = POSTING_KIND_HINTS;
   protected readonly applyMethodLabels = APPLY_METHOD_LABELS;
   protected readonly workModes = WORK_MODES;
@@ -153,7 +160,7 @@ export class ApplicationFormDialog {
     }
   });
 
-  /** השדה הראשון של איש קשר: מי זה, לפי הסוג. */
+  /** השדה של האדם הראשי: מי זה, לפי הסוג. */
   protected readonly contactLabel = computed(() => {
     switch (this.kind()) {
       case 'listing':
@@ -163,8 +170,14 @@ export class ApplicationFormDialog {
       case 'outreach':
         return 'המגייסת שפנתה';
       default:
-        return 'דרך מי (ערוץ)';
+        return 'דרך מי';
     }
+  });
+
+  /** ההודעה בשדה "מי פרסם", כשהוא לא מתאים לשאר הטופס. */
+  protected readonly publisherMessage = computed(() => {
+    this.value();
+    return publisherError(this.form.getRawValue());
   });
 
   /** משרה שעוד לא הוגשה: התאריך הוא תאריך השמירה או הפנייה, לא תאריך ההגשה. */
@@ -197,22 +210,23 @@ export class ApplicationFormDialog {
     this.platforms.choicesFor(this.existing?.platformId ?? null),
   );
 
-  /** אנשי הקשר שכבר נבחרו, כדי שלא יוצעו שוב בשדה אחר. */
-  protected readonly chosenContacts = computed(() => {
+  /** האנשים שכבר נבחרו, כדי שלא יוצעו שוב בשדה אחר. */
+  protected readonly chosenPeople = computed(() => {
     const value = this.value();
-    return [value.channelContactId ?? '', ...(value.otherContactIds ?? [])].filter(
-      (id) => id !== '',
-    );
+    return [
+      value.mainPersonId ?? '',
+      ...(value.otherPeople ?? []).map((person) => person?.personId ?? ''),
+    ].filter((id) => id !== '');
   });
 
   constructor() {
-    this.companies.ensureLoaded();
-    this.agencies.ensureLoaded();
+    this.organizations.ensureLoaded();
     this.platforms.ensureLoaded();
     if (this.existing) {
-      fillForm(this.form, this.existing, this.agencies.nameOf(this.existing.agencyId));
+      fillForm(this.form, this.existing, this.organizations.nameOf(this.existing.agencyId));
     }
     this.followPlatformAndKind();
+    this.followPublisher();
   }
 
   /**
@@ -221,7 +235,7 @@ export class ApplicationFormDialog {
    * דרך הגשה שלא מתאימה לסוג החדש מתנקה.
    */
   private followPlatformAndKind(): void {
-    const { platformId, postingKind, applyMethod } = this.form.controls;
+    const { platformId, postingKind, applyMethod, mainPersonRole } = this.form.controls;
 
     platformId.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => {
       const isLinkedIn = this.platforms.byId().get(id)?.template === 'linkedIn';
@@ -236,12 +250,44 @@ export class ApplicationFormDialog {
       if (this.existing === null) {
         this.statusControl.setValue(initialStatus(kind));
       }
+      mainPersonRole.setValue(mainRoleFor(kind));
       const method = applyMethod.value;
       if (method !== '' && !applyMethodsFor(kind || null).includes(method)) {
         applyMethod.setValue('');
       }
       this.clearRequiredErrors();
     });
+  }
+
+  /**
+   * "מי פרסם: אדם" והתפקיד "מפרסם" של האדם הראשי הולכים יחד:
+   * בחירה באחד מעדכנת את השני, וביטול של אחד מבטל את השני.
+   */
+  private followPublisher(): void {
+    const { publisher, mainPersonRole } = this.form.controls;
+
+    mainPersonRole.valueChanges.pipe(takeUntilDestroyed()).subscribe((role) => {
+      if (role === 'publisher') {
+        publisher.setValue('person');
+      } else if (publisher.value === 'person' && !this.hasOtherPublisher()) {
+        publisher.setValue('');
+      }
+    });
+
+    publisher.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => {
+      if (value === 'person' && !this.hasOtherPublisher()) {
+        mainPersonRole.setValue('publisher');
+      } else if (value !== 'person' && mainPersonRole.value === 'publisher') {
+        mainPersonRole.setValue('recruiter');
+      }
+    });
+  }
+
+  /** האם אחד מהאנשים הנוספים (לא הראשי) בתפקיד "מפרסם". */
+  private hasOtherPublisher(): boolean {
+    return this.form.controls.otherPeople
+      .getRawValue()
+      .some((person) => person.personId !== '' && person.role === 'publisher');
   }
 
   /**
@@ -255,12 +301,12 @@ export class ApplicationFormDialog {
     this.error.set(null);
   }
 
-  protected addContact(): void {
-    addOtherContact(this.form);
+  protected addPerson(): void {
+    addOtherPerson(this.form);
   }
 
-  protected removeContact(index: number): void {
-    this.form.controls.otherContactIds.removeAt(index);
+  protected removePerson(index: number): void {
+    this.form.controls.otherPeople.removeAt(index);
   }
 
   protected save(): void {
