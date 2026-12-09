@@ -18,6 +18,8 @@ using Server.Features.JobExtraction.Services;
 using Server.Features.Mcp.Endpoints;
 using Server.Features.Mcp.Helpers;
 using Server.Features.Mcp.Tools;
+using Server.Features.OAuth.Endpoints;
+using Server.Features.OAuth.Services;
 using Server.Features.Organizations.Endpoints;
 using Server.Features.Organizations.Services;
 using Server.Features.People.Endpoints;
@@ -71,6 +73,10 @@ builder.Services.AddSingleton<IJobPageExtractor, OpenGraphExtractor>();
 builder.Services.AddSingleton<IJobPageExtractor, PageTitleExtractor>();
 builder.Services.AddScoped<IJobExtractionService, JobExtractionService>();
 
+// התחברות של סוכן AI עם OAuth: אתה מאשר אותו פעם אחת בדף, והוא מקבל טוקנים
+builder.Services.AddSingleton<OAuthTokens>();
+builder.Services.AddScoped<OAuthService>();
+
 // גישה לסוכן AI (MCP): כלים שקוראים לאותם שירותים כמו האתר.
 // Stateless: כל בקשה עומדת בפני עצמה, כך שהפעלה מחדש של השרת לא מנתקת את הסוכן
 builder
@@ -112,6 +118,7 @@ app.MapActivityEndpoints();
 app.MapDataCompletionEndpoints();
 app.MapGoalEndpoints();
 app.MapJobExtractionEndpoints();
+app.MapOAuthEndpoints();
 app.MapMcpEndpoints();
 
 // כתובת /api שלא קיימת מחזירה 404, ולא את דף האתר

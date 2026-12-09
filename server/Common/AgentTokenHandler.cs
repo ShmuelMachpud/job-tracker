@@ -4,13 +4,15 @@ using System.Text;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
+using Server.Features.OAuth.Services;
 
 namespace Server.Common;
 
 /// <summary>
-/// התחברות של סוכן AI (למשל Claude) עם טוקן קבוע, בכותרת Authorization: Bearer.
-/// הטוקן נשמר בהגדרה Auth:AgentToken (בענן: משתנה הסביבה Auth__AgentToken).
-/// בלי ההגדרה אף טוקן לא עובר, כלומר הגישה לסוכן כבויה.
+/// התחברות של סוכן AI (למשל Claude), עם טוקן בכותרת Authorization: Bearer. שני סוגי טוקן עוברים:
+/// 1. טוקן קבוע מההגדרה Auth:AgentToken (בענן: משתנה הסביבה Auth__AgentToken), למשל ל־Claude Code.
+///    בלי ההגדרה, הטוקן הקבוע כבוי.
+/// 2. טוקן גישה שהונפק אחרי שאישרת סוכן בדף האישור (OAuth). ראו OAuthService.
 /// הטוקן פותח רק את /mcp, ולא את שאר ה־API. ראו AuthSetup.
 /// </summary>
 public class AgentTokenHandler(
@@ -28,30 +30,41 @@ public class AgentTokenHandler(
 
     private const string BearerPrefix = "Bearer ";
 
-    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        if (configuration[ConfigKey] is not { Length: > 0 } expected)
-            return Task.FromResult(AuthenticateResult.NoResult());
-
         var header = Request.Headers.Authorization.ToString();
         if (!header.StartsWith(BearerPrefix, StringComparison.OrdinalIgnoreCase))
-            return Task.FromResult(AuthenticateResult.NoResult());
+            return AuthenticateResult.NoResult();
 
         var received = header[BearerPrefix.Length..].Trim();
-        if (!SameToken(received, expected))
-            return Task.FromResult(AuthenticateResult.Fail("טוקן שגוי"));
+        if (!await IsValidAsync(received))
+            return AuthenticateResult.Fail("טוקן שגוי");
 
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, "agent")], SchemeName);
         var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName);
-        return Task.FromResult(AuthenticateResult.Success(ticket));
+        return AuthenticateResult.Success(ticket);
     }
 
-    /// <summary>בלי הפניה לדף ההתחברות: סוכן מקבל 401, ואומרים לו שמצפים לטוקן.</summary>
+    /// <summary>
+    /// בלי הפניה לדף ההתחברות: סוכן מקבל 401, ואומרים לו איפה מתחברים (RFC 9728).
+    /// מכאן Claude מוצא לבד את שרת ההרשאות, נרשם, ופותח לך את דף האישור.
+    /// </summary>
     protected override Task HandleChallengeAsync(AuthenticationProperties properties)
     {
         Response.StatusCode = StatusCodes.Status401Unauthorized;
-        Response.Headers.WWWAuthenticate = "Bearer";
+        Response.Headers.WWWAuthenticate =
+            $"Bearer resource_metadata=\"{OAuthUrls.ResourceMetadata(Request)}\"";
         return Task.CompletedTask;
+    }
+
+    private async Task<bool> IsValidAsync(string received)
+    {
+        if (configuration[ConfigKey] is { Length: > 0 } expected && SameToken(received, expected))
+            return true;
+
+        // השירות תלוי במסד (Scoped), ולכן נלקח מהבקשה ולא מהבנאי
+        var oauth = Context.RequestServices.GetRequiredService<OAuthService>();
+        return await oauth.IsValidAccessTokenAsync(received);
     }
 
     /// <summary>
