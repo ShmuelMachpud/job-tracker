@@ -1,0 +1,32 @@
+<h2 mat-dialog-title>ישנות בלי תגובה</h2>
+
+<mat-dialog-content>
+  <p class="hint">המשרות שתסמן יעברו לארכיון בסטטוס "אין מענה". אפשר להחזיר כל אחת מהארכיון.</p>
+
+  <mat-checkbox
+    class="all"
+    [checked]="allSelected()"
+    [indeterminate]="selected().size > 0 && !allSelected()"
+    (change)="toggleAll($event.checked)"
+  >
+    סמן הכול
+  </mat-checkbox>
+
+  <ul class="list">
+    @for (job of jobs; track job.id) {
+      <li>
+        <mat-checkbox [checked]="selected().has(job.id)" (change)="toggle(job.id, $event.checked)">
+          <span class="name">{{ title(job) }}</span>
+          <span class="detail">{{ detail(job) }}</span>
+        </mat-checkbox>
+      </li>
+    }
+  </ul>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button matButton type="button" mat-dialog-close>ביטול</button>
+  <button matButton="filled" type="button" [disabled]="selected().size === 0" (click)="submit()">
+    העבר לארכיון ({{ selected().size }})
+  </button>
+</mat-dialog-actions>

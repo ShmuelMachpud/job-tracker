@@ -18,6 +18,8 @@
 }
 
 .topbar {
+  // נקודת הייחוס של שדה החיפוש הפתוח בטלפון
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -98,9 +100,9 @@
   padding: 24px;
 }
 
-// במסך צר הלוגו, הטאבים, הפעולות והמשתמש לא נכנסים בשורה אחת.
+// במסך צר הלוגו, הטאבים והפעולות לא נכנסים בשורה אחת.
 // הטאבים יורדים לשורה משלהם, מתחת ללוגו ולפעולות
-@media (max-width: 1180px) {
+@media (max-width: 1080px) {
   .topbar {
     flex-wrap: wrap;
     row-gap: 8px;
@@ -125,22 +127,33 @@
   }
 
   .topbar {
-    padding: 10px 16px;
+    padding: 8px 12px;
   }
 
-  // בטלפון הפעולות לא נכנסות בשורה אחת: ה"+" וההתנתקות נשארים ליד הלוגו, והחיפוש יורד לשורה משלו
   .actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    row-gap: 8px;
+    gap: 2px;
   }
 
-  app-global-search {
-    order: 1;
-    flex: 1 1 100%;
+  // כל 6 הטאבים נכנסים ברוחב של טלפון רגיל. בטלפון צר מאוד גוללים אותם הצידה
+  .tabs {
+    justify-content: space-between;
+    gap: 0;
+
+    a {
+      padding: 6px 8px;
+      font-size: 0.875rem;
+    }
   }
 
   .content {
-    padding: 16px;
+    padding: 12px;
+  }
+}
+
+// טלפון צר מאוד: הטאבים קטנים עוד קצת, כדי שכולם ייכנסו בלי גלילה
+@media (max-width: 380px) {
+  .tabs a {
+    padding-inline: 6px;
+    font-size: 0.8125rem;
   }
 }

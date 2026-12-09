@@ -1,8 +1,18 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
 import {
   MatAutocompleteModule,
   MatAutocompleteSelectedEvent,
 } from '@angular/material/autocomplete';
+import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Router } from '@angular/router';
 
@@ -13,10 +23,12 @@ import { SearchResult, searchAll } from '../logic/search-results';
 
 /**
  * חיפוש כללי בסרגל העליון: אדם, ארגון או משרה לפי שם.
- * הרשימות נטענות רק כשנכנסים לשדה, כדי שהמסך הראשון לא יחכה להן.
+ * בדרך כלל מוצג רק אייקון, כדי שכל הלשוניות ייכנסו בסרגל. לחיצה פותחת את השדה מעל הלשוניות,
+ * ויציאה מהשדה כשהוא ריק (או Esc) סוגרת אותו.
+ * הרשימות נטענות רק כשפותחים את החיפוש, כדי שהמסך הראשון לא יחכה להן.
  */
 @Component({
-  imports: [MatAutocompleteModule, MatIconModule],
+  imports: [MatAutocompleteModule, MatButtonModule, MatIconModule],
   selector: 'app-global-search',
   styleUrl: './global-search.scss',
   templateUrl: './global-search.html',
@@ -26,7 +38,11 @@ export class GlobalSearch {
   private readonly organizations = inject(OrganizationsStore);
   private readonly applications = inject(ApplicationsStore);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
 
+  private readonly input = viewChild<ElementRef<HTMLInputElement>>('input');
+
+  protected readonly expanded = signal(false);
   protected readonly query = signal('');
 
   protected readonly groups = computed(() =>
@@ -37,7 +53,26 @@ export class GlobalSearch {
     }),
   );
 
-  protected load(): void {
+  /** פותח את השדה ומעביר אליו את הסמן. */
+  protected expand(): void {
+    this.load();
+    this.expanded.set(true);
+    afterNextRender(() => this.input()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  /** יציאה מהשדה: נסגר רק אם לא הוקלד בו כלום, כדי לא לאבד חיפוש באמצע. */
+  protected collapseIfEmpty(): void {
+    if (this.query().trim() === '') {
+      this.collapse();
+    }
+  }
+
+  protected collapse(): void {
+    this.query.set('');
+    this.expanded.set(false);
+  }
+
+  private load(): void {
     this.people.ensureLoaded();
     this.organizations.ensureLoaded();
     this.applications.ensureLoaded();
@@ -48,11 +83,9 @@ export class GlobalSearch {
     return '';
   }
 
-  protected open(event: MatAutocompleteSelectedEvent, input: HTMLInputElement): void {
+  protected open(event: MatAutocompleteSelectedEvent): void {
     const result = event.option.value as SearchResult;
-    this.query.set('');
-    input.value = '';
-    input.blur();
+    this.collapse();
     this.router.navigate(result.link);
   }
 }

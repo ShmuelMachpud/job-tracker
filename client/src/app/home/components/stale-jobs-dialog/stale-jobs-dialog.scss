@@ -1,0 +1,27 @@
+.hint {
+  margin: 0 0 8px;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.875rem;
+}
+
+.all {
+  padding-block-end: 4px;
+  border-block-end: 1px solid var(--mat-sys-outline-variant);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.name {
+  display: block;
+  font-weight: 500;
+}
+
+.detail {
+  display: block;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.8125rem;
+}

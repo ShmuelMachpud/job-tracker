@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Observable, tap } from 'rxjs';
+import { from, mergeMap, Observable, tap, toArray } from 'rxjs';
 
 import { NextActionUpdate } from '../../activities/models/activity';
 import { OrganizationsStore } from '../../catalogs/state/catalog-store';
@@ -13,6 +13,9 @@ import { ApplicationDetailsRequest } from '../models/application-details-request
 import { ApplicationStatus } from '../models/application-status';
 import { CreateApplicationRequest } from '../models/create-application-request';
 import { JobApplication } from '../models/job-application';
+
+/** כמה בקשות שינוי סטטוס נשלחות לשרת בבת אחת בהעברה לארכיון. */
+const ARCHIVE_CONCURRENCY = 4;
 
 export type LoadState = 'idle' | 'loading' | 'loaded' | 'error';
 
@@ -130,5 +133,17 @@ export class ApplicationsStore {
         this.load();
       },
     });
+  }
+
+  /**
+   * מעביר כמה משרות לארכיון בסטטוס "אין מענה". השרת שומר את השינוי בהיסטוריה של כל משרה.
+   * כל משרה נשמרת לבד, ומה שנשמר מתעדכן במסך מיד.
+   */
+  archiveAsNoResponse(ids: readonly string[]): Observable<JobApplication[]> {
+    return from(ids).pipe(
+      mergeMap((id) => this.api.changeStatus(id, 'noResponse'), ARCHIVE_CONCURRENCY),
+      tap((updated) => this.replace(updated)),
+      toArray(),
+    );
   }
 }

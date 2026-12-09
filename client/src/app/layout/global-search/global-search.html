@@ -1,21 +1,43 @@
-<label class="search">
-  <mat-icon aria-hidden="true">search</mat-icon>
-  <input
-    #input
-    type="search"
-    placeholder="חיפוש אדם, ארגון או משרה"
+@if (expanded()) {
+  <label class="search">
+    <mat-icon aria-hidden="true">search</mat-icon>
+    <input
+      #input
+      type="search"
+      placeholder="חיפוש אדם, ארגון או משרה"
+      aria-label="חיפוש אדם, ארגון או משרה"
+      [matAutocomplete]="results"
+      (input)="query.set(input.value)"
+      (blur)="collapseIfEmpty()"
+      (keydown.escape)="collapse()"
+    />
+    <button
+      matIconButton
+      type="button"
+      class="close"
+      aria-label="סגירת החיפוש"
+      (click)="collapse()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </label>
+} @else {
+  <button
+    matIconButton
+    type="button"
     aria-label="חיפוש אדם, ארגון או משרה"
-    [matAutocomplete]="results"
-    (focus)="load()"
-    (input)="query.set(input.value)"
-  />
-</label>
+    title="חיפוש"
+    (click)="expand()"
+  >
+    <mat-icon>search</mat-icon>
+  </button>
+}
 
 <mat-autocomplete
   #results="matAutocomplete"
   panelWidth="320px"
   [displayWith]="displayNothing"
-  (optionSelected)="open($event, input)"
+  (optionSelected)="open($event)"
 >
   @for (group of groups(); track group.title) {
     <mat-optgroup [label]="group.title">

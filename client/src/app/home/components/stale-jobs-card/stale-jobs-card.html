@@ -1,0 +1,28 @@
+<section class="stale" aria-labelledby="stale-title">
+  <h2 id="stale-title" class="title">ישנות בלי תגובה ({{ jobs().length }})</h2>
+  <p class="text">
+    @if (jobs().length === 1) {
+      משרה אחת הוגשה לפני יותר מ־{{ staleDays }} יום ולא חזרו אליך.
+    } @else {
+      {{ jobs().length }} משרות הוגשו לפני יותר מ־{{ staleDays }} יום ולא חזרו אליך.
+    }
+    הן לא מופיעות ב"לעשות היום".
+  </p>
+
+  <div class="actions">
+    <button matButton="outlined" type="button" [disabled]="archiving()" (click)="archiveAll()">
+      @if (confirmingAll()) {
+        לאשר? כל ה־{{ jobs().length }} יעברו ל"אין מענה"
+      } @else {
+        העבר את כולן לארכיון
+      }
+    </button>
+    @if (confirmingAll()) {
+      <button matButton type="button" (click)="confirmingAll.set(false)">ביטול</button>
+    } @else {
+      <button matButton="outlined" type="button" [disabled]="archiving()" (click)="choose()">
+        בחר אילו
+      </button>
+    }
+  </div>
+</section>

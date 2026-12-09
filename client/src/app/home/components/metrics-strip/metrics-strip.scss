@@ -1,0 +1,50 @@
+:host {
+  display: block;
+}
+
+.strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 16px;
+}
+
+.value {
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.label {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.8125rem;
+}
+
+// בטלפון 4 המספרים נשארים בשורה אחת, קטנים יותר
+@media (max-width: 600px) {
+  .strip {
+    gap: 6px;
+  }
+
+  .metric {
+    padding: 8px;
+    border-radius: 12px;
+    text-align: center;
+  }
+
+  .value {
+    font-size: 1.125rem;
+  }
+
+  .label {
+    font-size: 0.6875rem;
+  }
+}
