@@ -35,22 +35,59 @@
                 />
               </mat-form-field>
 
-              <mat-form-field
-                appearance="outline"
-                subscriptSizing="dynamic"
-                class="affiliation-field"
-              >
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="select-field">
                 <mat-select
-                  [value]="filter().affiliation"
-                  placeholder="כולם"
+                  [value]="filter().placement"
+                  placeholder="כל השיוכים"
                   aria-label="סינון לפי איפה האדם נמצא"
-                  (selectionChange)="onAffiliationChange($event.value)"
+                  (selectionChange)="setFilter({ placement: $event.value })"
                 >
-                  <mat-option [value]="null">כולם</mat-option>
-                  @for (affiliation of affiliations; track affiliation) {
-                    <mat-option [value]="affiliation">{{
-                      affiliationLabels[affiliation]
-                    }}</mat-option>
+                  <mat-option [value]="null">כל השיוכים</mat-option>
+                  @for (placement of placements; track placement) {
+                    <mat-option [value]="placement">{{ placementLabels[placement] }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              @if (organizations.all().length > 0) {
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="select-field">
+                  <mat-select
+                    [value]="filter().organizationId"
+                    placeholder="כל הארגונים"
+                    aria-label="סינון לפי ארגון"
+                    (selectionChange)="setFilter({ organizationId: $event.value })"
+                  >
+                    <mat-option [value]="null">כל הארגונים</mat-option>
+                    @if (organizations.employers().length > 0) {
+                      <mat-optgroup label="חברות">
+                        @for (organization of organizations.employers(); track organization.id) {
+                          <mat-option [value]="organization.id">{{ organization.name }}</mat-option>
+                        }
+                      </mat-optgroup>
+                    }
+                    @if (organizations.agencies().length > 0) {
+                      <mat-optgroup label="חברות השמה">
+                        @for (organization of organizations.agencies(); track organization.id) {
+                          <mat-option [value]="organization.id">{{ organization.name }}</mat-option>
+                        }
+                      </mat-optgroup>
+                    }
+                  </mat-select>
+                </mat-form-field>
+              }
+
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="select-field">
+                <mat-select
+                  [value]="filter().connection"
+                  placeholder="כל מצבי החיבור"
+                  aria-label="סינון לפי חיבור בלינקדאין"
+                  (selectionChange)="setFilter({ connection: $event.value })"
+                >
+                  <mat-option [value]="null">כל מצבי החיבור</mat-option>
+                  @for (connection of connectionValues; track connection) {
+                    <mat-option [value]="connection"
+                      >לינקדאין: {{ connectionLabels[connection] }}</mat-option
+                    >
                   }
                 </mat-select>
               </mat-form-field>
@@ -76,6 +113,8 @@
             <app-people-table
               [people]="visiblePeople()"
               [jobCounts]="jobCounts()"
+              [connections]="connections()"
+              [(sort)]="sort"
               (rowSelected)="openDetails($event)"
             />
           }
