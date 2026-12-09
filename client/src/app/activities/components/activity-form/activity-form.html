@@ -49,6 +49,18 @@
       </mat-form-field>
     }
 
+    @if (organizations().length > 0) {
+      <mat-form-field appearance="outline">
+        <mat-label>מול איזה ארגון</mat-label>
+        <mat-select formControlName="organizationId">
+          <mat-option value="">אף ארגון מסוים</mat-option>
+          @for (organization of organizations(); track organization.id) {
+            <mat-option [value]="organization.id">{{ organization.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
     <mat-form-field appearance="outline" class="full">
       <mat-label>פרטים</mat-label>
       <textarea

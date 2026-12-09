@@ -1,0 +1,35 @@
+<label class="search">
+  <mat-icon aria-hidden="true">search</mat-icon>
+  <input
+    #input
+    type="search"
+    placeholder="חיפוש אדם, ארגון או משרה"
+    aria-label="חיפוש אדם, ארגון או משרה"
+    [matAutocomplete]="results"
+    (focus)="load()"
+    (input)="query.set(input.value)"
+  />
+</label>
+
+<mat-autocomplete
+  #results="matAutocomplete"
+  panelWidth="320px"
+  [displayWith]="displayNothing"
+  (optionSelected)="open($event, input)"
+>
+  @for (group of groups(); track group.title) {
+    <mat-optgroup [label]="group.title">
+      @for (result of group.results; track result.link.join('/')) {
+        <mat-option [value]="result">
+          <span>{{ result.label }}</span>
+          @if (result.detail) {
+            <span class="detail">· {{ result.detail }}</span>
+          }
+        </mat-option>
+      }
+    </mat-optgroup>
+  }
+  @if (query().trim() !== '' && groups().length === 0) {
+    <mat-option disabled>לא נמצא</mat-option>
+  }
+</mat-autocomplete>

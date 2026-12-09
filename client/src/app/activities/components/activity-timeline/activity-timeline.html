@@ -12,6 +12,7 @@
             [people]="people()"
             [jobs]="jobs()"
             [fixedJob]="fixedJob()"
+            [organizations]="organizations()"
             [existing]="item"
             (saved)="editingId.set(null)"
             (cancelled)="editingId.set(null)"
@@ -28,6 +29,10 @@
             @if (personName(item); as name) {
               <span>·</span>
               <span>{{ name }}</span>
+            }
+            @if (organizationName(item); as organization) {
+              <span>·</span>
+              <span>{{ organization }}</span>
             }
             @if (jobLabel(item); as job) {
               <span class="job">{{ job }}</span>

@@ -1,4 +1,5 @@
-import { Activity } from '../models/activity';
+import { IsoDate } from '../../applications/models/job-application';
+import { Activity, ActivityType } from '../models/activity';
 
 /** החדשה ביותר למעלה. באותו יום, מה שנרשם אחרון למעלה. */
 export function sortActivities(activities: readonly Activity[]): Activity[] {
@@ -15,5 +16,27 @@ export function activitiesFor(
     (item) =>
       (filter.personId === undefined || item.personId === filter.personId) &&
       (filter.applicationId === undefined || item.applicationId === filter.applicationId),
+  );
+}
+
+/** הסינון במסך הפעולות. ריק = בלי סינון בשדה הזה. */
+export interface ActivityFilter {
+  type: ActivityType | '';
+  from: IsoDate | '';
+  to: IsoDate | '';
+}
+
+export const EMPTY_ACTIVITY_FILTER: ActivityFilter = { type: '', from: '', to: '' };
+
+/** לפי סוג, ובין שני תאריכים (כולל שניהם). */
+export function filterActivities(
+  activities: readonly Activity[],
+  filter: ActivityFilter,
+): Activity[] {
+  return activities.filter(
+    (item) =>
+      (filter.type === '' || item.type === filter.type) &&
+      (filter.from === '' || item.date >= filter.from) &&
+      (filter.to === '' || item.date <= filter.to),
   );
 }
