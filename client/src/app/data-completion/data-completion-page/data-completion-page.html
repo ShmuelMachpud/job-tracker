@@ -1,0 +1,152 @@
+<app-shell>
+  <header class="page-header">
+    <h1>השלמת נתונים</h1>
+    @if (store.loadState() === 'loaded') {
+      <p class="summary">{{ summary() }}</p>
+    }
+  </header>
+
+  @switch (store.loadState()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    @case ('error') {
+      <div class="surface-card message">
+        <p>לא הצלחנו לטעון את הנתונים. ודא שהשרת רץ.</p>
+        <button matButton="outlined" (click)="store.ensureLoaded()">נסה שוב</button>
+      </div>
+    }
+    @default {
+      <div class="sections">
+        <section class="surface-card section" aria-labelledby="jobs-title">
+          <header class="section-header">
+            <h2 id="jobs-title">משרות עם פרטים חסרים</h2>
+            <span class="count">{{ store.jobsWithGaps().length }}</span>
+          </header>
+
+          @if (store.jobsWithGaps().length === 0) {
+            <p class="done">לכל המשרות יש חברה, פלטפורמה וקישור.</p>
+          } @else {
+            <div class="toolbar">
+              <mat-button-toggle-group
+                hideSingleSelectionIndicator
+                aria-label="סינון לפי מה שחסר"
+                [value]="gapFilter()"
+                (change)="onGapFilterChange($event.value)"
+              >
+                <mat-button-toggle [value]="null"
+                  >הכול ({{ store.jobsWithGaps().length }})</mat-button-toggle
+                >
+                @for (gap of jobGaps; track gap) {
+                  <mat-button-toggle [value]="gap"
+                    >{{ gapLabels[gap] }} ({{ gapCounts()[gap] }})</mat-button-toggle
+                  >
+                }
+              </mat-button-toggle-group>
+            </div>
+
+            @for (item of filteredJobs().slice(0, jobsShown()); track item.job.id) {
+              <app-job-gap-row [item]="item" />
+            }
+            @if (filteredJobs().length > jobsShown()) {
+              <div class="more">
+                <button matButton (click)="jobsShown.set(jobsShown() + pageSize)">
+                  הצג עוד ({{ filteredJobs().length - jobsShown() }} נוספות)
+                </button>
+              </div>
+            }
+          }
+        </section>
+
+        <section class="surface-card section" aria-labelledby="notes-title">
+          <header class="section-header">
+            <h2 id="notes-title">טקסט שנשאר בהערות</h2>
+            <span class="count">{{ store.noteLeftovers().length }}</span>
+          </header>
+          <p class="hint">
+            שורות "מקור" ו"איש קשר" שההסבות העבירו להערות של משרות. אפשר להפוך כל שורה לשדה אמיתי,
+            או רק להסיר אותה.
+          </p>
+
+          @if (store.noteLeftovers().length === 0) {
+            <p class="done">לא נשאר טקסט כזה בהערות.</p>
+          } @else {
+            @for (
+              item of store.noteLeftovers().slice(0, leftoversShown());
+              track item.job.id + item.line
+            ) {
+              <app-note-leftover-row [item]="item" />
+            }
+            @if (store.noteLeftovers().length > leftoversShown()) {
+              <div class="more">
+                <button matButton (click)="leftoversShown.set(leftoversShown() + pageSize)">
+                  הצג עוד ({{ store.noteLeftovers().length - leftoversShown() }} נוספות)
+                </button>
+              </div>
+            }
+          }
+        </section>
+
+        <section class="surface-card section" aria-labelledby="people-title">
+          <header class="section-header">
+            <h2 id="people-title">אנשים בלי שיוך</h2>
+            <span class="count">{{ store.peopleWithoutAffiliation().length }}</span>
+          </header>
+
+          @if (store.peopleWithoutAffiliation().length === 0) {
+            <p class="done">לכל האנשים ידוע איפה הם נמצאים.</p>
+          } @else {
+            @for (item of store.peopleWithoutAffiliation(); track item.person.id) {
+              <app-affiliation-row [person]="item.person" [gap]="item.gap" />
+            }
+          }
+        </section>
+
+        <section class="surface-card section" aria-labelledby="duplicate-people-title">
+          <header class="section-header">
+            <h2 id="duplicate-people-title">כפילויות אפשריות: אנשים</h2>
+            <span class="count">{{ duplicatePeople().length }}</span>
+          </header>
+          <p class="hint">
+            מיזוג מעביר את המשרות והפעולות לאדם שנשאר. "לא כפילות" מסתיר את הזוג בדפדפן הזה.
+          </p>
+
+          @if (duplicatePeople().length === 0) {
+            <p class="done">לא נמצאו אנשים כפולים.</p>
+          } @else {
+            @for (pair of duplicatePeople(); track pair.key) {
+              <app-duplicate-row
+                [pair]="pair"
+                (merge)="merge('person', $event)"
+                (notDuplicate)="markNotDuplicate($event)"
+              />
+            }
+          }
+        </section>
+
+        <section class="surface-card section" aria-labelledby="duplicate-organizations-title">
+          <header class="section-header">
+            <h2 id="duplicate-organizations-title">כפילויות אפשריות: ארגונים</h2>
+            <span class="count">{{ duplicateOrganizations().length }}</span>
+          </header>
+          <p class="hint">
+            מיזוג מעביר את המשרות, האנשים והפעולות לארגון שנשאר. "לא כפילות" מסתיר את הזוג בדפדפן
+            הזה.
+          </p>
+
+          @if (duplicateOrganizations().length === 0) {
+            <p class="done">לא נמצאו ארגונים כפולים.</p>
+          } @else {
+            @for (pair of duplicateOrganizations(); track pair.key) {
+              <app-duplicate-row
+                [pair]="pair"
+                (merge)="merge('organization', $event)"
+                (notDuplicate)="markNotDuplicate($event)"
+              />
+            }
+          }
+        </section>
+      </div>
+    }
+  }
+</app-shell>

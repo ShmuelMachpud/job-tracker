@@ -68,6 +68,14 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./activities/activities-page/activities-page').then((m) => m.ActivitiesPage),
   },
+  {
+    path: 'data-completion',
+    title: 'השלמת נתונים · JobTracker',
+    loadComponent: () =>
+      import('./data-completion/data-completion-page/data-completion-page').then(
+        (m) => m.DataCompletionPage,
+      ),
+  },
   { path: 'organizations', redirectTo: 'companies' },
   // כתובות ישנות, מלפני שאנשי הקשר נקראו "אנשים" ולפני כן "מגייסים"
   { path: 'contacts', redirectTo: 'people' },

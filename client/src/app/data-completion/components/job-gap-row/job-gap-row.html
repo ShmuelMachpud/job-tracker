@@ -1,0 +1,61 @@
+<div class="row">
+  <div class="what">
+    <a class="name" [routerLink]="['/jobs', item().job.id]">{{ title() }}</a>
+    <p class="secondary">
+      @if (subtitle()) {
+        {{ subtitle() }} ·
+      }
+      @for (gap of item().gaps; track gap; let last = $last) {
+        {{ gapLabels[gap] }}{{ last ? '' : ', ' }}
+      }
+    </p>
+  </div>
+
+  <div class="fix">
+    @switch (editing()) {
+      @case ('employer') {
+        <app-name-field
+          [control]="employer"
+          label="חברה מעסיקה"
+          [items]="organizations.employers()"
+          newHint="חברה חדשה: תיווסף לרשימה בשמירה"
+        />
+      }
+      @case ('platform') {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>פלטפורמה</mat-label>
+          <mat-select [formControl]="platform">
+            @for (choice of platforms.choicesFor(null); track choice.id) {
+              <mat-option [value]="choice.id">{{ choice.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+      @case ('url') {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>קישור למשרה</mat-label>
+          <input matInput type="url" dir="ltr" [formControl]="url" placeholder="https://..." />
+        </mat-form-field>
+      }
+      @default {
+        @for (gap of item().gaps; track gap) {
+          <button matButton="outlined" type="button" (click)="edit(gap)">
+            <mat-icon>add</mat-icon>
+            {{ addLabels[gap] }}
+          </button>
+        }
+      }
+    }
+
+    @if (editing()) {
+      <button matButton="filled" type="button" [disabled]="saving()" (click)="save()">
+        {{ saving() ? 'שומר...' : 'שמירה' }}
+      </button>
+      <button matButton type="button" [disabled]="saving()" (click)="cancel()">ביטול</button>
+    }
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+</div>

@@ -1,0 +1,35 @@
+.question {
+  margin: 0 0 8px;
+  font-weight: 500;
+}
+
+.sides {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.name {
+  font-weight: 500;
+}
+
+.detail {
+  margin-inline-start: 8px;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.8125rem;
+}
+
+.effects {
+  margin: 16px 0 0;
+  padding-inline-start: 20px;
+  color: var(--mat-sys-on-surface-variant);
+
+  li + li {
+    margin-block-start: 4px;
+  }
+}
+
+.error {
+  margin: 12px 0 0;
+  color: var(--mat-sys-error);
+}
