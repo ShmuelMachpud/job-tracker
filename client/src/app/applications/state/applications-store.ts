@@ -2,6 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable, tap } from 'rxjs';
 
+import { NextActionUpdate } from '../../activities/models/activity';
 import { OrganizationsStore } from '../../catalogs/state/catalog-store';
 import { ApplicationsApi } from '../data/applications-api';
 import { computeMetrics } from '../logic/application-metrics';
@@ -102,6 +103,11 @@ export class ApplicationsStore {
         this.refreshCatalogs(request);
       }),
     );
+  }
+
+  /** "בוצע" ו"דחייה" מהמסך הראשי: משנה רק את הפעולה הבאה. */
+  setNextAction(id: string, update: NextActionUpdate): Observable<JobApplication> {
+    return this.api.setNextAction(id, update).pipe(tap((updated) => this.replace(updated)));
   }
 
   /** שם חדש של חברה או חברת השמה נוסף לרשימה בשרת. טוענים אותה מחדש כדי שיופיע. */

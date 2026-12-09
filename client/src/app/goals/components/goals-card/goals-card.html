@@ -1,0 +1,42 @@
+<section class="surface-card goals" aria-labelledby="goals-title">
+  <div class="header">
+    <h2 id="goals-title" class="title">יעדים</h2>
+    <button
+      matIconButton
+      type="button"
+      aria-label="עריכת היעדים"
+      [disabled]="store.loadState() !== 'loaded'"
+      (click)="edit()"
+    >
+      <mat-icon>edit</mat-icon>
+    </button>
+  </div>
+
+  @switch (store.loadState()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    @case ('error') {
+      <p class="hint">לא הצלחנו לטעון את היעדים.</p>
+      <button matButton type="button" (click)="store.load()">נסה שוב</button>
+    }
+    @default {
+      <ul class="list">
+        @for (item of progress(); track item.goal.id) {
+          <li class="goal" [class.reached]="item.reached">
+            <div class="row">
+              <span class="label">{{ label(item) }}</span>
+              @if (item.reached) {
+                <mat-icon class="done" aria-label="היעד הושג">check_circle</mat-icon>
+              }
+            </div>
+            <mat-progress-bar mode="determinate" [value]="percent(item)" />
+            <span class="count">{{ describe(item) }}</span>
+          </li>
+        } @empty {
+          <li class="hint">אין יעדים. אפשר להוסיף בכפתור העריכה.</li>
+        }
+      </ul>
+    }
+  }
+</section>

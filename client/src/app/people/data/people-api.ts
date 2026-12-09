@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
+import { NextActionUpdate } from '../../activities/models/activity';
 import { Person, PersonRequest } from '../models/person';
 import { environment } from '../../../environments/environment';
 
@@ -20,6 +21,11 @@ export class PeopleApi {
 
   update(id: string, request: PersonRequest): Observable<Person> {
     return this.http.put<Person>(`${this.baseUrl}/${id}`, request);
+  }
+
+  /** מחליף רק את הפעולה הבאה ואת התאריך שלה. */
+  setNextAction(id: string, update: NextActionUpdate): Observable<Person> {
+    return this.http.patch<Person>(`${this.baseUrl}/${id}/next-action`, update);
   }
 
   delete(id: string): Observable<void> {

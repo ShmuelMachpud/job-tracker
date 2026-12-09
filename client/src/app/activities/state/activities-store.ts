@@ -38,6 +38,16 @@ export class ActivitiesStore {
     }
   }
 
+  /**
+   * השרת רשם פעולה בעצמו (למשל "שלחתי קו״ח" למשרה שנוספה כ"הוגש").
+   * טוענים מחדש רק אם היומן כבר נטען; אחרת הוא ייטען מעודכן כשיידרש.
+   */
+  refresh(): void {
+    if (this.state() !== 'idle') {
+      this.load();
+    }
+  }
+
   create(request: ActivityRequest): Observable<ActivityResponse> {
     return this.api.create(request).pipe(
       tap(({ activity, changes }) => {
