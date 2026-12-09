@@ -15,6 +15,9 @@ using Server.Features.JobExtraction.Endpoints;
 using Server.Features.JobExtraction.Fetching;
 using Server.Features.JobExtraction.Parsing;
 using Server.Features.JobExtraction.Services;
+using Server.Features.Mcp.Endpoints;
+using Server.Features.Mcp.Helpers;
+using Server.Features.Mcp.Tools;
 using Server.Features.Organizations.Endpoints;
 using Server.Features.Organizations.Services;
 using Server.Features.People.Endpoints;
@@ -68,6 +71,17 @@ builder.Services.AddSingleton<IJobPageExtractor, OpenGraphExtractor>();
 builder.Services.AddSingleton<IJobPageExtractor, PageTitleExtractor>();
 builder.Services.AddScoped<IJobExtractionService, JobExtractionService>();
 
+// גישה לסוכן AI (MCP): כלים שקוראים לאותם שירותים כמו האתר.
+// Stateless: כל בקשה עומדת בפני עצמה, כך שהפעלה מחדש של השרת לא מנתקת את הסוכן
+builder
+    .Services.AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<SearchTools>(McpJson.Options)
+    .WithTools<JobTools>(McpJson.Options)
+    .WithTools<PersonTools>(McpJson.Options)
+    .WithTools<OrganizationTools>(McpJson.Options)
+    .WithTools<ActivityTools>(McpJson.Options);
+
 // בדיקת חיים לפינג החיצוני שמשאיר את השרת ער
 builder.Services.AddHealthChecks();
 
@@ -98,6 +112,7 @@ app.MapActivityEndpoints();
 app.MapDataCompletionEndpoints();
 app.MapGoalEndpoints();
 app.MapJobExtractionEndpoints();
+app.MapMcpEndpoints();
 
 // כתובת /api שלא קיימת מחזירה 404, ולא את דף האתר
 app.MapFallback("/api/{**path}", () => Results.NotFound());

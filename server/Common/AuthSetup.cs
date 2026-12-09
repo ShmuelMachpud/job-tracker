@@ -8,9 +8,13 @@ namespace Server.Common;
 /// <summary>
 /// התחברות עם Google, ורק למייל אחד מורשה (Auth:AllowedEmail).
 /// אחרי ההתחברות השרת שומר עוגייה מוצפנת, והדפדפן שולח אותה בכל בקשה.
+/// בנוסף: סוכן AI מתחבר עם טוקן, ורק לנתיב /mcp (המדיניות AgentPolicy).
 /// </summary>
 public static class AuthSetup
 {
+    /// <summary>מדיניות לנתיבים של הסוכן: רק טוקן, בלי עוגייה.</summary>
+    public const string AgentPolicy = "Agent";
+
     public static IServiceCollection AddOwnerAuthentication(
         this IServiceCollection services,
         IConfiguration configuration
@@ -19,6 +23,7 @@ public static class AuthSetup
         var clientId = Required(configuration, "Authentication:Google:ClientId");
         var clientSecret = Required(configuration, "Authentication:Google:ClientSecret");
         var allowedEmail = Required(configuration, "Auth:AllowedEmail");
+        ValidateAgentToken(configuration);
 
         bool IsAllowed(ClaimsPrincipal? user) =>
             string.Equals(
@@ -58,7 +63,11 @@ public static class AuthSetup
                     }
                     return Task.CompletedTask;
                 };
-            });
+            })
+            .AddScheme<AuthenticationSchemeOptions, AgentTokenHandler>(
+                AgentTokenHandler.SchemeName,
+                null
+            );
 
         // גם אם מישהו יקבל עוגייה, כל בקשה בודקת שוב שזה המייל המורשה
         var ownerOnly = new AuthorizationPolicyBuilder()
@@ -67,7 +76,15 @@ public static class AuthSetup
             .Build();
 
         // FallbackPolicy חל על כל נתיב שלא סומן אחרת, כך ששום נתיב חדש לא יישאר פתוח בטעות
-        services.AddAuthorizationBuilder().SetFallbackPolicy(ownerOnly);
+        // טוקן הסוכן נבדק רק בנתיבים שמבקשים את המדיניות הזו. בשאר האתר הוא לא שווה כלום
+        var agentOnly = new AuthorizationPolicyBuilder(AgentTokenHandler.SchemeName)
+            .RequireAuthenticatedUser()
+            .Build();
+
+        services
+            .AddAuthorizationBuilder()
+            .SetFallbackPolicy(ownerOnly)
+            .AddPolicy(AgentPolicy, agentOnly);
 
         return services;
     }
@@ -87,6 +104,20 @@ public static class AuthSetup
             context.Response.Redirect(context.RedirectUri);
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>טוקן הסוכן לא חובה (בלעדיו הגישה כבויה), אבל אם הוגדר, הוא חייב להיות ארוך.</summary>
+    private static void ValidateAgentToken(IConfiguration configuration)
+    {
+        if (
+            configuration[AgentTokenHandler.ConfigKey] is { Length: > 0 } token
+            && token.Length < AgentTokenHandler.MinTokenLength
+        )
+        {
+            throw new InvalidOperationException(
+                $"הטוקן ב־{AgentTokenHandler.ConfigKey} קצר מדי. צריך לפחות {AgentTokenHandler.MinTokenLength} תווים."
+            );
+        }
     }
 
     private static string Required(IConfiguration configuration, string key) =>

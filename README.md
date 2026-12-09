@@ -52,13 +52,14 @@ job-tracker/
 │
 ├── server/                  השרת (.NET)
 │   ├── Features/            תיקייה לכל פיצ׳ר: Applications, Organizations, People,
-│   │   │                    Catalogs, Activities, JobExtraction, Auth
+│   │   │                    Catalogs, Activities, JobExtraction, Auth, Mcp
 │   │   └── Applications/    לדוגמה. בכל פיצ׳ר אותן תת־תיקיות, לפי הצורך:
 │   │       ├── Entities/    הישויות והרשימות הקבועות (enum)
 │   │       ├── Data/        הגדרות הטבלאות ב־EF וה־Repository
 │   │       ├── Services/    החוקים העסקיים
 │   │       ├── Endpoints/   נתיבי HTTP. רק מתרגמים בין HTTP לשירות
-│   │       └── Contracts/   מה שעובר בין האתר לשרת
+│   │       ├── Contracts/   מה שעובר בין האתר לשרת
+│   │       └── Tools/       רק ב־Mcp: הכלים שסוכן AI קורא להם
 │   ├── Data/                מה שמשותף לכל הפיצ׳רים: ה־DbContext והחיבור למסד
 │   ├── Migrations/          היסטוריית המבנה של המסד
 │   └── Common/              התחברות, CORS, תוצאות והגדרות JSON
@@ -127,13 +128,42 @@ dotnet ef migrations add שם-השינוי
 | `Authentication__Google__ClientId` | מזהה אפליקציית ההתחברות ב־Google |
 | `Authentication__Google__ClientSecret` | הסוד של אפליקציית ההתחברות |
 | `Auth__AllowedEmail` | המייל היחיד שמורשה להיכנס |
+| `Auth__AgentToken` | לא חובה. הטוקן של סוכן AI ל־`/mcp`, לפחות 32 תווים. בלעדיו הגישה לסוכן כבויה |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true`. ‏Render מעביר לשרת בקשות HTTPS כ־HTTP, וזה מחזיר לשרת את הכתובת המקורית |
 
 **שירות שמשאיר את השרת ער:** ‏UptimeRobot פונה ל־`/health` כל 5 דקות, ושולח מייל אם האתר לא עונה. ‏`/health` לא פונה למסד, כדי שהמסד ב־Neon יוכל להירדם כשלא משתמשים באתר.
 
+## גישה לסוכן AI (MCP)
+
+סוכן כמו Claude יכול להוסיף ולעדכן משרות, אנשים, ארגונים ופעולות, בלי האתר.
+השרת חושף בכתובת `/mcp` שרת [MCP](https://modelcontextprotocol.io): רשימת כלים עם תיאורים, שהסוכן בוחר מתוכם לבד.
+כל כלי קורא לאותו שירות שהאתר קורא לו, ולכן כל החוקים נשמרים (היסטוריית סטטוסים, "שלחתי קו״ח" אוטומטי, בדיקות).
+אין כלי מחיקה ואין מיזוג: את אלה עושים רק באתר.
+
+**הכלים:** `search`, `list_jobs`, `list_platforms`, `get_job`, `add_job`, `update_job`, `change_job_status`, `link_person_to_job`, `set_job_next_action`, `get_person`, `add_person`, `update_person`, `set_person_next_action`, `add_organization`, `update_organization`, `log_activity`.
+
+**הפעלה:**
+
+1. יוצרים טוקן אקראי:
+   ```bash
+   openssl rand -hex 32
+   ```
+   או ב־PowerShell:
+   ```powershell
+   [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+   ```
+2. שומרים אותו בשרת. במחשב: `dotnet user-secrets set "Auth:AgentToken" '...'`. ב־Render: משתנה הסביבה `Auth__AgentToken`.
+3. מחברים את Claude Code:
+   ```bash
+   claude mcp add --transport http jobtracker https://job-tracker-cuhm.onrender.com/mcp --header "Authorization: Bearer הטוקן"
+   ```
+
+**ביטול טוקן:** מחליפים את הערך של `Auth__AgentToken` ב־Render (או מוחקים אותו). הטוקן הישן מפסיק לעבוד מיד אחרי שהשרת עולה מחדש.
+
 ## אבטחה
 
 - **כל נתיב דורש התחברות כברירת מחדל,** חוץ מ־`/auth` ו־`/health`. נתיב חדש מוגן אוטומטית.
+- **טוקן הסוכן פותח רק את `/mcp`,** ולא את שאר ה־API. הוא נשלח רק בכותרת `Authorization`, ונבדק בהשוואה בזמן קבוע. ‏`/mcp` לא מקבל את עוגיית האתר.
 - **רק מייל אחד נכנס,** והבדיקה נעשית גם בזמן ההתחברות וגם בכל בקשה. בנוסף, אפליקציית ההתחברות ב־Google נשארת במצב Testing, ולכן רק משתמשים שברשימה יכולים להתחבר בכלל.
 - **מפתחות ההצפנה של העוגייה נשמרים במסד,** כדי שההתחברות תישאר בתוקף אחרי עדכון גרסה.
 - **חילוץ פרטים מקישור** מתחבר רק לכתובות ציבוריות באינטרנט, כדי שאי אפשר יהיה לגרום לשרת לפנות לשירותים פנימיים.
