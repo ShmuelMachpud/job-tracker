@@ -19,6 +19,19 @@
         </mat-select>
       </mat-form-field>
 
+      @if (duplicates().length > 0) {
+        <div class="duplicates full" role="status">
+          <mat-icon aria-hidden="true">warning</mat-icon>
+          <span>כבר קיים:</span>
+          @for (duplicate of duplicates(); track duplicate.person.id) {
+            <a [routerLink]="['/people', duplicate.person.id]" (click)="openExisting()">{{
+              duplicate.person.name
+            }}</a>
+            <span class="by">({{ duplicateLabels[duplicate.by] }})</span>
+          }
+        </div>
+      }
+
       @if (affiliation() === 'employee') {
         <app-name-field
           [control]="form.controls.organizationName"
@@ -72,6 +85,41 @@
         <textarea matInput formControlName="notes" rows="3"></textarea>
       </mat-form-field>
     </div>
+
+    @if (!existing) {
+      <section class="first-activity" [formGroup]="firstActivity" aria-label="פעולה ראשונה">
+        <mat-checkbox formControlName="enabled">לרשום גם פעולה ראשונה מולו</mat-checkbox>
+
+        @if (firstActivityEnabled()) {
+          <div class="fields">
+            <mat-form-field appearance="outline">
+              <mat-label>מה קרה</mat-label>
+              <mat-select formControlName="type">
+                @for (type of firstActivityTypes; track type) {
+                  <mat-option [value]="type">{{ activityTypeLabels[type] }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>ערוץ</mat-label>
+              <mat-select formControlName="channel">
+                <mat-option value="">לא צוין</mat-option>
+                @for (channel of channels; track channel) {
+                  <mat-option [value]="channel">{{ channelLabels[channel] }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full">
+              <mat-label>פרטים</mat-label>
+              <textarea matInput formControlName="summary" rows="2"></textarea>
+              <mat-hint>נרשם ביומן עם התאריך והשעה של עכשיו</mat-hint>
+            </mat-form-field>
+          </div>
+        }
+      </section>
+    }
 
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
