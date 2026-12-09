@@ -1,4 +1,14 @@
 <nav class="tabs" aria-label="סוג הארגון">
-  <a routerLink="/companies" routerLinkActive="active" ariaCurrentWhenActive="page">חברות</a>
-  <a routerLink="/agencies" routerLinkActive="active" ariaCurrentWhenActive="page">חברות השמה</a>
+  <a routerLink="/companies" routerLinkActive="active" ariaCurrentWhenActive="page">
+    חברות
+    @if (store.loadState() === 'loaded') {
+      <span class="count">{{ store.employers().length }}</span>
+    }
+  </a>
+  <a routerLink="/agencies" routerLinkActive="active" ariaCurrentWhenActive="page">
+    חברות השמה
+    @if (store.loadState() === 'loaded') {
+      <span class="count">{{ store.agencies().length }}</span>
+    }
+  </a>
 </nav>

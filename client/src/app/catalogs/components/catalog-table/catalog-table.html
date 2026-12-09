@@ -1,6 +1,21 @@
-<table mat-table [dataSource]="rows()">
-  <ng-container matColumnDef="name">
-    <th mat-header-cell *matHeaderCellDef>{{ nameLabel() }}</th>
+<table
+  mat-table
+  matSort
+  matSortDisableClear
+  [matSortActive]="sort().column"
+  [matSortDirection]="sort().direction"
+  (matSortChange)="onSortChange($event)"
+  [dataSource]="rows()"
+>
+  <ng-container [matColumnDef]="nameColumn">
+    <th
+      mat-header-cell
+      *matHeaderCellDef
+      mat-sort-header
+      [sortActionDescription]="'מיון לפי ' + nameLabel()"
+    >
+      {{ nameLabel() }}
+    </th>
     <td mat-cell *matCellDef="let row">
       <div class="item" [class.muted]="row.muted">
         <app-company-avatar [company]="row.name" />
@@ -16,7 +31,15 @@
 
   @for (column of columns(); track column.key) {
     <ng-container [matColumnDef]="column.key">
-      <th mat-header-cell *matHeaderCellDef>{{ column.label }}</th>
+      <th
+        mat-header-cell
+        *matHeaderCellDef
+        mat-sort-header
+        [start]="column.start ?? 'desc'"
+        [sortActionDescription]="'מיון לפי ' + column.label"
+      >
+        {{ column.label }}
+      </th>
       <td mat-cell *matCellDef="let row">
         @if (row.values[column.key]; as value) {
           {{ value }}
