@@ -1,4 +1,5 @@
 using Server.Common;
+using Server.Features.Activities.Contracts;
 using Server.Features.Organizations.Services;
 using Server.Features.People.Contracts;
 using Server.Features.People.Data;
@@ -56,6 +57,24 @@ public class PersonService : IPersonService
             return Result<Person>.Invalid(errors);
 
         var updated = await ApplyAsync(existing, request, _time.GetUtcNow());
+        return await _repository.UpdateAsync(updated)
+            ? Result<Person>.Success(updated)
+            : Result<Person>.NotFound();
+    }
+
+    public async Task<Result<Person>> SetNextActionAsync(Guid id, NextActionUpdate request)
+    {
+        var existing = await _repository.GetByIdAsync(id);
+        if (existing is null)
+            return Result<Person>.NotFound();
+
+        var updated = existing with
+        {
+            NextAction = Text.Clean(request.Action),
+            NextActionAt = request.At,
+            UpdatedAt = _time.GetUtcNow(),
+        };
+
         return await _repository.UpdateAsync(updated)
             ? Result<Person>.Success(updated)
             : Result<Person>.NotFound();

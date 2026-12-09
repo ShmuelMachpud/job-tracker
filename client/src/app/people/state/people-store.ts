@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 
+import { NextActionUpdate } from '../../activities/models/activity';
 import { ApplicationsStore, LoadState } from '../../applications/state/applications-store';
 import { OrganizationsStore } from '../../catalogs/state/catalog-store';
 import { PeopleApi } from '../data/people-api';
@@ -73,6 +74,11 @@ export class PeopleStore {
         this.refreshCatalogs(request);
       }),
     );
+  }
+
+  /** "בוצע" ו"דחייה" מהמסך הראשי: משנה רק את הפעולה הבאה. */
+  setNextAction(id: string, update: NextActionUpdate): Observable<Person> {
+    return this.api.setNextAction(id, update).pipe(tap((updated) => this.replace(updated)));
   }
 
   /** שם חדש של ארגון נוסף לרשימה בשרת. טוענים אותה מחדש כדי שיופיע. */

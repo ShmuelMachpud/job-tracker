@@ -1,5 +1,8 @@
 import { Component, input, output } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { FollowUpEntry, followUpKey } from '../../logic/follow-up-entries';
 import { mainPersonId } from '../../logic/job-people';
@@ -7,8 +10,21 @@ import { jobTitle } from '../../logic/job-labels';
 import { JobApplication } from '../../models/job-application';
 import { Person } from '../../../people/models/person';
 
+/** בכמה ימים אפשר לדחות פעולה הבאה, מהיום. */
+export const SNOOZE_OPTIONS = [
+  { days: 1, label: 'למחר' },
+  { days: 3, label: 'בעוד 3 ימים' },
+  { days: 7, label: 'בעוד שבוע' },
+] as const;
+
+/** דחייה של פריט ברשימה: הפעולה הבאה עוברת ל־days ימים מהיום. */
+export interface FollowUpSnooze {
+  entry: FollowUpEntry;
+  days: number;
+}
+
 @Component({
-  imports: [MatIconModule],
+  imports: [MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule],
   selector: 'app-follow-up-list',
   styleUrl: './follow-up-list.scss',
   templateUrl: './follow-up-list.html',
@@ -19,8 +35,17 @@ export class FollowUpList {
   readonly people = input<ReadonlyMap<string, Person>>(new Map());
   readonly selected = output<JobApplication>();
   readonly personSelected = output<Person>();
+  /** "בוצע": לנקות את הפעולה הבאה. */
+  readonly completed = output<FollowUpEntry>();
+  readonly snoozed = output<FollowUpSnooze>();
 
   protected readonly key = followUpKey;
+  protected readonly snoozeOptions = SNOOZE_OPTIONS;
+
+  /** "בוצע" ו"דחייה" רק לפריט שיש בו פעולה הבאה שהגיע זמנה. */
+  protected hasNextAction(entry: FollowUpEntry): boolean {
+    return entry.followUp.reason.kind === 'nextActionDue';
+  }
 
   protected select(entry: FollowUpEntry): void {
     if (entry.kind === 'application') {

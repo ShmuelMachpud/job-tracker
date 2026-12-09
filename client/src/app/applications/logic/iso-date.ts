@@ -24,6 +24,12 @@ export function daysBetween(from: IsoDate, to: IsoDate): number {
   return Math.round((toUtcMs(to) - toUtcMs(from)) / MS_PER_DAY);
 }
 
+/** התאריך days ימים אחרי date (שלילי = לפני). */
+export function addDays(date: IsoDate, days: number): IsoDate {
+  const result = new Date(toUtcMs(date) + days * MS_PER_DAY);
+  return result.toISOString().slice(0, 10);
+}
+
 function toUtcMs(date: IsoDate): number {
   const [year, month, day] = date.split('-').map(Number);
   return Date.UTC(year, month - 1, day);
