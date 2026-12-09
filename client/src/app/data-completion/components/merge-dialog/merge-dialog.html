@@ -1,0 +1,38 @@
+<h2 mat-dialog-title>{{ data.kind === 'person' ? 'מיזוג אנשים' : 'מיזוג ארגונים' }}</h2>
+
+<mat-dialog-content>
+  <p class="question">מי נשאר?</p>
+  <mat-radio-group
+    class="sides"
+    aria-label="מי נשאר"
+    [value]="keepId()"
+    (change)="keepId.set($event.value)"
+  >
+    @for (side of sides; track side.id) {
+      <mat-radio-button [value]="side.id">
+        <span class="name">{{ side.name }}</span>
+        <span class="detail">{{ side.detail }}</span>
+      </mat-radio-button>
+    }
+  </mat-radio-group>
+
+  <ul class="effects">
+    <li>{{ moved() }} של "{{ removed().name }}" יעברו אל "{{ kept().name }}".</li>
+    <li>
+      השם והפרטים של "{{ kept().name }}" נשארים. פרט שחסר בו יושלם מ־"{{ removed().name }}", וההערות
+      של שניהם יחוברו.
+    </li>
+    <li>"{{ removed().name }}" יימחק. אי אפשר לבטל מיזוג.</li>
+  </ul>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions>
+  <button matButton type="button" mat-dialog-close [disabled]="saving()">ביטול</button>
+  <button matButton="filled" type="button" [disabled]="saving()" (click)="merge()">
+    {{ saving() ? 'ממזג...' : 'מיזוג' }}
+  </button>
+</mat-dialog-actions>

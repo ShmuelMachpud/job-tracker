@@ -1,0 +1,20 @@
+<div class="row">
+  <div class="what pair">
+    @for (side of [pair().first, pair().second]; track side.id; let first = $first) {
+      @if (!first) {
+        <mat-icon class="between" aria-hidden="true">compare_arrows</mat-icon>
+      }
+      <div class="side">
+        <a class="name" [routerLink]="side.link">{{ side.name }}</a>
+        <p class="secondary">{{ side.detail }}</p>
+      </div>
+    }
+  </div>
+
+  <span class="reason">{{ reasonLabels[pair().reason] }}</span>
+
+  <div class="fix">
+    <button matButton="filled" type="button" (click)="merge.emit(pair())">מיזוג</button>
+    <button matButton type="button" (click)="notDuplicate.emit(pair())">לא כפילות</button>
+  </div>
+</div>

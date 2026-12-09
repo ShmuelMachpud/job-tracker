@@ -1,0 +1,41 @@
+<div class="row">
+  <div class="what">
+    <a class="name" [routerLink]="['/jobs', item().job.id]">{{ title() }}</a>
+    <p class="secondary">{{ subtitle() }}</p>
+    <p class="line">
+      <span class="kind">{{ kindLabels[item().kind] }}:</span> {{ item().value }}
+    </p>
+  </div>
+
+  <div class="fix">
+    @if (item().kind === 'source') {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>פלטפורמה</mat-label>
+        <mat-select [formControl]="platform">
+          @for (choice of platforms.choicesFor(platform.value); track choice.id) {
+            <mat-option [value]="choice.id">{{ choice.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    } @else {
+      <app-person-picker [control]="person" label="איש קשר" [exclude]="jobPeople()" />
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="role">
+        <mat-label>תפקיד במשרה</mat-label>
+        <mat-select [formControl]="role">
+          @for (choice of roles; track choice) {
+            <mat-option [value]="choice">{{ roleLabels[choice] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
+    <button matButton="filled" type="button" [disabled]="saving()" (click)="convert()">
+      {{ item().kind === 'source' ? 'קשר לפלטפורמה' : 'הוסף למשרה' }}
+    </button>
+    <button matButton type="button" [disabled]="saving()" (click)="dismiss()">הסר מההערות</button>
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+</div>
