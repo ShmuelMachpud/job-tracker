@@ -1,64 +1,56 @@
-<section
-  class="follow-ups"
-  [class.surface-card]="items().length === 0"
-  [class.has-items]="items().length > 0"
-  aria-labelledby="follow-ups-title"
->
+<section class="surface-card follow-ups" aria-labelledby="follow-ups-title">
   <h2 id="follow-ups-title" class="title">
-    <mat-icon aria-hidden="true">notifications</mat-icon>
-    צריך לעקוב
+    לעשות היום
     @if (items().length > 0) {
-      <span>· {{ items().length }}</span>
+      <span class="count">({{ items().length }})</span>
     }
   </h2>
 
-  @for (item of items(); track key(item)) {
+  @for (item of visible(); track key(item)) {
     <div class="item">
       <button type="button" class="open" (click)="select(item)">
         <span class="name">
           @if (item.kind === 'person') {
-            <mat-icon class="kind" aria-label="מגייס">person</mat-icon>
+            <mat-icon class="kind" aria-label="אדם">person</mat-icon>
           }
           <span class="company">{{ title(item) }}</span>
         </span>
         <span class="reason">{{ describe(item) }}</span>
       </button>
 
-      @if (hasNextAction(item)) {
-        <div class="actions">
-          <button
-            matIconButton
-            type="button"
-            aria-label="בוצע"
-            matTooltip="בוצע"
-            (click)="completed.emit(item)"
-          >
-            <mat-icon>check</mat-icon>
-          </button>
-          <button
-            matIconButton
-            type="button"
-            aria-label="דחייה"
-            matTooltip="דחייה"
-            [matMenuTriggerFor]="snoozeMenu"
-          >
-            <mat-icon>snooze</mat-icon>
-          </button>
-          <mat-menu #snoozeMenu="matMenu">
-            @for (option of snoozeOptions; track option.days) {
-              <button
-                mat-menu-item
-                type="button"
-                (click)="snoozed.emit({ entry: item, days: option.days })"
-              >
-                {{ option.label }}
-              </button>
-            }
-          </mat-menu>
-        </div>
-      }
+      <div class="actions">
+        <button matButton="outlined" type="button" class="done" (click)="completed.emit(item)">
+          <mat-icon>check</mat-icon>
+          בוצע
+        </button>
+        <button matButton="outlined" type="button" [matMenuTriggerFor]="snoozeMenu">
+          <mat-icon>snooze</mat-icon>
+          דחייה
+        </button>
+        <mat-menu #snoozeMenu="matMenu">
+          @for (option of snoozeOptions; track option.days) {
+            <button
+              mat-menu-item
+              type="button"
+              (click)="snoozed.emit({ entry: item, days: option.days })"
+            >
+              {{ option.label }}
+            </button>
+          }
+        </mat-menu>
+      </div>
     </div>
   } @empty {
-    <p class="empty">הכול מעודכן. אין משרות או מגייסים שמחכים לך.</p>
+    <p class="empty">הכול מעודכן. אין משרות או אנשים שמחכים לך היום.</p>
+  }
+
+  @if (items().length > visibleItems) {
+    <button matButton type="button" class="more" (click)="showAll.set(!showAll())">
+      @if (showAll()) {
+        הצג רק {{ visibleItems }}
+      } @else {
+        הצג הכול ({{ items().length }})
+      }
+    </button>
   }
 </section>

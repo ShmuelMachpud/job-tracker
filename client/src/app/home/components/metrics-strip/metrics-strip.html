@@ -1,0 +1,8 @@
+<ul class="strip" aria-label="מדדים">
+  @for (item of items(); track item.label) {
+    <li class="surface-card metric">
+      <span class="value">{{ item.value }}</span>
+      <span class="label">{{ item.label }}</span>
+    </li>
+  }
+</ul>

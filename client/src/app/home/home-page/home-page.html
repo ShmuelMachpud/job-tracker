@@ -1,10 +1,12 @@
 <app-shell>
   <header class="page-header">
-    <p class="date">{{ dateLabel }}</p>
     <h1>{{ greeting }}</h1>
-    @if (store.loadState() === 'loaded') {
-      <p class="summary">{{ summary() }}</p>
-    }
+    <p class="summary">
+      {{ dateLabel }}
+      @if (store.loadState() === 'loaded') {
+        · {{ summary() }}
+      }
+    </p>
   </header>
 
   @switch (store.loadState()) {
@@ -18,12 +20,13 @@
       </div>
     }
     @default {
-      <div class="layout">
-        <aside class="sidebar">
-          <app-goals-card [activities]="activities.activities()" />
-          <app-application-metrics [metrics]="store.metrics()" />
-        </aside>
+      <app-metrics-strip
+        class="metrics"
+        [metrics]="store.metrics()"
+        [submissionsThisWeek]="submissionsThisWeek()"
+      />
 
+      <div class="layout">
         <div class="main">
           <app-follow-up-list
             [items]="followUps()"
@@ -33,6 +36,19 @@
             (completed)="complete($event)"
             (snoozed)="snooze($event)"
           />
+
+          @if (staleJobs().length > 0) {
+            <app-stale-jobs-card
+              [jobs]="staleJobs()"
+              [people]="people.byId()"
+              [archiving]="archiving()"
+              (archive)="archiveStale($event)"
+            />
+          }
+        </div>
+
+        <aside class="side">
+          <app-goals-card [activities]="activities.activities()" />
 
           <section class="surface-card recent" aria-labelledby="recent-title">
             <div class="recent-header">
@@ -53,7 +69,7 @@
               />
             }
           </section>
-        </div>
+        </aside>
       </div>
     }
   }
