@@ -5,7 +5,7 @@
 <form [formGroup]="form" (ngSubmit)="save()" novalidate>
   <mat-dialog-content>
     <div class="fields">
-      @for (field of data.fields; track field.key) {
+      @for (field of visibleFields(); track field.key) {
         @switch (field.type) {
           @case ('toggle') {
             <mat-checkbox [class.full]="field.full" [formControl]="control(field.key)">
@@ -49,6 +49,14 @@
               }
             </mat-form-field>
           }
+        }
+
+        @if (field.key === 'name' && duplicate(); as existing) {
+          <div class="duplicate full" role="status">
+            <mat-icon aria-hidden="true">warning</mat-icon>
+            <span>כבר קיים:</span>
+            <a [routerLink]="existing.link" mat-dialog-close>{{ existing.name }}</a>
+          </div>
         }
       }
     </div>

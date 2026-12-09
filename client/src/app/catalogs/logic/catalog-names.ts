@@ -16,3 +16,18 @@ export function emptyToNull(value: string): string | null {
   const trimmed = value.trim();
   return trimmed === '' ? null : trimmed;
 }
+
+/** פריט אחר עם אותו שם (בלי הבדל באותיות גדולות וברווחים בקצוות). הפריט שנערך עצמו לא נחשב. */
+export function findSameName<T extends { id: string; name: string }>(
+  items: readonly T[],
+  name: string,
+  excludeId: string | null,
+): T | null {
+  const normalized = normalizeName(name);
+  if (normalized === '') {
+    return null;
+  }
+  return (
+    items.find((item) => item.id !== excludeId && normalizeName(item.name) === normalized) ?? null
+  );
+}

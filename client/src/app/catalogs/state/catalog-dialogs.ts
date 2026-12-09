@@ -20,7 +20,12 @@ import {
   PLATFORM_TEMPLATES,
   PlatformRequest,
 } from '../models/catalog';
+import { findSameName } from '../logic/catalog-names';
+import { organizationLink } from '../logic/organization-link';
 import { OrganizationsStore, PlatformsStore } from './catalog-store';
+
+/** עמוד קריירה ותחום רלוונטיים רק לחברה מעסיקה. */
+const isEmployer = (value: CatalogFormValue) => value['type'] === 'employer';
 
 const ORGANIZATION_FIELDS: readonly CatalogField[] = [
   { key: 'name', label: 'שם', type: 'text', required: true },
@@ -31,9 +36,21 @@ const ORGANIZATION_FIELDS: readonly CatalogField[] = [
     required: true,
     options: ORGANIZATION_TYPES.map((value) => ({ value, label: ORGANIZATION_TYPE_LABELS[value] })),
   },
-  { key: 'industry', label: 'תחום', type: 'text', placeholder: 'למשל סייבר, פינטק, AI' },
+  {
+    key: 'industry',
+    label: 'תחום',
+    type: 'text',
+    placeholder: 'למשל סייבר, פינטק, AI',
+    visibleWhen: isEmployer,
+  },
   { key: 'website', label: 'אתר', type: 'url', placeholder: 'https://' },
-  { key: 'careersUrl', label: 'עמוד קריירה', type: 'url', placeholder: 'https://' },
+  {
+    key: 'careersUrl',
+    label: 'עמוד קריירה',
+    type: 'url',
+    placeholder: 'https://',
+    visibleWhen: isEmployer,
+  },
   { key: 'phone', label: 'טלפון', type: 'tel' },
   { key: 'email', label: 'מייל', type: 'email' },
   {
@@ -84,6 +101,10 @@ export class CatalogDialogs {
           : this.organizations.create(value as unknown as OrganizationRequest),
       delete: organization ? () => this.organizations.delete(organization.id) : undefined,
       deleteWarning,
+      duplicateOf: (name) => {
+        const same = findSameName(this.organizations.all(), name, organization?.id ?? null);
+        return same ? { name: same.name, link: organizationLink(same) } : null;
+      },
     });
   }
 
