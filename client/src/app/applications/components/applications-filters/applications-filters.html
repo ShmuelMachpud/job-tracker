@@ -25,6 +25,49 @@
     </mat-select>
   </mat-form-field>
 
+  @if (platforms().length > 0) {
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="platform-field">
+      <mat-select
+        [value]="filter().platformId"
+        placeholder="כל הפלטפורמות"
+        (selectionChange)="onPlatformChange($event.value)"
+        aria-label="סינון לפי פלטפורמה"
+      >
+        <mat-option [value]="null">כל הפלטפורמות</mat-option>
+        @for (platform of platforms(); track platform.id) {
+          <mat-option [value]="platform.id">{{ platform.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  }
+
+  @if (organizations().length > 0) {
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="organization-field">
+      <mat-select
+        [value]="filter().organizationId"
+        placeholder="כל הארגונים"
+        (selectionChange)="onOrganizationChange($event.value)"
+        aria-label="סינון לפי חברה או חברת השמה"
+      >
+        <mat-option [value]="null">כל הארגונים</mat-option>
+        @if (employers().length > 0) {
+          <mat-optgroup label="חברות">
+            @for (organization of employers(); track organization.id) {
+              <mat-option [value]="organization.id">{{ organization.name }}</mat-option>
+            }
+          </mat-optgroup>
+        }
+        @if (agencies().length > 0) {
+          <mat-optgroup label="חברות השמה">
+            @for (organization of agencies(); track organization.id) {
+              <mat-option [value]="organization.id">{{ organization.name }}</mat-option>
+            }
+          </mat-optgroup>
+        }
+      </mat-select>
+    </mat-form-field>
+  }
+
   @if (people().length > 0) {
     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="person-field">
       <mat-select

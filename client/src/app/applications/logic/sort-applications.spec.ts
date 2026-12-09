@@ -1,5 +1,5 @@
 import { job } from '../../people/testing/builders';
-import { sortApplications } from './sort-applications';
+import { DEFAULT_JOB_SORT, JobSortContext, sortApplications, sortJobs } from './sort-applications';
 
 describe('sortApplications', () => {
   it('puts the newest date first, and the latest time first within a day', () => {
@@ -20,5 +20,33 @@ describe('sortApplications', () => {
     ]);
 
     expect(sorted.map((a) => a.id)).toEqual(['timed', 'no-time-new', 'no-time-old']);
+  });
+});
+
+describe('sortJobs', () => {
+  const context: JobSortContext = {
+    waitingDays: (application) => ({ fresh: 1, stale: 20, middle: 5 })[application.id] ?? null,
+    sourceName: (application) => ({ fresh: 'רונית', stale: 'אבי' })[application.id] ?? null,
+  };
+  const jobs = [job({ id: 'stale' }), job({ id: 'fresh' }), job({ id: 'middle' })];
+
+  it('puts the most recent activity first by default', () => {
+    const sorted = sortJobs(jobs, DEFAULT_JOB_SORT, context);
+
+    expect(sorted.map((a) => a.id)).toEqual(['fresh', 'middle', 'stale']);
+  });
+
+  it('sorts by the status order, and puts jobs without a source last', () => {
+    expect(
+      sortJobs(
+        [job({ id: 'offer', status: 'offer' }), job({ id: 'applied', status: 'applied' })],
+        { column: 'status', direction: 'asc' },
+        context,
+      ).map((a) => a.id),
+    ).toEqual(['applied', 'offer']);
+
+    expect(
+      sortJobs(jobs, { column: 'source', direction: 'desc' }, context).map((a) => a.id),
+    ).toEqual(['fresh', 'stale', 'middle']);
   });
 });

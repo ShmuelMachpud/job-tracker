@@ -12,12 +12,17 @@ import {
 } from '../components/applications-table/applications-table';
 import { countByView, inView, isArchived, ListView } from '../logic/archive';
 import { filterApplications, isFilterActive } from '../logic/filter-applications';
+import { todayIsoDate } from '../logic/iso-date';
+import { mainPersonId } from '../logic/job-people';
+import { lastActivityByJob, waitingDaysByJob } from '../logic/last-activity';
+import { DEFAULT_JOB_SORT, sortJobs } from '../logic/sort-applications';
 import { EMPTY_FILTER } from '../models/application-filter';
 import { JobApplication } from '../models/job-application';
 import { ApplicationsStore } from '../state/applications-store';
+import { ActivitiesStore } from '../../activities/state/activities-store';
+import { OrganizationsStore, PlatformsStore } from '../../catalogs/state/catalog-store';
 import { AppShell } from '../../layout/app-shell/app-shell';
 import { PeopleStore } from '../../people/state/people-store';
-import { PlatformsStore } from '../../catalogs/state/catalog-store';
 
 @Component({
   imports: [
@@ -35,7 +40,9 @@ import { PlatformsStore } from '../../catalogs/state/catalog-store';
 export class ApplicationsPage implements OnInit {
   protected readonly store = inject(ApplicationsStore);
   protected readonly people = inject(PeopleStore);
-  private readonly platforms = inject(PlatformsStore);
+  protected readonly platforms = inject(PlatformsStore);
+  protected readonly organizations = inject(OrganizationsStore);
+  private readonly activities = inject(ActivitiesStore);
   private readonly snackBar = inject(MatSnackBar);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -49,8 +56,22 @@ export class ApplicationsPage implements OnInit {
   protected readonly viewApplications = computed(() =>
     inView(this.store.applications(), this.view()),
   );
+  /** ימים מאז הפעילות האחרונה בכל משרה: הגשה, שינוי סטטוס או פעולה ביומן. */
+  protected readonly waitingDays = computed(() =>
+    waitingDaysByJob(
+      lastActivityByJob(this.store.applications(), this.activities.activities()),
+      todayIsoDate(),
+    ),
+  );
+
+  /** המיון שנבחר בלחיצה על כותרת. ברירת המחדל: הפעילות האחרונה למעלה. */
+  protected readonly sort = signal(DEFAULT_JOB_SORT);
+
   protected readonly visibleApplications = computed(() =>
-    filterApplications(this.viewApplications(), this.filter()),
+    sortJobs(filterApplications(this.viewApplications(), this.filter()), this.sort(), {
+      waitingDays: (application) => this.waitingDays().get(application.id) ?? null,
+      sourceName: (application) => this.sourceName(application),
+    }),
   );
 
   ngOnInit(): void {
@@ -61,6 +82,8 @@ export class ApplicationsPage implements OnInit {
     this.store.ensureLoaded();
     this.people.ensureLoaded();
     this.platforms.ensureLoaded();
+    this.organizations.ensureLoaded();
+    this.activities.ensureLoaded();
   }
 
   /** הרשימה שנבחרה נשמרת בכתובת, כדי שכפתור "חזור" בדפדפן יחזיר אליה. */
@@ -84,6 +107,13 @@ export class ApplicationsPage implements OnInit {
       const message = isArchived(status) ? 'המשרה עברה לארכיון' : 'המשרה חזרה לרשימה הפעילה';
       this.snackBar.open(message, 'סגור', { duration: 4000 });
     }
+  }
+
+  /** מה שמוצג בעמודת "דרך מי / פלטפורמה": האדם הראשי, ובלעדיו הפלטפורמה. */
+  private sourceName(application: JobApplication): string | null {
+    const personId = mainPersonId(application);
+    const person = personId ? this.people.byId().get(personId) : undefined;
+    return person?.name ?? this.platforms.nameOf(application.platformId);
   }
 
   protected clearFilter(): void {

@@ -34,7 +34,12 @@
               >
             </mat-button-toggle-group>
 
-            <app-applications-filters [(filter)]="filter" [people]="people.people()" />
+            <app-applications-filters
+              [(filter)]="filter"
+              [platforms]="platforms.all()"
+              [organizations]="organizations.all()"
+              [people]="people.people()"
+            />
             @if (filterActive()) {
               <p class="count">
                 מוצגות {{ visibleApplications().length }} מתוך {{ viewApplications().length }}
@@ -59,6 +64,8 @@
             <app-applications-table
               [applications]="visibleApplications()"
               [people]="people.byId()"
+              [waitingDays]="waitingDays()"
+              [(sort)]="sort"
               (statusChange)="onStatusChange($event)"
               (rowSelected)="openJob($event)"
             />

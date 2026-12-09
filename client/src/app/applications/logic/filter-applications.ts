@@ -11,17 +11,33 @@ export function filterApplications(
   return applications.filter(
     (application) =>
       matchesStatus(application, filter.status) &&
+      (filter.platformId === null || application.platformId === filter.platformId) &&
+      matchesOrganization(application, filter.organizationId) &&
       (filter.personId === null || hasPerson(application, filter.personId)) &&
       matchesQuery(application, query),
   );
 }
 
 export function isFilterActive(filter: ApplicationFilter): boolean {
-  return normalize(filter.query) !== '' || filter.status !== null || filter.personId !== null;
+  return (
+    normalize(filter.query) !== '' ||
+    filter.status !== null ||
+    filter.platformId !== null ||
+    filter.organizationId !== null ||
+    filter.personId !== null
+  );
 }
 
 function matchesStatus(application: JobApplication, status: ApplicationFilter['status']): boolean {
   return status === null || application.status === status;
+}
+
+function matchesOrganization(application: JobApplication, organizationId: string | null): boolean {
+  return (
+    organizationId === null ||
+    application.employerId === organizationId ||
+    application.agencyId === organizationId
+  );
 }
 
 function matchesQuery(application: JobApplication, query: string): boolean {
