@@ -4,6 +4,7 @@ using Server.Features.Activities.Entities;
 using Server.Features.Applications.Entities;
 using Server.Features.Catalogs.Entities;
 using Server.Features.Goals.Entities;
+using Server.Features.OAuth.Entities;
 using Server.Features.Organizations.Entities;
 using Server.Features.People.Entities;
 
@@ -30,6 +31,8 @@ public class AppDbContext : DbContext, IDataProtectionKeyContext
     public DbSet<Platform> Platforms => Set<Platform>();
 
     public DbSet<JobPerson> JobPeople => Set<JobPerson>();
+
+    public DbSet<AgentGrant> AgentGrants => Set<AgentGrant>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
