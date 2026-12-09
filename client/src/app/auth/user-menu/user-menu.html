@@ -4,8 +4,8 @@
 
 <!-- טופס POST ולא קישור: התנתקות היא פעולה, ואתר אחר לא אמור להיות מסוגל להפעיל אותה בקישור -->
 <form method="post" [action]="logoutUrl">
-  <button matButton type="submit">
+  <button matButton type="submit" aria-label="התנתקות">
     <mat-icon>logout</mat-icon>
-    התנתקות
+    <span class="label">התנתקות</span>
   </button>
 </form>

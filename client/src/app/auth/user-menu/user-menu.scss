@@ -17,8 +17,23 @@ form {
   margin: 0;
 }
 
-@media (max-width: 600px) {
+// במסך בינוני המייל מוסתר, כדי שכל הלשוניות ייכנסו בסרגל
+@media (max-width: 1200px) {
   .email {
     display: none;
+  }
+}
+
+// בטלפון רק האייקון של ההתנתקות מוצג, כדי שהסרגל ייכנס בשורה אחת
+@media (max-width: 600px) {
+  .label {
+    display: none;
+  }
+
+  button {
+    --mat-button-text-horizontal-padding: 8px;
+    --mat-button-text-icon-spacing: 0;
+    --mat-button-text-icon-offset: 0;
+    min-inline-size: 0;
   }
 }

@@ -1,20 +1,25 @@
+// המקום של החיפוש בסרגל הוא בגודל האייקון. השדה הפתוח מונח מעליו ומעל הלשוניות, ולא דוחף אותן.
 :host {
+  position: relative;
   display: block;
 }
 
 .search {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 6px;
-  inline-size: 220px;
-  padding: 6px 12px;
+  inline-size: 300px;
+  padding: 2px 4px 2px 12px;
   border-radius: 999px;
-  background: var(--app-page-background);
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
   color: var(--mat-sys-on-surface-variant);
-
-  &:focus-within {
-    outline: 2px solid var(--app-brand);
-  }
+  outline: 2px solid var(--app-brand);
+  transform: translateY(-50%);
 
   mat-icon {
     flex: none;
@@ -34,14 +39,30 @@
   }
 }
 
+.close {
+  --mat-icon-button-state-layer-size: 32px;
+  padding: 4px;
+}
+
 .detail {
   margin-inline-start: 4px;
   color: var(--mat-sys-on-surface-variant);
   font-size: 0.8125rem;
 }
 
+// בטלפון השדה הפתוח מכסה את כל השורה של הלוגו והפעולות (הסרגל הוא נקודת הייחוס).
+// 32px = הריווח העליון של הסרגל ועוד חצי מגובה הכפתורים, כלומר מרכז השורה
 @media (max-width: 600px) {
+  :host {
+    position: static;
+  }
+
   .search {
+    inset-block-start: 32px;
+    inset-inline: 12px;
     inline-size: auto;
+    // מכסה את כל הגובה של הכפתורים שבשורה
+    min-block-size: 48px;
+    box-sizing: border-box;
   }
 }

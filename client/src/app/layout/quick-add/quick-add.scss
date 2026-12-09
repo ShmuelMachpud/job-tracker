@@ -1,0 +1,13 @@
+// בטלפון רק ה־"+" מוצג, כדי שהסרגל ייכנס בשורה אחת
+@media (max-width: 600px) {
+  .label {
+    display: none;
+  }
+
+  button {
+    --mat-button-filled-horizontal-padding: 10px;
+    --mat-button-filled-icon-spacing: 0;
+    --mat-button-filled-icon-offset: 0;
+    min-inline-size: 0;
+  }
+}

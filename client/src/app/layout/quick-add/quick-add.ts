@@ -26,6 +26,7 @@ import {
 @Component({
   imports: [MatButtonModule, MatIconModule, MatMenuModule],
   selector: 'app-quick-add',
+  styleUrl: './quick-add.scss',
   templateUrl: './quick-add.html',
 })
 export class QuickAdd {
