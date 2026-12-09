@@ -19,6 +19,10 @@
     &.active {
       border-block-end-color: var(--app-brand);
       color: var(--app-brand);
+
+      .count {
+        background: #e6effc;
+      }
     }
 
     &:focus-visible {
@@ -26,4 +30,13 @@
       outline-offset: 2px;
     }
   }
+}
+
+// המספר ליד שם הלשונית, בתגית קטנה
+.count {
+  margin-inline-start: 4px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--mat-sys-surface-container-high);
+  font-size: 0.75rem;
 }

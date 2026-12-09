@@ -1,11 +1,19 @@
-import { IsoDate } from '../models/job-application';
+import { IsoDate, IsoDateTime } from '../models/job-application';
 
 /** התאריך של היום לפי השעון המקומי, בפורמט "2026-11-19". */
 export function todayIsoDate(): IsoDate {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
+  return localIsoDate(new Date());
+}
+
+/** היום שבו קרה רגע מסוים, לפי השעון המקומי. למשל שינוי סטטוס שנשמר עם שעה. */
+export function isoDateOf(dateTime: IsoDateTime): IsoDate {
+  return localIsoDate(new Date(dateTime));
+}
+
+function localIsoDate(date: Date): IsoDate {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
 
   return `${year}-${month}-${day}`;
 }
