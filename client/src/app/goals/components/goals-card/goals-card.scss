@@ -1,0 +1,66 @@
+:host {
+  display: block;
+}
+
+.goals {
+  padding: 12px 14px 14px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goal {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.label {
+  font-weight: 500;
+  font-size: 0.875rem;
+}
+
+.done {
+  color: #0f6e56;
+  font-size: 18px;
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+.reached mat-progress-bar {
+  --mat-progress-bar-active-indicator-color: #0f6e56;
+}
+
+.count,
+.hint {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.8125rem;
+}
+
+.hint {
+  margin: 0;
+}

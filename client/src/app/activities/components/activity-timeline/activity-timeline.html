@@ -20,9 +20,12 @@
         } @else {
           <div class="meta">
             <span class="type">{{ typeLabels[item.type] }}</span>
-            <span>·</span>
-            <span>{{ item.date | date: 'dd/MM/yyyy' }}</span>
+            @if (showDate()) {
+              <span>·</span>
+              <span>{{ item.date | date: 'dd/MM/yyyy' }}</span>
+            }
             @if (item.time) {
+              <span>·</span>
               <span>{{ item.time.slice(0, 5) }}</span>
             }
             @if (item.channel) {
@@ -31,14 +34,14 @@
             }
             @if (personName(item); as name) {
               <span>·</span>
-              <span>{{ name }}</span>
+              <a class="link" [routerLink]="['/people', item.personId]">{{ name }}</a>
             }
-            @if (organizationName(item); as organization) {
+            @if (organizationLink(item); as organization) {
               <span>·</span>
-              <span>{{ organization }}</span>
+              <a class="link" [routerLink]="organization.route">{{ organization.name }}</a>
             }
             @if (jobLabel(item); as job) {
-              <span class="job">{{ job }}</span>
+              <a class="job" [routerLink]="['/jobs', item.applicationId]">{{ job }}</a>
             }
           </div>
           @if (item.summary) {

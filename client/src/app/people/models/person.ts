@@ -12,6 +12,20 @@ export const PERSON_AFFILIATION_LABELS: Record<PersonAffiliation, string> = {
 };
 
 /**
+ * מצב החיבור בלינקדאין. מחושב מהפעולות מול האדם:
+ * "שלחתי בקשת התחברות" = נשלחה בקשה, "הבקשה התקבלה" = מחוברים.
+ */
+export const LINKEDIN_CONNECTIONS = ['none', 'requested', 'connected'] as const;
+
+export type LinkedInConnection = (typeof LINKEDIN_CONNECTIONS)[number];
+
+export const LINKEDIN_CONNECTION_LABELS: Record<LinkedInConnection, string> = {
+  none: 'לא מחוברים',
+  requested: 'נשלחה בקשה',
+  connected: 'מחוברים',
+};
+
+/**
  * אדם שדיברתי איתו, סביב משרה או בלי קשר למשרה. מקביל ל־Person בשרת.
  * מה הוא עשה במשרה מסוימת נשמר בתפקיד שלו במשרה (JobPerson), לא כאן.
  */

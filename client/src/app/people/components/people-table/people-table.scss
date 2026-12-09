@@ -48,6 +48,30 @@ td.mat-mdc-cell {
   inline-size: 110px;
 }
 
+.mat-column-connection {
+  inline-size: 120px;
+}
+
+// מצב החיבור כתגית קטנה: אפור לא מחוברים, צהוב נשלחה בקשה, ירוק מחוברים
+.connection {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+
+  &.requested {
+    background: #fff4d6;
+    color: #8a5a00;
+  }
+
+  &.connected {
+    background: #e1f5ee;
+    color: var(--app-brand-accent);
+  }
+}
+
 .mat-column-nextAction {
   inline-size: 30%;
 }
@@ -57,9 +81,10 @@ td.mat-mdc-cell {
   font-size: 0.8125rem;
 }
 
-// בטלפון מסתירים את "קשר אחרון", כדי שהטבלה לא תצא מהמסך
+// בטלפון מסתירים את "קשר אחרון" ואת "לינקדאין", כדי שהטבלה לא תצא מהמסך
 @media (max-width: 600px) {
-  .mat-column-lastContact {
+  .mat-column-lastContact,
+  .mat-column-connection {
     display: none;
   }
 }

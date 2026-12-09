@@ -1,0 +1,32 @@
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px 110px auto;
+  column-gap: 8px;
+  align-items: start;
+}
+
+// כפתור המחיקה מיושר לגובה של השדות
+.row > button {
+  margin-block-start: 8px;
+}
+
+.hint {
+  margin: 0 0 12px;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.875rem;
+}
+
+.error {
+  margin: 8px 0 0;
+  color: var(--mat-sys-error);
+}
+
+@media (max-width: 600px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) 80px;
+  }
+
+  .type {
+    grid-column: 1 / -1;
+  }
+}

@@ -38,16 +38,40 @@
                   (input)="onQueryInput($event)"
                 />
               </mat-form-field>
+
+              @if (industries().length > 0) {
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="kind-field">
+                  <mat-select
+                    [value]="industry()"
+                    placeholder="כל התחומים"
+                    aria-label="סינון לפי תחום"
+                    (selectionChange)="industry.set($event.value)"
+                  >
+                    <mat-option [value]="null">כל התחומים</mat-option>
+                    @for (option of industries(); track option) {
+                      <mat-option [value]="option">{{ option }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+              }
+
+              @if (filterActive()) {
+                <button matButton type="button" (click)="clearFilter()">נקה</button>
+              }
             </div>
           </div>
 
           @if (rows().length === 0) {
-            <p class="message">לא נמצאו חברות שמתאימות לחיפוש.</p>
+            <div class="message">
+              <p>לא נמצאו חברות שמתאימות לסינון.</p>
+              <button matButton="outlined" (click)="clearFilter()">נקה סינון</button>
+            </div>
           } @else {
             <app-catalog-table
               nameLabel="חברה"
               [rows]="rows()"
               [columns]="columns"
+              [(sort)]="sort"
               (rowSelected)="open($event)"
             />
           }

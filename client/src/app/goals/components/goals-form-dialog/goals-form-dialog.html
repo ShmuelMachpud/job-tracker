@@ -1,0 +1,65 @@
+<h2 mat-dialog-title>עריכת היעדים</h2>
+
+<form (ngSubmit)="save()" novalidate>
+  <mat-dialog-content>
+    <p class="hint">ההתקדמות נספרת מיומן הפעולות. שבוע מתחיל ביום ראשון.</p>
+
+    @for (goal of goals.controls; track goal; let i = $index) {
+      <div class="row" [formGroup]="goal">
+        <mat-form-field appearance="outline" class="type">
+          <mat-label>סוג פעולה</mat-label>
+          <mat-select formControlName="activityType" required>
+            @for (type of activityTypes; track type) {
+              <mat-option [value]="type">{{ activityTypeLabels[type] }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="target">
+          <mat-label>כמה</mat-label>
+          <input
+            matInput
+            type="number"
+            dir="ltr"
+            min="1"
+            [max]="maxTarget"
+            formControlName="target"
+            required
+          />
+          <mat-error>1 עד {{ maxTarget }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="period">
+          <mat-label>תקופה</mat-label>
+          <mat-select formControlName="period" required>
+            @for (period of periods; track period) {
+              <mat-option [value]="period">{{ periodLabels[period] }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <button matIconButton type="button" aria-label="מחיקת היעד" (click)="remove(i)">
+          <mat-icon>delete</mat-icon>
+        </button>
+      </div>
+    } @empty {
+      <p class="hint">אין יעדים.</p>
+    }
+
+    <button matButton type="button" (click)="add()">
+      <mat-icon>add</mat-icon>
+      הוספת יעד
+    </button>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions>
+    <button matButton type="button" mat-dialog-close>ביטול</button>
+    <button matButton="filled" type="submit" [disabled]="saving()">
+      {{ saving() ? 'שומר...' : 'שמירה' }}
+    </button>
+  </mat-dialog-actions>
+</form>

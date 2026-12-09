@@ -95,6 +95,9 @@ public class ApplicationService : IApplicationService
         if (application.PostingKind == PostingKind.Outreach)
             await LogOutreachAsync(application, request.OutreachSummary!);
 
+        if (application.Status == ApplicationStatus.Applied)
+            await LogSentCvAsync(application);
+
         return Result<JobApplication>.Success(await WithEmployerNameAsync(application));
     }
 
@@ -119,6 +122,37 @@ public class ApplicationService : IApplicationService
             )
         );
     }
+
+    /// <summary>
+    /// משרה שנוספה ישר כ"הוגש": ההגשה נרשמת כפעולה "שלחתי קו״ח" על המשרה, בתאריך ההגשה,
+    /// כדי שתיספר ביעדים במסך הראשי. הארגון הוא החברה המעסיקה, והערוץ לפי דרך ההגשה.
+    /// </summary>
+    private async Task LogSentCvAsync(JobApplication application)
+    {
+        await _activities.CreateAsync(
+            new ActivityRequest(
+                ActivityType.SentCv,
+                application.AppliedAt,
+                application.AppliedTime,
+                ChannelOf(application.ApplyMethod),
+                null,
+                null,
+                application.Id,
+                application.EmployerId,
+                null
+            )
+        );
+    }
+
+    /// <summary>הגשה באתר חיצוני, או בלי דרך הגשה: הערוץ לא ידוע.</summary>
+    private static ActivityChannel? ChannelOf(ApplyMethod? method) =>
+        method switch
+        {
+            ApplyMethod.EasyApply or ApplyMethod.LinkedInMessage => ActivityChannel.LinkedIn,
+            ApplyMethod.WhatsApp => ActivityChannel.WhatsApp,
+            ApplyMethod.Email => ActivityChannel.Email,
+            _ => null,
+        };
 
     public async Task<Result<JobApplication>> UpdateAsync(
         Guid id,
@@ -176,6 +210,22 @@ public class ApplicationService : IApplicationService
             Status = newStatus,
             History = [.. existing.History, new StatusChange(newStatus, now)],
             UpdatedAt = now,
+        };
+
+        return await SaveAsync(updated);
+    }
+
+    public async Task<Result<JobApplication>> SetNextActionAsync(Guid id, NextActionUpdate request)
+    {
+        var existing = await _repository.GetByIdAsync(id);
+        if (existing is null)
+            return Result<JobApplication>.NotFound();
+
+        var updated = existing with
+        {
+            NextAction = Clean(request.Action),
+            NextActionAt = request.At,
+            UpdatedAt = _time.GetUtcNow(),
         };
 
         return await SaveAsync(updated);

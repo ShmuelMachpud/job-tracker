@@ -36,26 +36,41 @@
 
 .item {
   display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 10px;
+  background: #ffffff;
+
+  &:hover {
+    background: #fffaf0;
+  }
+}
+
+.open {
+  display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  inline-size: 100%;
+  min-inline-size: 0;
   padding: 8px 10px;
   border: 0;
   border-radius: 10px;
-  background: #ffffff;
+  background: transparent;
   color: inherit;
   font: inherit;
   text-align: start;
   cursor: pointer;
 
-  &:hover {
-    background: #fffaf0;
-  }
-
   &:focus-visible {
     outline: 2px solid var(--app-brand);
     outline-offset: 2px;
   }
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .name {

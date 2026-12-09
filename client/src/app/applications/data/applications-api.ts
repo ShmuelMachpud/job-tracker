@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
+import { NextActionUpdate } from '../../activities/models/activity';
 import { ApplicationDetailsRequest } from '../models/application-details-request';
 import { ApplicationStatus } from '../models/application-status';
 import { CreateApplicationRequest } from '../models/create-application-request';
@@ -31,6 +32,11 @@ export class ApplicationsApi {
 
   changeStatus(id: string, status: ApplicationStatus): Observable<JobApplication> {
     return this.http.patch<JobApplication>(`${this.baseUrl}/${id}/status`, { status });
+  }
+
+  /** מחליף רק את הפעולה הבאה ואת התאריך שלה. */
+  setNextAction(id: string, update: NextActionUpdate): Observable<JobApplication> {
+    return this.http.patch<JobApplication>(`${this.baseUrl}/${id}/next-action`, update);
   }
 
   delete(id: string): Observable<void> {

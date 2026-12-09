@@ -34,23 +34,87 @@
         </mat-form-field>
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>מתאריך</mat-label>
-          <input
-            matInput
-            type="date"
-            [value]="filter().from"
-            (change)="setFilter({ from: inputValue($event) })"
-          />
+          <mat-label>מתי</mat-label>
+          <mat-select
+            [value]="filter().range"
+            (selectionChange)="setFilter({ range: $event.value })"
+          >
+            @for (range of ranges; track range) {
+              <mat-option [value]="range">{{ rangeLabels[range] }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        @if (filter().range === 'custom') {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>מתאריך</mat-label>
+            <input
+              matInput
+              type="date"
+              [value]="filter().from"
+              (change)="setFilter({ from: inputValue($event) })"
+            />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>עד תאריך</mat-label>
+            <input
+              matInput
+              type="date"
+              [value]="filter().to"
+              (change)="setFilter({ to: inputValue($event) })"
+            />
+          </mat-form-field>
+        }
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>אדם</mat-label>
+          <mat-select
+            [value]="filter().personId"
+            (selectionChange)="setFilter({ personId: $event.value })"
+          >
+            <mat-option [value]="null">כולם</mat-option>
+            @for (person of people.people(); track person.id) {
+              <mat-option [value]="person.id">{{ person.name }}</mat-option>
+            }
+          </mat-select>
         </mat-form-field>
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>עד תאריך</mat-label>
-          <input
-            matInput
-            type="date"
-            [value]="filter().to"
-            (change)="setFilter({ to: inputValue($event) })"
-          />
+          <mat-label>ארגון</mat-label>
+          <mat-select
+            [value]="filter().organizationId"
+            (selectionChange)="setFilter({ organizationId: $event.value })"
+          >
+            <mat-option [value]="null">כולם</mat-option>
+            @if (organizations.employers().length > 0) {
+              <mat-optgroup label="חברות">
+                @for (organization of organizations.employers(); track organization.id) {
+                  <mat-option [value]="organization.id">{{ organization.name }}</mat-option>
+                }
+              </mat-optgroup>
+            }
+            @if (organizations.agencies().length > 0) {
+              <mat-optgroup label="חברות השמה">
+                @for (organization of organizations.agencies(); track organization.id) {
+                  <mat-option [value]="organization.id">{{ organization.name }}</mat-option>
+                }
+              </mat-optgroup>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>משרה</mat-label>
+          <mat-select
+            [value]="filter().applicationId"
+            (selectionChange)="setFilter({ applicationId: $event.value })"
+          >
+            <mat-option [value]="null">כולן</mat-option>
+            @for (job of applications.applications(); track job.id) {
+              <mat-option [value]="job.id">{{ jobOption(job) }}</mat-option>
+            }
+          </mat-select>
         </mat-form-field>
 
         @if (filterActive()) {
@@ -79,12 +143,18 @@
                 מוצגות {{ visible().length }} מתוך {{ store.activities().length }}
               </p>
             }
-            <app-activity-timeline
-              [activities]="visible()"
-              [people]="people.people()"
-              [jobs]="applications.applications()"
-              [organizations]="organizations.all()"
-            />
+            @for (day of days(); track day.date) {
+              <section class="day" [attr.aria-label]="dayTitle(day.date)">
+                <h3 class="day-title">{{ dayTitle(day.date) }}</h3>
+                <app-activity-timeline
+                  [activities]="day.activities"
+                  [people]="people.people()"
+                  [jobs]="applications.applications()"
+                  [organizations]="organizations.all()"
+                  [showDate]="false"
+                />
+              </section>
+            }
           }
         }
       }

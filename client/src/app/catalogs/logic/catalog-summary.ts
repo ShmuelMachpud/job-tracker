@@ -1,36 +1,68 @@
-import { isClosed, reachedInterview } from '../../applications/logic/status-groups';
-import { JobApplication } from '../../applications/models/job-application';
+import {
+  gotResponse,
+  reachedInterview,
+  wasSubmitted,
+} from '../../applications/logic/status-groups';
+import { IsoDate, JobApplication } from '../../applications/models/job-application';
+import { SortState, sortBy } from '../../common/logic/sorting';
 import { Person } from '../../people/models/person';
+import { CatalogRow, NAME_COLUMN } from '../models/catalog-row';
 
-export interface JobCount {
-  total: number;
-  /** משרות שהתהליך בהן עוד לא נגמר. */
-  active: number;
-  /** משרות שהגיעו לראיון או הלאה. */
-  interviewed: number;
-}
-
-export const NO_JOBS: JobCount = { total: 0, active: 0, interviewed: 0 };
-
-/** כמה משרות מקושרות לכל חברה, חברת השמה או פלטפורמה. */
+/** כמה משרות מקושרות לכל ארגון, כחברה מעסיקה או כחברת השמה. */
 export function countJobsBy(
   applications: readonly JobApplication[],
-  field: 'employerId' | 'agencyId' | 'platformId',
-): Map<string, JobCount> {
-  const counts = new Map<string, JobCount>();
+  field: 'employerId' | 'agencyId',
+): Map<string, number> {
+  const counts = new Map<string, number>();
   for (const application of applications) {
     const id = application[field];
-    if (id === null) {
-      continue;
+    if (id !== null) {
+      counts.set(id, (counts.get(id) ?? 0) + 1);
     }
-    const current = counts.get(id) ?? NO_JOBS;
-    counts.set(id, {
-      total: current.total + 1,
-      active: current.active + (isClosed(application.status) ? 0 : 1),
-      interviewed: current.interviewed + (reachedInterview(application) ? 1 : 0),
-    });
   }
   return counts;
+}
+
+/** המספרים של פלטפורמה בטבלת ההשוואה. */
+export interface PlatformStats {
+  /** כמה משרות נמצאו בפלטפורמה. */
+  found: number;
+  submitted: number;
+  /** משרות שהגיעה בהן תגובה מהחברה, כמו במדד "אחוז תגובה". */
+  responses: number;
+  interviews: number;
+}
+
+export const NO_PLATFORM_STATS: PlatformStats = {
+  found: 0,
+  submitted: 0,
+  responses: 0,
+  interviews: 0,
+};
+
+/** המספרים של כל פלטפורמה, לפי המשרות שנמצאו בה. */
+export function statsByPlatform(
+  applications: readonly JobApplication[],
+): Map<string, PlatformStats> {
+  const stats = new Map<string, PlatformStats>();
+  for (const application of applications) {
+    if (application.platformId === null) {
+      continue;
+    }
+    const current = stats.get(application.platformId) ?? NO_PLATFORM_STATS;
+    stats.set(application.platformId, {
+      found: current.found + 1,
+      submitted: current.submitted + (wasSubmitted(application) ? 1 : 0),
+      responses: current.responses + (gotResponse(application) ? 1 : 0),
+      interviews: current.interviews + (reachedInterview(application) ? 1 : 0),
+    });
+  }
+  return stats;
+}
+
+/** אחוז התגובה מתוך המשרות שהוגשו. null כשלא הוגשה אף משרה. */
+export function responseRate(stats: PlatformStats): number | null {
+  return stats.submitted === 0 ? null : Math.round((stats.responses / stats.submitted) * 100);
 }
 
 /** כמה אנשים עובדים בכל ארגון. */
@@ -45,15 +77,38 @@ export function countPeopleByOrganization(people: readonly Person[]): Map<string
   return counts;
 }
 
-/** "3 משרות · 2 פעילות", או null כשאין. */
-export function jobsLabel(count: JobCount): string | null {
-  if (count.total === 0) {
+/** כמה חברות מעסיקות שונות עבדה כל חברת השמה איתן מולי, לפי המשרות. */
+export function countEmployersByAgency(
+  applications: readonly JobApplication[],
+): Map<string, number> {
+  const employers = new Map<string, Set<string>>();
+  for (const { agencyId, employerId } of applications) {
+    if (agencyId !== null && employerId !== null) {
+      employers.set(agencyId, (employers.get(agencyId) ?? new Set()).add(employerId));
+    }
+  }
+  return new Map([...employers].map(([id, set]) => [id, set.size]));
+}
+
+/** מספר לתצוגה בטבלה: null (מוצג "-") כשאין. */
+export function countLabel(count: number | undefined): string | null {
+  return count ? String(count) : null;
+}
+
+/** תאריך לתצוגה בטבלה: "19/11/2026". */
+export function dateLabel(date: IsoDate | undefined): string | null {
+  if (!date) {
     return null;
   }
-  const total = count.total === 1 ? 'משרה אחת' : `${count.total} משרות`;
-  const active =
-    count.active === 0 ? 'אין פעילות' : count.active === 1 ? 'פעילה אחת' : `${count.active} פעילות`;
-  return `${total} · ${active}`;
+  const [year, month, day] = date.split('-');
+  return `${day}/${month}/${year}`;
+}
+
+/** מיון שורות הטבלה לפי העמודה שנבחרה. */
+export function sortRows(rows: readonly CatalogRow[], sort: SortState): CatalogRow[] {
+  return sortBy(rows, sort, (row, column) =>
+    column === NAME_COLUMN ? row.name : (row.sortValues[column] ?? null),
+  );
 }
 
 /** אזהרה לפני מחיקה: מה יתנתק. null כשאין קישורים. */
