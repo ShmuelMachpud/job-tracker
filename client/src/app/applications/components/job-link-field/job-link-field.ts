@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -13,7 +13,11 @@ import { PlatformsStore } from '../../../catalogs/state/catalog-store';
 
 type ImportState = 'idle' | 'loading' | 'done' | 'error';
 
-/** "הדבק קישור": מבקש מהשרת הצעה, וממלא בה את השדות הריקים בטופס שקיבל. */
+/**
+ * שדה הקישור של המשרה, עם ייבוא מקישור: מבקש מהשרת הצעה וממלא בה את השדות הריקים בטופס.
+ * הייבוא רץ בלחיצה על "מלא פרטים", ב־Enter, ולבד כשמדביקים קישור לשדה.
+ * עובד גם בעריכה: שדה שכבר מולא לא נדרס.
+ */
 @Component({
   imports: [
     MatButtonModule,
@@ -22,22 +26,31 @@ type ImportState = 'idle' | 'loading' | 'done' | 'error';
     MatInputModule,
     ReactiveFormsModule,
   ],
-  selector: 'app-job-link-import',
-  styleUrl: './job-link-import.scss',
-  templateUrl: './job-link-import.html',
+  selector: 'app-job-link-field',
+  styleUrl: './job-link-field.scss',
+  templateUrl: './job-link-field.html',
 })
-export class JobLinkImport {
+export class JobLinkField {
   readonly form = input.required<ApplicationForm>();
+  readonly label = input.required<string>();
+  /** בפוסט ובפנייה אין דף משרה לקרוא, ולכן אין ייבוא. */
+  readonly importable = input(true);
 
   private readonly api = inject(JobExtractionApi);
   private readonly platforms = inject(PlatformsStore);
 
-  protected readonly link = new FormControl('', { nonNullable: true });
   protected readonly state = signal<ImportState>('idle');
   protected readonly message = signal<string | null>(null);
 
-  protected extract(): void {
-    const url = this.link.value.trim();
+  /** הדבקה של קישור מפעילה את הייבוא מיד, עם הטקסט שהודבק (השדה עוד לא התעדכן בו). */
+  protected onPaste(event: ClipboardEvent): void {
+    const pasted = event.clipboardData?.getData('text').trim() ?? '';
+    if (this.importable() && /^https?:\/\//i.test(pasted)) {
+      this.extract(pasted);
+    }
+  }
+
+  protected extract(url = this.form().controls.url.value.trim()): void {
     if (url === '') {
       this.finish('error', 'הדבק קודם קישור למשרה');
       return;
@@ -56,7 +69,7 @@ export class JobLinkImport {
         const details = filled.filter((label) => label !== 'קישור');
 
         if (details.length === 0) {
-          this.finish('error', 'לא מצאנו פרטים חדשים בדף. הקישור נשמר, ואת השאר אפשר למלא ידנית.');
+          this.finish('error', 'לא מצאנו פרטים חדשים בדף. את השאר אפשר למלא ידנית.');
         } else {
           this.finish('done', `מילאנו: ${details.join(', ')}. כדאי לעבור על הפרטים לפני השמירה.`);
         }

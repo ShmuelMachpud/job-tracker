@@ -221,37 +221,42 @@ export type MissingField = keyof ApplicationFormValue;
  * השדות שחובה למלא לפי סוג המשרה (ראו docs/spec-sources-recruiters.md). אותם חוקים כמו בשרת:
  * מודעה: קישור, חברה, תפקיד. פוסט: קישור, תפקיד ומפרסם. פנייה: המגייסת, וסיכום בפנייה חדשה.
  * דרך הגשה חובה כשהמשרה כבר הוגשה (לא בפנייה, שבה ממלאים אותה כשבאמת שולחים קורות חיים).
+ * מחזיר את כל שדות החובה, גם אלה שכבר מולאו (כדי לדעת איזה חלק בטופס לפתוח).
  */
-export function missingFields(
+export function requiredFields(
   value: ApplicationFormValue,
   status: ApplicationStatus,
   isNew: boolean,
 ): MissingField[] {
   const kind = value.postingKind;
-  const blank = (field: MissingField) => String(value[field] ?? '').trim() === '';
-  const missing: MissingField[] = [];
-  const require = (field: MissingField) => {
-    if (blank(field)) {
-      missing.push(field);
-    }
-  };
+  const required: MissingField[] = [];
 
-  if (kind !== 'outreach') require('role');
+  if (kind !== 'outreach') required.push('role');
 
   if (kind === 'listing') {
-    require('url');
-    require('employerName');
+    required.push('url', 'employerName');
   } else if (kind === 'post') {
-    require('url');
-    require('mainPersonId');
+    required.push('url', 'mainPersonId');
   } else if (kind === 'outreach') {
-    require('mainPersonId');
-    if (isNew) require('outreachSummary');
+    required.push('mainPersonId');
+    if (isNew) required.push('outreachSummary');
   }
 
   if (kind !== '' && kind !== 'outreach' && !isBeforeApplying(status)) {
-    require('applyMethod');
+    required.push('applyMethod');
   }
+
+  return required;
+}
+
+/** שדות החובה שעוד ריקים, ו"מי פרסם" כשהוא לא מתאים לשאר הטופס. */
+export function missingFields(
+  value: ApplicationFormValue,
+  status: ApplicationStatus,
+  isNew: boolean,
+): MissingField[] {
+  const blank = (field: MissingField) => String(value[field] ?? '').trim() === '';
+  const missing = requiredFields(value, status, isNew).filter(blank);
 
   if (publisherError(value) !== null) {
     missing.push('publisher');
