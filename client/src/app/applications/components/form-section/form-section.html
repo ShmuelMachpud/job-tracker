@@ -1,0 +1,17 @@
+<button
+  type="button"
+  class="header"
+  [attr.aria-expanded]="expanded()"
+  [attr.aria-controls]="contentId"
+  (click)="toggle()"
+>
+  <mat-icon aria-hidden="true">{{ expanded() ? 'expand_less' : 'expand_more' }}</mat-icon>
+  <span class="title">{{ title() }}</span>
+  @if (!expanded() && summary(); as text) {
+    <span class="summary">{{ text }}</span>
+  }
+</button>
+
+<div class="content" [id]="contentId" [hidden]="!expanded()">
+  <ng-content />
+</div>

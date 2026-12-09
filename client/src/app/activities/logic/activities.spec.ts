@@ -21,6 +21,16 @@ describe('sortActivities', () => {
 
     expect(result.map((a) => a.id)).toEqual(['same-day-late', 'same-day-early', 'old']);
   });
+
+  it('orders the same day by time, before the order they were recorded in', () => {
+    const result = sortActivities([
+      activity({ id: 'no-time', time: null, createdAt: '2026-11-10T20:00:00Z' }),
+      activity({ id: 'morning', time: '09:00:00', createdAt: '2026-11-10T19:00:00Z' }),
+      activity({ id: 'evening', time: '18:30:00', createdAt: '2026-11-10T08:00:00Z' }),
+    ]);
+
+    expect(result.map((a) => a.id)).toEqual(['evening', 'morning', 'no-time']);
+  });
 });
 
 describe('activitiesFor', () => {

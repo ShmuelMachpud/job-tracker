@@ -1,0 +1,20 @@
+:host {
+  display: block;
+  margin-block-end: 16px;
+}
+
+.link-field {
+  inline-size: 100%;
+}
+
+.import {
+  margin-inline: 8px;
+}
+
+mat-hint {
+  color: var(--app-brand-accent);
+
+  &.error {
+    color: var(--mat-sys-on-surface-variant);
+  }
+}

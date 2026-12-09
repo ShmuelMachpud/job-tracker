@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
   FormControl,
   FormGroup,
@@ -10,9 +11,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { HttpErrorResponse } from '@angular/common/http';
+import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 
 /** שדה בטופס של רשימה מנוהלת. */
@@ -26,6 +29,17 @@ export interface CatalogField {
   options?: readonly { value: string; label: string }[];
   /** שדה ברוחב מלא. */
   full?: boolean;
+  /**
+   * מתי השדה מוצג, לפי שאר הערכים (למשל עמוד קריירה רק לחברה מעסיקה).
+   * שדה מוסתר נשלח ריק. בלי תנאי, השדה תמיד מוצג.
+   */
+  visibleWhen?: (value: CatalogFormValue) => boolean;
+}
+
+/** פריט קיים עם אותו שם, להצגת אזהרה עם קישור אליו. */
+export interface CatalogDuplicate {
+  name: string;
+  link: string[];
 }
 
 /** ערכי הטופס: טקסט, או כן/לא לשדה toggle. */
@@ -42,6 +56,8 @@ export interface CatalogFormDialogData {
   delete?: () => Observable<unknown>;
   /** מה יקרה במחיקה, למשל "3 משרות יתנתקו ממנה". */
   deleteWarning?: string;
+  /** הפריט הקיים עם השם שהוקלד, אם יש (בלי הפריט שנערך). מוצג מתחת לשדה השם. */
+  duplicateOf?: (name: string) => CatalogDuplicate | null;
 }
 
 export type CatalogFormDialogResult = 'saved' | 'deleted';
@@ -60,7 +76,7 @@ const notBlank: ValidatorFn = (control) =>
 /**
  * חלון הוספה ועריכה לרשימה מנוהלת (חברה, חברת השמה, פלטפורמה).
  * השדות מוגדרים ברשימה, כך שאותו חלון משמש לכל הרשימות.
- * ערך טקסט ריק נשלח לשרת כ־null.
+ * ערך טקסט ריק, ושדה שמוסתר לפי שאר הערכים, נשלחים לשרת כ־null.
  */
 @Component({
   imports: [
@@ -68,9 +84,11 @@ const notBlank: ValidatorFn = (control) =>
     MatCheckboxModule,
     MatDialogModule,
     MatFormFieldModule,
+    MatIconModule,
     MatInputModule,
     MatSelectModule,
     ReactiveFormsModule,
+    RouterLink,
   ],
   selector: 'app-catalog-form-dialog',
   styleUrl: './catalog-form-dialog.scss',
@@ -86,6 +104,21 @@ export class CatalogFormDialog {
       this.data.fields.map((field) => [field.key, this.createControl(field)]),
     ) as Record<string, FormControl<string | boolean>>,
   );
+
+  private readonly value = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
+
+  /** השדות שמוצגים עכשיו, לפי התנאי של כל שדה. */
+  protected readonly visibleFields = computed(() => {
+    const value = this.value() as CatalogFormValue;
+    return this.data.fields.filter((field) => field.visibleWhen?.(value) ?? true);
+  });
+
+  protected readonly duplicate = computed(() => {
+    const name = this.value()['name'];
+    return typeof name === 'string' ? (this.data.duplicateOf?.(name) ?? null) : null;
+  });
 
   protected readonly busy = signal<BusyState>('idle');
   protected readonly confirmingDelete = signal(false);
@@ -112,10 +145,15 @@ export class CatalogFormDialog {
       return;
     }
 
+    const visible = new Set(this.visibleFields());
     const value: CatalogFormValue = {};
     for (const field of this.data.fields) {
       const raw = this.form.controls[field.key].value;
-      value[field.key] = typeof raw === 'boolean' ? raw : raw.trim() === '' ? null : raw.trim();
+      if (!visible.has(field)) {
+        value[field.key] = null;
+      } else {
+        value[field.key] = typeof raw === 'boolean' ? raw : raw.trim() === '' ? null : raw.trim();
+      }
     }
 
     this.start('saving');

@@ -22,6 +22,14 @@
             <h1>{{ agency.name }}</h1>
             <p class="subtitle">חברת השמה</p>
           </div>
+          <a
+            matButton="outlined"
+            routerLink="/activities"
+            [queryParams]="{ organizationId: agency.id }"
+          >
+            <mat-icon>event_note</mat-icon>
+            רישום פעולה
+          </a>
           <button matButton="outlined" type="button" (click)="edit(agency)">
             <mat-icon>edit</mat-icon>
             עריכה

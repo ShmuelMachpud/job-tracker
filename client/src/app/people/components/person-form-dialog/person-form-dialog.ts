@@ -2,17 +2,41 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import {
+  MAT_DIALOG_DATA,
+  MatDialog,
+  MatDialogModule,
+  MatDialogRef,
+} from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { Observable } from 'rxjs';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { RouterLink } from '@angular/router';
+import { catchError, map, Observable, of, switchMap } from 'rxjs';
+
+import {
+  ACTIVITY_CHANNEL_LABELS,
+  ACTIVITY_CHANNELS,
+  ACTIVITY_TYPE_LABELS,
+} from '../../../activities/models/activity';
+import { ActivitiesStore } from '../../../activities/state/activities-store';
 
 import { ApplicationsStore } from '../../../applications/state/applications-store';
 import { serverMessage } from '../../../catalogs/components/catalog-form-dialog/catalog-form-dialog';
 import { NameField } from '../../../catalogs/components/name-field/name-field';
 import { OrganizationsStore } from '../../../catalogs/state/catalog-store';
-import { createPersonForm, toFormValue, toPersonRequest } from '../../forms/person-form';
+import {
+  createFirstActivityForm,
+  createPersonForm,
+  FIRST_ACTIVITY_TYPES,
+  toFirstActivityRequest,
+  toFormValue,
+  toPersonRequest,
+} from '../../forms/person-form';
+import { DUPLICATE_BY_LABELS, findPersonDuplicates } from '../../logic/person-duplicates';
 import { countJobsByPerson, jobCountFor } from '../../logic/person-summary';
 import {
   PERSON_AFFILIATION_LABELS,
@@ -39,15 +63,23 @@ export type PersonFormDialogResult =
 
 type BusyState = 'idle' | 'saving' | 'deleting';
 
+/**
+ * הוספה ועריכה של אדם.
+ * כשהשם או הלינקדאין כבר קיימים אצל אדם אחר, מוצגת אזהרה עם קישור אליו (השמירה לא נחסמת).
+ * באדם חדש אפשר לרשום מיד גם פעולה ראשונה מולו, כי אדם חדש כמעט תמיד מתווסף בגלל פעולה.
+ */
 @Component({
   imports: [
     MatButtonModule,
+    MatCheckboxModule,
     MatDialogModule,
     MatFormFieldModule,
+    MatIconModule,
     MatInputModule,
     MatSelectModule,
     NameField,
     ReactiveFormsModule,
+    RouterLink,
   ],
   selector: 'app-person-form-dialog',
   styleUrl: './person-form-dialog.scss',
@@ -55,7 +87,10 @@ type BusyState = 'idle' | 'saving' | 'deleting';
 })
 export class PersonFormDialog {
   private readonly store = inject(PeopleStore);
+  private readonly activities = inject(ActivitiesStore);
   private readonly applications = inject(ApplicationsStore);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
   protected readonly organizations = inject(OrganizationsStore);
   private readonly dialogRef =
     inject<MatDialogRef<PersonFormDialog, PersonFormDialogResult>>(MatDialogRef);
@@ -65,6 +100,7 @@ export class PersonFormDialog {
   protected readonly existing = this.data.person;
 
   protected readonly form = createPersonForm(inject(NonNullableFormBuilder));
+  protected readonly firstActivity = createFirstActivityForm(inject(NonNullableFormBuilder));
   protected readonly affiliations = PERSON_AFFILIATIONS;
   protected readonly affiliationLabels = PERSON_AFFILIATION_LABELS;
 
@@ -72,6 +108,32 @@ export class PersonFormDialog {
   protected readonly affiliation = toSignal(this.form.controls.affiliation.valueChanges, {
     initialValue: this.form.controls.affiliation.value,
   });
+
+  protected readonly firstActivityTypes = FIRST_ACTIVITY_TYPES;
+  protected readonly activityTypeLabels = ACTIVITY_TYPE_LABELS;
+  protected readonly channels = ACTIVITY_CHANNELS;
+  protected readonly channelLabels = ACTIVITY_CHANNEL_LABELS;
+
+  private readonly value = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
+
+  protected readonly duplicateLabels = DUPLICATE_BY_LABELS;
+
+  /** אנשים קיימים עם אותו שם או אותו לינקדאין. */
+  protected readonly duplicates = computed(() => {
+    const { name, linkedIn } = this.value();
+    return findPersonDuplicates(
+      this.store.people(),
+      { name: name ?? '', linkedIn: linkedIn ?? '' },
+      this.existing?.id ?? null,
+    );
+  });
+
+  protected readonly firstActivityEnabled = toSignal(
+    this.firstActivity.controls.enabled.valueChanges,
+    { initialValue: false },
+  );
 
   protected readonly busy = signal<BusyState>('idle');
   protected readonly confirmingDelete = signal(false);
@@ -101,6 +163,7 @@ export class PersonFormDialog {
 
   constructor() {
     this.organizations.ensureLoaded();
+    this.store.ensureLoaded();
     const existing = this.existing;
     if (existing) {
       this.form.setValue(toFormValue(existing, this.organizations.nameOf(existing.organizationId)));
@@ -123,7 +186,7 @@ export class PersonFormDialog {
     const existing = this.existing;
     const save$: Observable<Person> = existing
       ? this.store.update(existing.id, request)
-      : this.store.create(request);
+      : this.store.create(request).pipe(switchMap((person) => this.addFirstActivity(person)));
     const kind = existing ? 'updated' : 'created';
 
     this.start('saving');
@@ -134,6 +197,33 @@ export class PersonFormDialog {
           serverMessage(error) ?? 'השמירה נכשלה. הפרטים שמילאת נשמרו בחלון, אפשר לנסות שוב.',
         ),
     });
+  }
+
+  /** הקישור לאדם הקיים סוגר את החלון (וגם חלון משרה שמתחתיו, אם נפתח ממנו) ועובר לעמוד שלו. */
+  protected openExisting(): void {
+    this.dialog.closeAll();
+  }
+
+  /**
+   * רושם את הפעולה הראשונה, אם ביקשו. אם היא נכשלת, האדם כבר נשמר:
+   * החלון נסגר כרגיל, ומוצגת הודעה שאת הפעולה צריך לרשום שוב בעמוד שלו.
+   */
+  private addFirstActivity(person: Person): Observable<Person> {
+    const request = toFirstActivityRequest(this.firstActivity.getRawValue(), person);
+    if (!request) {
+      return of(person);
+    }
+    return this.activities.create(request).pipe(
+      map(() => person),
+      catchError(() => {
+        this.snackBar.open(
+          `${person.name} נשמר, אבל הפעולה הראשונה לא נשמרה. אפשר לרשום אותה בעמוד שלו.`,
+          'סגור',
+          { duration: 6000 },
+        );
+        return of(person);
+      }),
+    );
   }
 
   /** לחיצה ראשונה מבקשת אישור (ואומרת כמה משרות יתנתקו), לחיצה שנייה מוחקת. */

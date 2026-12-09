@@ -11,6 +11,7 @@ import {
   ApplicationFormDialogResult,
 } from '../../applications/components/application-form-dialog/application-form-dialog';
 import { CatalogDialogs } from '../../catalogs/state/catalog-dialogs';
+import { prefillParamsFromUrl } from '../../activities/logic/activity-prefill';
 import {
   PersonFormDialog,
   PersonFormDialogData,
@@ -19,7 +20,8 @@ import {
 
 /**
  * כפתור ה"+" בסרגל העליון: הוספה של משרה, אדם, ארגון או פעולה, מכל מסך.
- * משרה ואדם חדשים נפתחים בעמוד שלהם מיד אחרי השמירה. פעולה נרשמת בעמוד הפעולות.
+ * משרה ואדם חדשים נפתחים בעמוד שלהם מיד אחרי השמירה. פעולה נרשמת בעמוד הפעולות,
+ * ומתוך עמוד של אדם, משרה או ארגון הטופס שם כבר ממולא בו.
  */
 @Component({
   imports: [MatButtonModule, MatIconModule, MatMenuModule],
@@ -67,6 +69,8 @@ export class QuickAdd {
   }
 
   protected addActivity(): void {
-    this.router.navigate(['/activities']);
+    this.router.navigate(['/activities'], {
+      queryParams: prefillParamsFromUrl(this.router.url),
+    });
   }
 }

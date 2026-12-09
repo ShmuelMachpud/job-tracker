@@ -1,4 +1,4 @@
-import { Component, computed, inject, Signal, signal } from '@angular/core';
+import { Component, computed, effect, inject, Signal, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -20,6 +20,14 @@ import {
   publisherError,
   toDetailsRequest,
 } from '../../forms/application-form';
+import {
+  filledCount,
+  FORM_SECTION_LABELS,
+  FORM_SECTIONS,
+  FormSection as FormSectionName,
+  sectionsWithErrors,
+  sectionsWithRequired,
+} from '../../forms/application-form-sections';
 import { isBeforeApplying } from '../../logic/status-groups';
 import {
   APPLIED_TO_LABELS,
@@ -47,7 +55,8 @@ import {
 } from '../../models/job-application';
 import { ApplicationsStore } from '../../state/applications-store';
 import { ActivitiesStore } from '../../../activities/state/activities-store';
-import { JobLinkImport } from '../job-link-import/job-link-import';
+import { FormSection } from '../form-section/form-section';
+import { JobLinkField } from '../job-link-field/job-link-field';
 import { StatusBadge } from '../status-badge/status-badge';
 import { PersonPicker } from '../../../people/components/person-picker/person-picker';
 
@@ -64,9 +73,15 @@ export type ApplicationFormDialogResult =
 
 type BusyState = 'idle' | 'saving' | 'deleting';
 
+/**
+ * הוספה ועריכה של משרה. השדות מחולקים לחלקים: הבסיס תמיד פתוח, ושאר החלקים
+ * (אנשים וארגונים, הגשה, פרטי המשרה, המשך) מקופלים ונפתחים בלחיצה.
+ * חלק שיש בו שדה חובה לפי הסוג נפתח לבד, וכך גם חלק עם שגיאה אחרי ניסיון שמירה.
+ */
 @Component({
   imports: [
-    JobLinkImport,
+    FormSection,
+    JobLinkField,
     MatButtonModule,
     MatButtonToggleModule,
     MatDialogModule,
@@ -196,6 +211,23 @@ export class ApplicationFormDialog {
     return isBeforeApplying(this.status()) ? 'שעת שמירה' : 'שעת הגשה';
   });
 
+  protected readonly sectionLabels = FORM_SECTION_LABELS;
+
+  /** החלקים הפתוחים. בהתחלה כולם סגורים (חוץ מאלה שיש בהם שדה חובה). */
+  private readonly openSections = signal<ReadonlySet<FormSectionName>>(new Set());
+
+  /** בכותרת של כל חלק: כמה שדות מולאו בו, כדי שחלק סגור לא ייראה ריק. */
+  protected readonly sectionSummaries = computed(() => {
+    this.value();
+    const value = this.form.getRawValue();
+    return Object.fromEntries(
+      FORM_SECTIONS.map((section) => {
+        const count = filledCount(value, section);
+        return [section, count > 0 ? `מולאו ${count}` : null];
+      }),
+    ) as Record<FormSectionName, string | null>;
+  });
+
   protected readonly busy = signal<BusyState>('idle');
   protected readonly confirmingDelete = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -229,6 +261,48 @@ export class ApplicationFormDialog {
     }
     this.followPlatformAndKind();
     this.followPublisher();
+    this.openRequiredSections();
+  }
+
+  protected isOpen(section: FormSectionName): boolean {
+    return this.openSections().has(section);
+  }
+
+  protected setOpen(section: FormSectionName, open: boolean): void {
+    this.openSections.update((current) => {
+      const next = new Set(current);
+      if (open) {
+        next.add(section);
+      } else {
+        next.delete(section);
+      }
+      return next;
+    });
+  }
+
+  /** פותח חלקים (בלי לסגור אחרים). */
+  private open(sections: readonly FormSectionName[]): void {
+    for (const section of sections) {
+      this.setOpen(section, true);
+    }
+  }
+
+  /**
+   * כשהסוג או הסטטוס הופכים שדה בחלק מקופל לחובה, החלק נפתח לבד.
+   * אפשר לסגור אותו שוב; הוא ייפתח מחדש רק כשהחובה משתנה.
+   */
+  private openRequiredSections(): void {
+    const required = computed(
+      () => {
+        this.value();
+        return sectionsWithRequired(this.form.getRawValue(), this.status(), this.existing === null);
+      },
+      { equal: (a, b) => a.join() === b.join() },
+    );
+    effect(() => {
+      const sections = required();
+      untracked(() => this.open(sections));
+    });
   }
 
   /**
@@ -320,6 +394,7 @@ export class ApplicationFormDialog {
     }
     if (this.form.invalid || missing.length > 0) {
       this.form.markAllAsTouched();
+      this.open(sectionsWithErrors(this.form));
       this.error.set(missing.length > 0 ? 'חסרים שדות חובה, הם מסומנים באדום.' : null);
       return;
     }

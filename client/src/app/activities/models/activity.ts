@@ -1,4 +1,9 @@
-import { IsoDate, IsoDateTime, JobApplication } from '../../applications/models/job-application';
+import {
+  IsoDate,
+  IsoDateTime,
+  IsoTime,
+  JobApplication,
+} from '../../applications/models/job-application';
 import { Person } from '../../people/models/person';
 
 export const ACTIVITY_TYPES = [
@@ -72,6 +77,8 @@ export interface Activity {
   id: string;
   type: ActivityType;
   date: IsoDate;
+  /** השעה ביום. null = לא ידועה (פעולות מלפני שהשדה נוסף). */
+  time: IsoTime | null;
   /** null = לא צוין. */
   channel: ActivityChannel | null;
   /** חובה רק בפעולה מסוג "אחר". */
@@ -92,6 +99,7 @@ export interface NextActionUpdate {
 export interface ActivityRequest {
   type: ActivityType;
   date: IsoDate;
+  time: IsoTime | null;
   channel: ActivityChannel | null;
   summary: string | null;
   personId: string | null;

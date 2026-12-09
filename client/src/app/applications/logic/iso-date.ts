@@ -1,8 +1,8 @@
 import { IsoDate, IsoDateTime } from '../models/job-application';
 
 /** התאריך של היום לפי השעון המקומי, בפורמט "2026-11-19". */
-export function todayIsoDate(): IsoDate {
-  return localIsoDate(new Date());
+export function todayIsoDate(now = new Date()): IsoDate {
+  return localIsoDate(now);
 }
 
 /** היום שבו קרה רגע מסוים, לפי השעון המקומי. למשל שינוי סטטוס שנשמר עם שעה. */

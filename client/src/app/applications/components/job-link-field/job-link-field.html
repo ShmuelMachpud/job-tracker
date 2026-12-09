@@ -1,0 +1,36 @@
+<mat-form-field appearance="outline" subscriptSizing="dynamic" class="link-field">
+  <mat-label>{{ label() }}</mat-label>
+  <input
+    matInput
+    type="url"
+    dir="ltr"
+    placeholder="https://"
+    [formControl]="form().controls.url"
+    (paste)="onPaste($event)"
+    (keydown.enter)="$event.preventDefault(); importable() && extract()"
+  />
+  @if (importable()) {
+    <button
+      matSuffix
+      matButton="tonal"
+      type="button"
+      class="import"
+      [disabled]="state() === 'loading'"
+      (click)="extract()"
+    >
+      <mat-icon>auto_fix_high</mat-icon>
+      {{ state() === 'loading' ? 'קורא את הדף...' : 'מלא פרטים' }}
+    </button>
+  }
+  <mat-error>חובה להדביק את הקישור</mat-error>
+  @if (message(); as text) {
+    <mat-hint
+      [class.error]="state() === 'error'"
+      [attr.role]="state() === 'error' ? 'alert' : 'status'"
+    >
+      {{ text }}
+    </mat-hint>
+  } @else if (importable()) {
+    <mat-hint>הדבקת קישור ממלאת לבד את הפרטים שעוד ריקים</mat-hint>
+  }
+</mat-form-field>

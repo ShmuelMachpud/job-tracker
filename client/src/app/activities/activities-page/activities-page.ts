@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -25,6 +25,7 @@ import {
   isActivityFilterActive,
   OrganizationsOf,
 } from '../logic/activities';
+import { ActivityPrefill } from '../logic/activity-prefill';
 import { ACTIVITY_TYPE_LABELS, ACTIVITY_TYPES } from '../models/activity';
 import { ActivitiesStore } from '../state/activities-store';
 
@@ -32,6 +33,8 @@ import { ActivitiesStore } from '../state/activities-store';
  * יומן הפעולות המרכזי: כל הפעולות, מקובצות לפי יום, החדשה למעלה.
  * סינון לפי סוג, טווח תאריכים, אדם, ארגון ומשרה. ברירת המחדל: כל הזמנים.
  * כאן אפשר לרשום גם פעולה מול ארגון, או בלי אדם ובלי משרה.
+ * כשנכנסים מעמוד של אדם, משרה או ארגון (כפתור ההוספה), הכתובת מביאה אותו,
+ * למשל /activities?personId=..., והטופס ממלא אותו מראש.
  */
 @Component({
   imports: [
@@ -49,6 +52,11 @@ import { ActivitiesStore } from '../state/activities-store';
   templateUrl: './activities-page.html',
 })
 export class ActivitiesPage implements OnInit {
+  /** מגיעים מהכתובת (?personId=...&applicationId=...&organizationId=...). */
+  readonly personId = input<string>();
+  readonly applicationId = input<string>();
+  readonly organizationId = input<string>();
+
   protected readonly store = inject(ActivitiesStore);
   protected readonly people = inject(PeopleStore);
   protected readonly applications = inject(ApplicationsStore);
@@ -60,6 +68,19 @@ export class ActivitiesPage implements OnInit {
   protected readonly rangeLabels = ACTIVITY_RANGE_LABELS;
 
   protected readonly today = todayIsoDate();
+
+  protected readonly prefill = computed<ActivityPrefill>(() => ({
+    personId: this.personId() ?? null,
+    applicationId: this.applicationId() ?? null,
+    organizationId: this.organizationId() ?? null,
+  }));
+
+  /** הטופס ממלא מראש מתוך הרשימות, ולכן מוצג רק אחרי שכולן סיימו להיטען. */
+  protected readonly formReady = computed(() =>
+    [this.people, this.applications, this.organizations].every(
+      (store) => store.loadState() !== 'idle' && store.loadState() !== 'loading',
+    ),
+  );
 
   protected readonly filter = signal<ActivityFilter>(EMPTY_ACTIVITY_FILTER);
   protected readonly filterActive = computed(() => isActivityFilterActive(this.filter()));

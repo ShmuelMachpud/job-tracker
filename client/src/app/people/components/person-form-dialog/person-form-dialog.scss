@@ -9,6 +9,37 @@
   grid-column: 1 / -1;
 }
 
+.duplicates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-block: -8px 16px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  // אותו כתום של התראות במסך הראשי
+  background: #faeeda;
+  color: #633806;
+  font-size: 0.875rem;
+
+  mat-icon {
+    flex: none;
+    font-size: 20px;
+    inline-size: 20px;
+    block-size: 20px;
+  }
+
+  a {
+    color: inherit;
+    font-weight: 500;
+  }
+}
+
+.first-activity {
+  padding-block: 8px;
+  border-block-start: 1px solid var(--mat-sys-outline-variant);
+}
+
 .error {
   margin: 0;
   color: var(--mat-sys-error);

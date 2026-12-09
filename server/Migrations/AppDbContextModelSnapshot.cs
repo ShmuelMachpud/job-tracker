@@ -70,6 +70,9 @@ namespace Server.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<TimeOnly?>("Time")
+                        .HasColumnType("time without time zone");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(30)
