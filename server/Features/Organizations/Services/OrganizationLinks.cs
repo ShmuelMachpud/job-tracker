@@ -22,10 +22,14 @@ public class OrganizationLinks
         _time = time;
     }
 
-    public Task ValidateCompanyAsync(Dictionary<string, string[]> errors, Guid? id, string? name) =>
+    public Task ValidateEmployerAsync(
+        Dictionary<string, string[]> errors,
+        Guid? id,
+        string? name
+    ) =>
         ValidateAsync(
             errors,
-            "companyId",
+            "employerId",
             "החברה לא נמצאה. ייתכן שנמחקה",
             "השם של החברה",
             id,
@@ -56,7 +60,7 @@ public class OrganizationLinks
             name
         );
 
-    public Task<Guid?> ResolveCompanyAsync(Guid? id, string? name) =>
+    public Task<Guid?> ResolveEmployerAsync(Guid? id, string? name) =>
         ResolveAsync(id, name, OrganizationType.Employer);
 
     public Task<Guid?> ResolveAgencyAsync(Guid? id, string? name) =>

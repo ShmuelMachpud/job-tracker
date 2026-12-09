@@ -33,12 +33,23 @@ export interface JobPerson {
   role: JobRole;
 }
 
+/** מי פרסם את המשרה. מקביל ל־JobPublisher בשרת. */
+export const JOB_PUBLISHERS = ['employer', 'agency', 'person'] as const;
+
+export type JobPublisher = (typeof JOB_PUBLISHERS)[number];
+
+export const JOB_PUBLISHER_LABELS: Record<JobPublisher, string> = {
+  employer: 'החברה',
+  agency: 'חברת ההשמה',
+  person: 'אדם',
+};
+
 export interface JobApplication {
   id: string;
-  /** null = חברה לא ידועה. */
-  companyId: string | null;
+  /** החברה המעסיקה. null = חברה לא ידועה. */
+  employerId: string | null;
   /** שם החברה לתצוגה, כפי שהשרת החזיר אותו. */
-  companyName: string | null;
+  employerName: string | null;
   role: string;
   appliedAt: IsoDate;
   /** שעת ההגשה לפי שעון ישראל, אם ידועה. */
@@ -47,6 +58,8 @@ export interface JobApplication {
   platformId: string | null;
   /** חברת ההשמה שדרכה המשרה מתנהלת, אם יש. */
   agencyId: string | null;
+  /** מי פרסם את המשרה. null = לא ידוע. */
+  publisher: JobPublisher | null;
   /** הקישור שבו מצאתי את המשרה: המודעה, הפוסט, או קישור שהמגייסת שלחה. */
   url: string | null;
   postingKind: PostingKind | null;

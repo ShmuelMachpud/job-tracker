@@ -95,7 +95,7 @@ public class ApplicationService : IApplicationService
         if (application.PostingKind == PostingKind.Outreach)
             await LogOutreachAsync(application, request.OutreachSummary!);
 
-        return Result<JobApplication>.Success(await WithCompanyNameAsync(application));
+        return Result<JobApplication>.Success(await WithEmployerNameAsync(application));
     }
 
     /// <summary>
@@ -191,13 +191,17 @@ public class ApplicationService : IApplicationService
     ) =>
         application with
         {
-            CompanyId = await _links.ResolveCompanyAsync(details.CompanyId, details.CompanyName),
+            EmployerId = await _links.ResolveEmployerAsync(
+                details.EmployerId,
+                details.EmployerName
+            ),
             // בפנייה התפקיד לא תמיד ידוע. כמו במודעה שלא חשפה אותו, נרשם "לא צוין"
             Role = Clean(details.Role) ?? NotSpecified,
             AppliedAt = appliedAt,
             AppliedTime = details.AppliedTime,
             PlatformId = details.PlatformId,
             AgencyId = await _links.ResolveAgencyAsync(details.AgencyId, details.AgencyName),
+            Publisher = details.Publisher,
             Url = Clean(details.Url),
             PostingKind = details.PostingKind,
             ApplyMethod = details.ApplyMethod,
@@ -222,10 +226,10 @@ public class ApplicationService : IApplicationService
             UpdatedAt = now,
         };
 
-    private async Task<JobApplication> WithCompanyNameAsync(JobApplication application) =>
+    private async Task<JobApplication> WithEmployerNameAsync(JobApplication application) =>
         application with
         {
-            CompanyName = application.CompanyId is { } id
+            EmployerName = application.EmployerId is { } id
                 ? (await _organizations.GetByIdAsync(id))?.Name
                 : null,
         };
@@ -260,7 +264,7 @@ public class ApplicationService : IApplicationService
     {
         var saved = await _repository.UpdateAsync(application);
         return saved
-            ? Result<JobApplication>.Success(await WithCompanyNameAsync(application))
+            ? Result<JobApplication>.Success(await WithEmployerNameAsync(application))
             : Result<JobApplication>.NotFound();
     }
 
@@ -273,7 +277,7 @@ public class ApplicationService : IApplicationService
 
         if (request.PostingKind != PostingKind.Outreach || Clean(request.Role) is not null)
             ValidateName(errors, "role", request.Role, "תפקיד");
-        await _links.ValidateCompanyAsync(errors, request.CompanyId, request.CompanyName);
+        await _links.ValidateEmployerAsync(errors, request.EmployerId, request.EmployerName);
         await _links.ValidateAgencyAsync(errors, request.AgencyId, request.AgencyName);
 
         Platform? platform = null;
@@ -285,6 +289,7 @@ public class ApplicationService : IApplicationService
         }
 
         ValidatePosting(errors, request, status, platform);
+        ValidatePublisher(errors, request);
 
         var people = request.People ?? [];
         if (people.Any(p => p.PersonId is null))
@@ -353,8 +358,8 @@ public class ApplicationService : IApplicationService
             case PostingKind.Listing:
                 if (Clean(request.Url) is null)
                     errors["url"] = ["חובה להדביק את הקישור למודעה"];
-                if (!OrganizationLinks.HasValue(request.CompanyId, request.CompanyName))
-                    errors["companyId"] = ["במודעה חובה למלא חברה"];
+                if (!OrganizationLinks.HasValue(request.EmployerId, request.EmployerName))
+                    errors["employerId"] = ["במודעה חובה למלא חברה"];
                 if (
                     request.ApplyMethod
                     is not (null or ApplyMethod.EasyApply or ApplyMethod.ExternalSite)
@@ -379,6 +384,33 @@ public class ApplicationService : IApplicationService
 
         if (applied && kind != PostingKind.Outreach && request.ApplyMethod is null)
             errors.TryAdd("applyMethod", ["חובה לבחור איך הגשת"]);
+    }
+
+    /// <summary>
+    /// המפרסם צריך להתאים לשאר הפרטים: "אדם" אם ורק אם יש במשרה אדם בתפקיד "מפרסם",
+    /// והחברה או חברת ההשמה רק כשהן נבחרו.
+    /// </summary>
+    private static void ValidatePublisher(
+        Dictionary<string, string[]> errors,
+        ApplicationDetailsRequest request
+    )
+    {
+        var hasPublisherPerson = (request.People ?? []).Any(p => p.Role == JobRole.Publisher);
+
+        if (hasPublisherPerson && request.Publisher != JobPublisher.Person)
+            errors["publisher"] = ["יש במשרה אדם בתפקיד מפרסם, ולכן המפרסם הוא אדם"];
+        else if (request.Publisher == JobPublisher.Person && !hasPublisherPerson)
+            errors["publisher"] = ["בחר מי מהאנשים במשרה פרסם אותה, בתפקיד מפרסם"];
+        else if (
+            request.Publisher == JobPublisher.Employer
+            && !OrganizationLinks.HasValue(request.EmployerId, request.EmployerName)
+        )
+            errors["publisher"] = ["המפרסם הוא החברה, אבל לא נבחרה חברה"];
+        else if (
+            request.Publisher == JobPublisher.Agency
+            && !OrganizationLinks.HasValue(request.AgencyId, request.AgencyName)
+        )
+            errors["publisher"] = ["המפרסם הוא חברת ההשמה, אבל לא נבחרה חברת השמה"];
     }
 
     /// <summary>הגשה בהודעה, בוואטסאפ או במייל: שומרים גם לאן נשלחו קורות החיים.</summary>

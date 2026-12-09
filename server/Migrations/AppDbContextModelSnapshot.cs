@@ -114,14 +114,14 @@ namespace Server.Migrations
                     b.Property<string>("ApplyUrl")
                         .HasColumnType("text");
 
-                    b.Property<Guid?>("CompanyId")
-                        .HasColumnType("uuid");
-
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Description")
                         .HasColumnType("text");
+
+                    b.Property<Guid?>("EmployerId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("History")
                         .IsRequired()
@@ -143,6 +143,10 @@ namespace Server.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<string>("PostingKind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Publisher")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
@@ -173,7 +177,7 @@ namespace Server.Migrations
 
                     b.HasIndex("AgencyId");
 
-                    b.HasIndex("CompanyId");
+                    b.HasIndex("EmployerId");
 
                     b.HasIndex("PlatformId");
 
@@ -372,7 +376,7 @@ namespace Server.Migrations
 
                     b.HasOne("Server.Features.Organizations.Entities.Organization", null)
                         .WithMany()
-                        .HasForeignKey("CompanyId")
+                        .HasForeignKey("EmployerId")
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Server.Features.Catalogs.Entities.Platform", null)

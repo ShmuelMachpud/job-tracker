@@ -3,30 +3,30 @@ import { jobLink, jobSubtitle, jobTitle } from './job-labels';
 
 describe('jobTitle', () => {
   it('uses the company when it is known', () => {
-    expect(jobTitle(job({ companyName: 'Wix', role: 'Backend' }), 'Dana')).toBe('Wix');
+    expect(jobTitle(job({ employerName: 'Wix', role: 'Backend' }), 'Dana')).toBe('Wix');
   });
 
   it('uses the role and the person when the company is not specified', () => {
-    const application = job({ companyName: ' לא צוין ', role: 'Backend Node.js' });
+    const application = job({ employerName: ' לא צוין ', role: 'Backend Node.js' });
 
     expect(jobTitle(application, 'Or Cohen')).toBe('Backend Node.js · דרך Or Cohen');
     expect(jobTitle(application)).toBe('Backend Node.js');
   });
 
   it('says there are no details when both company and role are not specified', () => {
-    expect(jobTitle(job({ companyName: 'לא צוין', role: 'לא צוין' }), 'Or Cohen')).toBe(
+    expect(jobTitle(job({ employerName: 'לא צוין', role: 'לא צוין' }), 'Or Cohen')).toBe(
       'משרה בלי פרטים · דרך Or Cohen',
     );
   });
 
   it('says the company is unknown when there is none', () => {
-    expect(jobSubtitle(job({ companyId: null, companyName: null, role: 'Backend' }))).toBe(
+    expect(jobSubtitle(job({ employerId: null, employerName: null, role: 'Backend' }))).toBe(
       'חברה לא ידועה',
     );
   });
 
   it('keeps a company that only mentions "not specified" inside a longer name', () => {
-    expect(jobTitle(job({ companyName: 'ארגון ביטחוני (לא צוין)' }))).toBe(
+    expect(jobTitle(job({ employerName: 'ארגון ביטחוני (לא צוין)' }))).toBe(
       'ארגון ביטחוני (לא צוין)',
     );
   });
@@ -34,8 +34,8 @@ describe('jobTitle', () => {
 
 describe('jobSubtitle', () => {
   it('shows the role, or that the company is unknown when the role is already the title', () => {
-    expect(jobSubtitle(job({ companyName: 'Wix', role: 'Backend' }))).toBe('Backend');
-    expect(jobSubtitle(job({ companyName: 'לא צוין', role: 'Backend' }))).toBe('חברה לא ידועה');
+    expect(jobSubtitle(job({ employerName: 'Wix', role: 'Backend' }))).toBe('Backend');
+    expect(jobSubtitle(job({ employerName: 'לא צוין', role: 'Backend' }))).toBe('חברה לא ידועה');
   });
 });
 

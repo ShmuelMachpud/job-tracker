@@ -68,20 +68,20 @@ export class ApplicationsStore {
   }
 
   /** חברה, חברת השמה או פלטפורמה נמחקה: השרת כבר ניתק אותה מהמשרות. */
-  detach(field: 'companyId' | 'agencyId' | 'platformId', id: string): void {
+  detach(field: 'employerId' | 'agencyId' | 'platformId', id: string): void {
     this.items.update((list) =>
       list.map((item) =>
         item[field] === id
-          ? { ...item, [field]: null, ...(field === 'companyId' ? { companyName: null } : {}) }
+          ? { ...item, [field]: null, ...(field === 'employerId' ? { employerName: null } : {}) }
           : item,
       ),
     );
   }
 
   /** חברה שונתה: מעדכנים את השם שמוצג במשרות שלה. */
-  renameCompany(companyId: string, name: string): void {
+  renameEmployer(employerId: string, name: string): void {
     this.items.update((list) =>
-      list.map((item) => (item.companyId === companyId ? { ...item, companyName: name } : item)),
+      list.map((item) => (item.employerId === employerId ? { ...item, employerName: name } : item)),
     );
   }
 
@@ -106,7 +106,7 @@ export class ApplicationsStore {
 
   /** שם חדש של חברה או חברת השמה נוסף לרשימה בשרת. טוענים אותה מחדש כדי שיופיע. */
   private refreshCatalogs(details: ApplicationDetailsRequest): void {
-    this.organizations.refreshIfUnknown(details.companyName);
+    this.organizations.refreshIfUnknown(details.employerName);
     this.organizations.refreshIfUnknown(details.agencyName);
   }
 

@@ -17,6 +17,7 @@ import {
   initialStatus,
   mainRoleFor,
   missingFields,
+  publisherError,
   toDetailsRequest,
 } from '../../forms/application-form';
 import { isBeforeApplying } from '../../logic/status-groups';
@@ -37,7 +38,13 @@ import { NameField } from '../../../catalogs/components/name-field/name-field';
 import { OrganizationsStore, PlatformsStore } from '../../../catalogs/state/catalog-store';
 import { PLATFORM_TEMPLATE_LABELS } from '../../../catalogs/models/catalog';
 import { APPLICATION_STATUSES, ApplicationStatus } from '../../models/application-status';
-import { JOB_ROLE_LABELS, JOB_ROLES, JobApplication } from '../../models/job-application';
+import {
+  JOB_PUBLISHER_LABELS,
+  JOB_PUBLISHERS,
+  JOB_ROLE_LABELS,
+  JOB_ROLES,
+  JobApplication,
+} from '../../models/job-application';
 import { ApplicationsStore } from '../../state/applications-store';
 import { JobLinkImport } from '../job-link-import/job-link-import';
 import { StatusBadge } from '../status-badge/status-badge';
@@ -84,6 +91,8 @@ export class ApplicationFormDialog {
   protected readonly kindLabels = POSTING_KIND_LABELS;
   protected readonly roles = JOB_ROLES;
   protected readonly roleLabels = JOB_ROLE_LABELS;
+  protected readonly publishers = JOB_PUBLISHERS;
+  protected readonly publisherLabels = JOB_PUBLISHER_LABELS;
   protected readonly kindHints = POSTING_KIND_HINTS;
   protected readonly applyMethodLabels = APPLY_METHOD_LABELS;
   protected readonly workModes = WORK_MODES;
@@ -165,6 +174,12 @@ export class ApplicationFormDialog {
     }
   });
 
+  /** ההודעה בשדה "מי פרסם", כשהוא לא מתאים לשאר הטופס. */
+  protected readonly publisherMessage = computed(() => {
+    this.value();
+    return publisherError(this.form.getRawValue());
+  });
+
   /** משרה שעוד לא הוגשה: התאריך הוא תאריך השמירה או הפנייה, לא תאריך ההגשה. */
   protected readonly dateLabel = computed(() => {
     if (this.kind() === 'outreach' && this.status() === 'recruiterOutreach') {
@@ -211,6 +226,7 @@ export class ApplicationFormDialog {
       fillForm(this.form, this.existing, this.organizations.nameOf(this.existing.agencyId));
     }
     this.followPlatformAndKind();
+    this.followPublisher();
   }
 
   /**
@@ -241,6 +257,37 @@ export class ApplicationFormDialog {
       }
       this.clearRequiredErrors();
     });
+  }
+
+  /**
+   * "מי פרסם: אדם" והתפקיד "מפרסם" של האדם הראשי הולכים יחד:
+   * בחירה באחד מעדכנת את השני, וביטול של אחד מבטל את השני.
+   */
+  private followPublisher(): void {
+    const { publisher, mainPersonRole } = this.form.controls;
+
+    mainPersonRole.valueChanges.pipe(takeUntilDestroyed()).subscribe((role) => {
+      if (role === 'publisher') {
+        publisher.setValue('person');
+      } else if (publisher.value === 'person' && !this.hasOtherPublisher()) {
+        publisher.setValue('');
+      }
+    });
+
+    publisher.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => {
+      if (value === 'person' && !this.hasOtherPublisher()) {
+        mainPersonRole.setValue('publisher');
+      } else if (value !== 'person' && mainPersonRole.value === 'publisher') {
+        mainPersonRole.setValue('recruiter');
+      }
+    });
+  }
+
+  /** האם אחד מהאנשים הנוספים (לא הראשי) בתפקיד "מפרסם". */
+  private hasOtherPublisher(): boolean {
+    return this.form.controls.otherPeople
+      .getRawValue()
+      .some((person) => person.personId !== '' && person.role === 'publisher');
   }
 
   /**

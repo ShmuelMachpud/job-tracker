@@ -22,7 +22,7 @@ public class EfApplicationRepository : IApplicationRepository
 
     public async Task AddAsync(JobApplication application)
     {
-        _db.Applications.Add(application with { CompanyName = null });
+        _db.Applications.Add(application with { EmployerName = null });
         await _db.SaveChangesAsync();
     }
 
@@ -38,7 +38,7 @@ public class EfApplicationRepository : IApplicationRepository
 
         await _db.JobPeople.Where(p => p.ApplicationId == application.Id).ExecuteDeleteAsync();
 
-        _db.Applications.Update(application with { CompanyName = null, People = [] });
+        _db.Applications.Update(application with { EmployerName = null, People = [] });
         _db.JobPeople.AddRange(application.People);
 
         try
@@ -68,16 +68,16 @@ public class EfApplicationRepository : IApplicationRepository
     private async Task<List<JobApplication>> LoadAsync(IQueryable<JobApplication> query)
     {
         var applications = await query.ToListAsync();
-        var companyIds = applications.Select(a => a.CompanyId).OfType<Guid>().Distinct().ToList();
+        var employerIds = applications.Select(a => a.EmployerId).OfType<Guid>().Distinct().ToList();
         var names = await _db
-            .Organizations.Where(o => companyIds.Contains(o.Id))
+            .Organizations.Where(o => employerIds.Contains(o.Id))
             .ToDictionaryAsync(o => o.Id, o => o.Name);
 
         return applications
             .Select(a =>
                 a with
                 {
-                    CompanyName = a.CompanyId is { } id ? names.GetValueOrDefault(id) : null,
+                    EmployerName = a.EmployerId is { } id ? names.GetValueOrDefault(id) : null,
                 }
             )
             .ToList();

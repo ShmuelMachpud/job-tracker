@@ -15,7 +15,7 @@ export const NO_JOBS: JobCount = { total: 0, active: 0, interviewed: 0 };
 /** כמה משרות מקושרות לכל חברה, חברת השמה או פלטפורמה. */
 export function countJobsBy(
   applications: readonly JobApplication[],
-  field: 'companyId' | 'agencyId' | 'platformId',
+  field: 'employerId' | 'agencyId' | 'platformId',
 ): Map<string, JobCount> {
   const counts = new Map<string, JobCount>();
   for (const application of applications) {
