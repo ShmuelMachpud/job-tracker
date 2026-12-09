@@ -52,7 +52,7 @@ job-tracker/
 │
 ├── server/                  השרת (.NET)
 │   ├── Features/            תיקייה לכל פיצ׳ר: Applications, Organizations, People,
-│   │   │                    Catalogs, Activities, JobExtraction, Auth, Mcp
+│   │   │                    Catalogs, Activities, JobExtraction, Auth, Mcp, OAuth
 │   │   └── Applications/    לדוגמה. בכל פיצ׳ר אותן תת־תיקיות, לפי הצורך:
 │   │       ├── Entities/    הישויות והרשימות הקבועות (enum)
 │   │       ├── Data/        הגדרות הטבלאות ב־EF וה־Repository
@@ -142,8 +142,17 @@ dotnet ef migrations add שם-השינוי
 
 **הכלים:** `search`, `list_jobs`, `list_platforms`, `get_job`, `add_job`, `update_job`, `change_job_status`, `link_person_to_job`, `set_job_next_action`, `get_person`, `add_person`, `update_person`, `set_person_next_action`, `add_organization`, `update_organization`, `log_activity`.
 
-**הפעלה:**
+**שתי דרכים להתחבר:**
 
+**א. אפליקציית Claude (אתר, דסקטופ, מובייל), עם OAuth.** אין טוקן להעתיק:
+1. ב־Claude: Settings ← Connectors ← Add custom connector, עם הכתובת `https://job-tracker-cuhm.onrender.com/mcp`.
+2. נפתח דף ההתחברות של האתר (Google, כמו תמיד), ואחריו דף "אישור גישה". לוחצים "אישור".
+3. Claude חוזר עם טוקן גישה לשעה, ומרענן אותו לבד. החיבור נשמר בטבלה `AgentGrants`, ופג אחרי 30 יום בלי שימוש.
+
+הסדר מאחורי הקלעים (`Features/OAuth`): ‏`/mcp` מחזיר 401 עם הכתובת `/.well-known/oauth-protected-resource`. משם Claude מגיע ל־`/.well-known/oauth-authorization-server`, נרשם ב־`/oauth/register`, פותח לך את `/oauth/authorize`, ומחליף את הקוד בטוקנים ב־`/oauth/token` (עם PKCE).
+מותר לחזור רק לאפליקציית Claude או ל־localhost, כדי שאף אחד לא יוכל לקבל קוד בשמך דרך קישור.
+
+**ב. Claude Code, עם טוקן קבוע:**
 1. יוצרים טוקן אקראי:
    ```bash
    openssl rand -hex 32
@@ -153,17 +162,19 @@ dotnet ef migrations add שם-השינוי
    [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
    ```
 2. שומרים אותו בשרת. במחשב: `dotnet user-secrets set "Auth:AgentToken" '...'`. ב־Render: משתנה הסביבה `Auth__AgentToken`.
-3. מחברים את Claude Code:
+3. מחברים:
    ```bash
    claude mcp add --transport http jobtracker https://job-tracker-cuhm.onrender.com/mcp --header "Authorization: Bearer הטוקן"
    ```
 
-**ביטול טוקן:** מחליפים את הערך של `Auth__AgentToken` ב־Render (או מוחקים אותו). הטוקן הישן מפסיק לעבוד מיד אחרי שהשרת עולה מחדש.
+**ביטול גישה:**
+- חיבור OAuth: מוחקים את השורה שלו בטבלה `AgentGrants` (ב־Neon). הטוקנים שלו מפסיקים לעבוד מיד.
+- טוקן קבוע: מחליפים או מוחקים את `Auth__AgentToken` ב־Render. הטוקן הישן מפסיק לעבוד אחרי שהשרת עולה מחדש.
 
 ## אבטחה
 
 - **כל נתיב דורש התחברות כברירת מחדל,** חוץ מ־`/auth` ו־`/health`. נתיב חדש מוגן אוטומטית.
-- **טוקן הסוכן פותח רק את `/mcp`,** ולא את שאר ה־API. הוא נשלח רק בכותרת `Authorization`, ונבדק בהשוואה בזמן קבוע. ‏`/mcp` לא מקבל את עוגיית האתר.
+- **טוקן הסוכן (קבוע או מ־OAuth) פותח רק את `/mcp`,** ולא את שאר ה־API. הוא נשלח רק בכותרת `Authorization`, ונבדק בהשוואה בזמן קבוע. ‏`/mcp` לא מקבל את עוגיית האתר.
 - **רק מייל אחד נכנס,** והבדיקה נעשית גם בזמן ההתחברות וגם בכל בקשה. בנוסף, אפליקציית ההתחברות ב־Google נשארת במצב Testing, ולכן רק משתמשים שברשימה יכולים להתחבר בכלל.
 - **מפתחות ההצפנה של העוגייה נשמרים במסד,** כדי שההתחברות תישאר בתוקף אחרי עדכון גרסה.
 - **חילוץ פרטים מקישור** מתחבר רק לכתובות ציבוריות באינטרנט, כדי שאי אפשר יהיה לגרום לשרת לפנות לשירותים פנימיים.
