@@ -1,0 +1,63 @@
+// שורה ברשימה של מסך השלמת הנתונים: מה צריך להשלים מצד אחד, והתיקון המהיר מהצד השני.
+// משותף לכל סוגי השורות, כדי שכל הרשימות ייראו אותו דבר.
+@use '@angular/material' as mat;
+
+:host {
+  display: block;
+  border-block-start: 1px solid var(--mat-sys-outline-variant);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 20px;
+}
+
+.what {
+  flex: 1 1 240px;
+  min-inline-size: 0;
+}
+
+.name {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--app-brand);
+    text-decoration: underline;
+  }
+}
+
+.secondary {
+  margin: 2px 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.8125rem;
+}
+
+// שדות נמוכים, כדי שהתיקון ייכנס בשורה אחת
+.fix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  @include mat.theme(
+    (
+      density: -4,
+    )
+  );
+
+  mat-form-field {
+    inline-size: 220px;
+  }
+}
+
+.error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--mat-sys-error);
+  font-size: 0.8125rem;
+}

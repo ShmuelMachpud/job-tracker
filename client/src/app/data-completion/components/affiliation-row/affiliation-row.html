@@ -1,0 +1,39 @@
+<div class="row">
+  <div class="what">
+    <a class="name" [routerLink]="['/people', person().id]">{{ person().name }}</a>
+    <p class="secondary">
+      @if (person().title) {
+        {{ person().title }} ·
+      }
+      {{ gapLabels[gap()] }}
+    </p>
+  </div>
+
+  <div class="fix">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="affiliation">
+      <mat-label>איפה הוא נמצא</mat-label>
+      <mat-select [formControl]="affiliation">
+        @for (choice of affiliations; track choice) {
+          <mat-option [value]="choice">{{ affiliationLabels[choice] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (needsOrganization()) {
+      <app-name-field
+        [control]="organization"
+        label="ארגון"
+        [items]="organizations.all()"
+        newHint="ארגון חדש: יתווסף כחברה מעסיקה"
+      />
+    }
+
+    <button matButton="filled" type="button" [disabled]="saving()" (click)="save()">
+      {{ saving() ? 'שומר...' : 'שמירה' }}
+    </button>
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+</div>

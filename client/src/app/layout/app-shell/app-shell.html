@@ -27,6 +27,15 @@
       <app-global-search />
       <ng-content select="[shellActions]" />
       <app-quick-add />
+      <a
+        matIconButton
+        routerLink="/data-completion"
+        routerLinkActive="active"
+        aria-label="השלמת נתונים"
+        title="השלמת נתונים"
+      >
+        <mat-icon>fact_check</mat-icon>
+      </a>
       <app-user-menu />
     </div>
   </header>

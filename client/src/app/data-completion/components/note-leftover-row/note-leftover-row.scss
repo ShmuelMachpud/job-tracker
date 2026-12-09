@@ -1,0 +1,20 @@
+// הטקסט שנשאר בהערות, מודגש כציטוט כדי שיהיה ברור מה הופך לשדה
+.line {
+  margin: 6px 0 0;
+  padding: 4px 10px;
+  border-inline-start: 3px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container-low);
+  border-radius: 4px;
+}
+
+.kind {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.fix .role {
+  inline-size: 150px;
+}
+
+app-person-picker {
+  inline-size: 240px;
+}

@@ -7,6 +7,8 @@ using Server.Features.Applications.Services;
 using Server.Features.Auth.Endpoints;
 using Server.Features.Catalogs.Endpoints;
 using Server.Features.Catalogs.Services;
+using Server.Features.DataCompletion.Endpoints;
+using Server.Features.DataCompletion.Services;
 using Server.Features.Goals.Endpoints;
 using Server.Features.Goals.Services;
 using Server.Features.JobExtraction.Endpoints;
@@ -40,6 +42,10 @@ builder.Services.AddScoped<PlatformService>();
 // אנשים
 builder.Services.AddScoped<IPersonService, PersonService>();
 builder.Services.AddScoped<IActivityService, ActivityService>();
+
+// השלמת נתונים: תיקונים מהירים ומיזוג כפילויות
+builder.Services.AddScoped<IDataCompletionService, DataCompletionService>();
+builder.Services.AddScoped<IMergeService, MergeService>();
 
 // יעדים במסך הראשי
 builder.Services.AddScoped<IGoalService, GoalService>();
@@ -89,6 +95,7 @@ app.MapOrganizationEndpoints();
 app.MapCatalogEndpoints();
 app.MapPersonEndpoints();
 app.MapActivityEndpoints();
+app.MapDataCompletionEndpoints();
 app.MapGoalEndpoints();
 app.MapJobExtractionEndpoints();
 
