@@ -4,6 +4,7 @@ using Server.Features.Activities.Data;
 using Server.Features.Applications.Data;
 using Server.Features.Catalogs.Data;
 using Server.Features.DataCompletion.Data;
+using Server.Features.Goals.Data;
 using Server.Features.People.Data;
 
 namespace Server.Data;
@@ -24,6 +25,7 @@ public static class DatabaseSetup
         services.AddScoped<IApplicationRepository, EfApplicationRepository>();
         services.AddScoped<IPersonRepository, EfPersonRepository>();
         services.AddScoped<IActivityRepository, EfActivityRepository>();
+        services.AddScoped<IGoalRepository, EfGoalRepository>();
         services.AddScoped(typeof(ICatalogRepository<>), typeof(EfCatalogRepository<>));
         services.AddScoped<IMergeRepository, EfMergeRepository>();
 

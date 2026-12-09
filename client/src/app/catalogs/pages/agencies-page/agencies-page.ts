@@ -6,24 +6,28 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router } from '@angular/router';
 
+import { ActivitiesStore } from '../../../activities/state/activities-store';
+import { lastActivityByJob } from '../../../applications/logic/last-activity';
 import { ApplicationsStore } from '../../../applications/state/applications-store';
+import { SortState } from '../../../common/logic/sorting';
 import { AppShell } from '../../../layout/app-shell/app-shell';
 import { PeopleStore } from '../../../people/state/people-store';
-import {
-  CatalogColumn,
-  CatalogRow,
-  CatalogTable,
-} from '../../components/catalog-table/catalog-table';
+import { CatalogTable } from '../../components/catalog-table/catalog-table';
 import { OrganizationTabs } from '../../components/organization-tabs/organization-tabs';
 import {
+  countEmployersByAgency,
   countJobsBy,
+  countLabel,
   countPeopleByOrganization,
-  jobsLabel,
+  dateLabel,
   matchesQuery,
-  NO_JOBS,
+  sortRows,
 } from '../../logic/catalog-summary';
+import { lastActivityByOrganization } from '../../logic/organization-activity';
+import { CatalogColumn, CatalogRow } from '../../models/catalog-row';
 import { OrganizationsStore } from '../../state/catalog-store';
 
+/** חברות ההשמה: חיפוש, ומיון בלחיצה על כותרת. */
 @Component({
   imports: [
     AppShell,
@@ -43,19 +47,34 @@ export class AgenciesPage implements OnInit {
   protected readonly store = inject(OrganizationsStore);
   private readonly applications = inject(ApplicationsStore);
   private readonly people = inject(PeopleStore);
+  private readonly activities = inject(ActivitiesStore);
   private readonly router = inject(Router);
 
   protected readonly query = signal('');
 
+  /** ברירת המחדל: הפעילות האחרונה למעלה. */
+  protected readonly sort = signal<SortState>({ column: 'lastActivity', direction: 'desc' });
+
   protected readonly columns: CatalogColumn[] = [
     { key: 'jobs', label: 'משרות' },
-    { key: 'contacts', label: 'מגייסות' },
+    { key: 'employers', label: 'חברות מעסיקות' },
+    { key: 'recruiters', label: 'מגייסות' },
+    { key: 'lastActivity', label: 'פעילות אחרונה' },
   ];
 
   protected readonly rows = computed<CatalogRow[]>(() => {
-    const jobs = countJobsBy(this.applications.applications(), 'agencyId');
-    const contacts = countPeopleByOrganization(this.people.people());
-    return this.store
+    const applications = this.applications.applications();
+    const jobs = countJobsBy(applications, 'agencyId');
+    const employers = countEmployersByAgency(applications);
+    const recruiters = countPeopleByOrganization(this.people.people());
+    const lastActivity = lastActivityByOrganization(
+      applications,
+      lastActivityByJob(applications, this.activities.activities()),
+      this.activities.activities(),
+      this.people.people(),
+    );
+
+    const rows = this.store
       .agencies()
       .filter((agency) => matchesQuery(this.query(), agency.name))
       .map((agency) => ({
@@ -63,10 +82,19 @@ export class AgenciesPage implements OnInit {
         name: agency.name,
         subtitle: agency.website,
         values: {
-          jobs: jobsLabel(jobs.get(agency.id) ?? NO_JOBS),
-          contacts: contacts.has(agency.id) ? String(contacts.get(agency.id)) : null,
+          jobs: countLabel(jobs.get(agency.id)),
+          employers: countLabel(employers.get(agency.id)),
+          recruiters: countLabel(recruiters.get(agency.id)),
+          lastActivity: dateLabel(lastActivity.get(agency.id)),
+        },
+        sortValues: {
+          jobs: jobs.get(agency.id) ?? 0,
+          employers: employers.get(agency.id) ?? 0,
+          recruiters: recruiters.get(agency.id) ?? 0,
+          lastActivity: lastActivity.get(agency.id) ?? null,
         },
       }));
+    return sortRows(rows, this.sort());
   });
 
   protected readonly summary = computed(() => {
@@ -81,6 +109,7 @@ export class AgenciesPage implements OnInit {
     this.store.ensureLoaded();
     this.applications.ensureLoaded();
     this.people.ensureLoaded();
+    this.activities.ensureLoaded();
   }
 
   protected onQueryInput(event: Event): void {

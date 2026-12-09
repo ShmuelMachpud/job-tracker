@@ -1,11 +1,15 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
-/** הלשוניות הפנימיות של "ארגונים": חברות וחברות השמה. */
+import { OrganizationsStore } from '../../state/catalog-store';
+
+/** הלשוניות הפנימיות של "ארגונים": חברות וחברות השמה, עם מספר הארגונים בכל אחת. */
 @Component({
   imports: [RouterLink, RouterLinkActive],
   selector: 'app-organization-tabs',
   styleUrl: './organization-tabs.scss',
   templateUrl: './organization-tabs.html',
 })
-export class OrganizationTabs {}
+export class OrganizationTabs {
+  protected readonly store = inject(OrganizationsStore);
+}

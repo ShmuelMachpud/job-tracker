@@ -6,7 +6,10 @@
 
   <header class="page-header">
     <h1>פלטפורמות</h1>
-    <p class="summary">איפה מוצאים משרות. התבנית קובעת איזה טופס יוצג כשמוסיפים משרה מהפלטפורמה.</p>
+    <p class="summary">
+      איפה מוצאים משרות, ואיזו פלטפורמה מביאה משרות שמתקדמות. התבנית קובעת איזה טופס יוצג כשמוסיפים
+      משרה מהפלטפורמה.
+    </p>
   </header>
 
   @switch (store.loadState()) {
@@ -21,15 +24,30 @@
     }
     @default {
       <section class="surface-card list" aria-label="רשימת הפלטפורמות">
-        @if (rows().length === 0) {
+        @if (store.all().length === 0) {
           <p class="message">עדיין אין פלטפורמות. לחץ על "הוסף פלטפורמה" כדי להוסיף.</p>
         } @else {
-          <app-catalog-table
-            nameLabel="פלטפורמה"
-            [rows]="rows()"
-            [columns]="columns"
-            (rowSelected)="edit($event)"
-          />
+          @if (inactiveCount() > 0) {
+            <div class="toolbar">
+              <mat-slide-toggle
+                [checked]="showInactive()"
+                (change)="showInactive.set($event.checked)"
+                >הצג גם לא פעילות ({{ inactiveCount() }})</mat-slide-toggle
+              >
+            </div>
+          }
+
+          @if (rows().length === 0) {
+            <p class="message">כל הפלטפורמות לא פעילות.</p>
+          } @else {
+            <app-catalog-table
+              nameLabel="פלטפורמה"
+              [rows]="rows()"
+              [columns]="columns"
+              [(sort)]="sort"
+              (rowSelected)="edit($event)"
+            />
+          }
         }
       </section>
     }

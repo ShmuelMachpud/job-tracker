@@ -9,6 +9,8 @@ using Server.Features.Catalogs.Endpoints;
 using Server.Features.Catalogs.Services;
 using Server.Features.DataCompletion.Endpoints;
 using Server.Features.DataCompletion.Services;
+using Server.Features.Goals.Endpoints;
+using Server.Features.Goals.Services;
 using Server.Features.JobExtraction.Endpoints;
 using Server.Features.JobExtraction.Fetching;
 using Server.Features.JobExtraction.Parsing;
@@ -44,6 +46,9 @@ builder.Services.AddScoped<IActivityService, ActivityService>();
 // השלמת נתונים: תיקונים מהירים ומיזוג כפילויות
 builder.Services.AddScoped<IDataCompletionService, DataCompletionService>();
 builder.Services.AddScoped<IMergeService, MergeService>();
+
+// יעדים במסך הראשי
+builder.Services.AddScoped<IGoalService, GoalService>();
 
 // חילוץ פרטי משרה מקישור
 builder
@@ -91,6 +96,7 @@ app.MapCatalogEndpoints();
 app.MapPersonEndpoints();
 app.MapActivityEndpoints();
 app.MapDataCompletionEndpoints();
+app.MapGoalEndpoints();
 app.MapJobExtractionEndpoints();
 
 // כתובת /api שלא קיימת מחזירה 404, ולא את דף האתר

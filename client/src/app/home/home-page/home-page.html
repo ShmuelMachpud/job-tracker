@@ -20,6 +20,7 @@
     @default {
       <div class="layout">
         <aside class="sidebar">
+          <app-goals-card [activities]="activities.activities()" />
           <app-application-metrics [metrics]="store.metrics()" />
         </aside>
 
@@ -29,6 +30,8 @@
             [people]="people.byId()"
             (selected)="openJob($event)"
             (personSelected)="openPerson($event)"
+            (completed)="complete($event)"
+            (snoozed)="snooze($event)"
           />
 
           <section class="surface-card recent" aria-labelledby="recent-title">

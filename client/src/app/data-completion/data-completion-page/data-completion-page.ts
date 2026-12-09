@@ -94,8 +94,7 @@ export class DataCompletionPage implements OnInit {
         toDuplicateView(pair, (organization) =>
           organizationSide(
             organization,
-            (asEmployer.get(organization.id)?.total ?? 0) +
-              (asAgency.get(organization.id)?.total ?? 0),
+            (asEmployer.get(organization.id) ?? 0) + (asAgency.get(organization.id) ?? 0),
           ),
         ),
       );

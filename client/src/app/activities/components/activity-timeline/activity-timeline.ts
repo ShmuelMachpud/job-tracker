@@ -3,6 +3,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { RouterLink } from '@angular/router';
 
 import { companyLabel } from '../../../applications/logic/job-labels';
 import { JobApplication } from '../../../applications/models/job-application';
@@ -25,7 +26,7 @@ import { ActivityForm } from '../activity-form/activity-form';
  * person, people, jobs ו־fixedJob עוברים לטופס העריכה, כמו בטופס ההוספה של אותו דף.
  */
 @Component({
-  imports: [ActivityForm, DatePipe, MatButtonModule, MatIconModule],
+  imports: [ActivityForm, DatePipe, MatButtonModule, MatIconModule, RouterLink],
   selector: 'app-activity-timeline',
   styleUrl: './activity-timeline.scss',
   templateUrl: './activity-timeline.html',
@@ -42,6 +43,8 @@ export class ActivityTimeline {
   readonly showPerson = input(true);
   /** בדף של משרה אחת אין טעם להציג שוב את שם המשרה בכל פעולה. */
   readonly showJob = input(true);
+  /** ברשימה שמקובצת לפי יום, התאריך כבר מופיע בכותרת של היום. */
+  readonly showDate = input(true);
 
   private readonly store = inject(ActivitiesStore);
   private readonly peopleStore = inject(PeopleStore);
@@ -65,8 +68,16 @@ export class ActivityTimeline {
     return this.peopleStore.byId().get(activity.personId)?.name ?? null;
   }
 
-  protected organizationName(activity: Activity): string | null {
-    return this.organizationsStore.nameOf(activity.organizationId);
+  /** הארגון, עם הקישור לעמוד שלו לפי הסוג (חברה או חברת השמה). */
+  protected organizationLink(activity: Activity): { name: string; route: string[] } | null {
+    const organization = activity.organizationId
+      ? this.organizationsStore.byId().get(activity.organizationId)
+      : undefined;
+    if (!organization) {
+      return null;
+    }
+    const page = organization.type === 'agency' ? '/agencies' : '/companies';
+    return { name: organization.name, route: [page, organization.id] };
   }
 
   protected jobLabel(activity: Activity): string | null {

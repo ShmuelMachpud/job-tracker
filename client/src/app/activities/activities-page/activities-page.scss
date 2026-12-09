@@ -49,6 +49,24 @@
   }
 }
 
+.day {
+  margin-block-start: 12px;
+}
+
+// כותרת היום נשארת למעלה בזמן גלילה בתוך היום
+.day-title {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  margin: 0;
+  padding-block: 6px;
+  border-block-end: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
 .count {
   margin: 0 0 4px;
   color: var(--mat-sys-on-surface-variant);

@@ -2,8 +2,12 @@ import { job, person } from '../testing/builders';
 import { Person } from '../models/person';
 import {
   countJobsByPerson,
+  DEFAULT_PERSON_SORT,
   EMPTY_PERSON_FILTER,
   filterPeople,
+  PersonFilterContext,
+  PersonPlacement,
+  sortPeople,
   jobCountFor,
   matchPeople,
   personLabel,
@@ -42,11 +46,15 @@ describe('filterPeople', () => {
     person({ id: 'a', name: 'Dana', title: 'Talent Acquisition' }),
     person({ id: 'b', name: 'Yossi', affiliation: 'freelance', email: 'yossi@wix.com' }),
   ];
-  const orgOf = orgs({ a: 'Nisha' });
+  const context: PersonFilterContext = {
+    orgOf: orgs({ a: 'Nisha' }),
+    organizationTypeOf: (r) => (r.id === 'a' ? 'agency' : null),
+    connectionOf: (r) => (r.id === 'b' ? 'none' : null),
+  };
 
   it('searches name, organization, title and email, ignoring case', () => {
     const ids = (query: string) =>
-      filterPeople(people, { ...EMPTY_PERSON_FILTER, query }, orgOf).map((r) => r.id);
+      filterPeople(people, { ...EMPTY_PERSON_FILTER, query }, context).map((r) => r.id);
 
     expect(ids('nisha')).toEqual(['a']);
     expect(ids('talent')).toEqual(['a']);
@@ -54,10 +62,40 @@ describe('filterPeople', () => {
     expect(ids('  ')).toEqual(['a', 'b']);
   });
 
-  it('filters by affiliation', () => {
-    const result = filterPeople(people, { query: '', affiliation: 'freelance' }, orgOf);
+  it('filters by where the person is, using the type of their organization', () => {
+    const ids = (placement: PersonPlacement) =>
+      filterPeople(people, { ...EMPTY_PERSON_FILTER, placement }, context).map((r) => r.id);
+
+    expect(ids('freelance')).toEqual(['b']);
+    expect(ids('agency')).toEqual(['a']);
+    expect(ids('employer')).toEqual([]);
+  });
+
+  it('filters people who are not connected on LinkedIn, leaving out those without LinkedIn', () => {
+    const result = filterPeople(people, { ...EMPTY_PERSON_FILTER, connection: 'none' }, context);
 
     expect(result.map((r) => r.id)).toEqual(['b']);
+  });
+});
+
+describe('sortPeople', () => {
+  const people = [
+    person({ id: 'old', name: 'אבי', lastContactAt: '2026-11-01' }),
+    person({ id: 'never', name: 'בתיה', lastContactAt: null }),
+    person({ id: 'recent', name: 'גלית', lastContactAt: '2026-11-20' }),
+  ];
+  const context = { jobCounts: new Map(), connectionOf: () => null };
+
+  it('puts the most recent contact first by default, and people never contacted last', () => {
+    const sorted = sortPeople(people, DEFAULT_PERSON_SORT, context);
+
+    expect(sorted.map((r) => r.id)).toEqual(['recent', 'old', 'never']);
+  });
+
+  it('sorts by name', () => {
+    const sorted = sortPeople(people, { column: 'person', direction: 'desc' }, context);
+
+    expect(sorted.map((r) => r.id)).toEqual(['recent', 'never', 'old']);
   });
 });
 

@@ -47,8 +47,12 @@ td.mat-mdc-cell {
   inline-size: 30%;
 }
 
-.mat-column-person {
+.mat-column-source {
   inline-size: 160px;
+}
+
+.mat-column-waiting {
+  inline-size: 90px;
 }
 
 .source {
@@ -140,9 +144,10 @@ td.mat-mdc-cell {
   display: none;
 }
 
-// בטלפון אין מקום לעמודת מגייס: שם המגייס עובר לשורה של המשרה
+// בטלפון אין מקום לעמודות "דרך מי" ו"ממתין": שם האדם עובר לשורה של המשרה
 @media (max-width: 600px) {
-  .mat-column-person {
+  .mat-column-source,
+  .mat-column-waiting {
     display: none;
   }
 

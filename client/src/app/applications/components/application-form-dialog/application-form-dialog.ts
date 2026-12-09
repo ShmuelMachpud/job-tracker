@@ -46,6 +46,7 @@ import {
   JobApplication,
 } from '../../models/job-application';
 import { ApplicationsStore } from '../../state/applications-store';
+import { ActivitiesStore } from '../../../activities/state/activities-store';
 import { JobLinkImport } from '../job-link-import/job-link-import';
 import { StatusBadge } from '../status-badge/status-badge';
 import { PersonPicker } from '../../../people/components/person-picker/person-picker';
@@ -84,6 +85,7 @@ type BusyState = 'idle' | 'saving' | 'deleting';
 })
 export class ApplicationFormDialog {
   private readonly store = inject(ApplicationsStore);
+  private readonly activities = inject(ActivitiesStore);
   protected readonly organizations = inject(OrganizationsStore);
   protected readonly platforms = inject(PlatformsStore);
   protected readonly templateLabels = PLATFORM_TEMPLATE_LABELS;
@@ -335,7 +337,13 @@ export class ApplicationFormDialog {
 
     this.start('saving');
     save$.subscribe({
-      next: (application) => this.dialogRef.close({ kind, application }),
+      next: (application) => {
+        // משרה חדשה כ"הוגש" או פנייה של מגייסת נרשמות בשרת גם כפעולה ביומן
+        if (!existing) {
+          this.activities.refresh();
+        }
+        this.dialogRef.close({ kind, application });
+      },
       error: (error: unknown) =>
         this.fail(
           serverMessage(error) ?? 'השמירה נכשלה. הפרטים שמילאת נשמרו בחלון, אפשר לנסות שוב.',

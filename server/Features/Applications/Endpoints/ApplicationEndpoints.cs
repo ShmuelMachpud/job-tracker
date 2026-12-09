@@ -1,4 +1,5 @@
 using Server.Common;
+using Server.Features.Activities.Contracts;
 using Server.Features.Applications.Contracts;
 using Server.Features.Applications.Services;
 
@@ -15,6 +16,7 @@ public static class ApplicationEndpoints
         group.MapPost("/", Create);
         group.MapPut("/{id:guid}", Update);
         group.MapPatch("/{id:guid}/status", ChangeStatus);
+        group.MapPatch("/{id:guid}/next-action", SetNextAction);
         group.MapDelete("/{id:guid}", Delete);
     }
 
@@ -58,6 +60,17 @@ public static class ApplicationEndpoints
     )
     {
         var result = await service.ChangeStatusAsync(id, request);
+        return result.ToHttpResult(Results.Ok);
+    }
+
+    /// <summary>"בוצע" (ריק = לנקות) ו"דחייה" (תאריך חדש) מרשימת "לעשות היום" במסך הראשי.</summary>
+    private static async Task<IResult> SetNextAction(
+        Guid id,
+        NextActionUpdate request,
+        IApplicationService service
+    )
+    {
+        var result = await service.SetNextActionAsync(id, request);
         return result.ToHttpResult(Results.Ok);
     }
 
