@@ -14,6 +14,7 @@ import {
   CatalogRow,
   CatalogTable,
 } from '../../components/catalog-table/catalog-table';
+import { OrganizationTabs } from '../../components/organization-tabs/organization-tabs';
 import {
   countJobsBy,
   countPeopleByOrganization,
@@ -21,7 +22,6 @@ import {
   matchesQuery,
   NO_JOBS,
 } from '../../logic/catalog-summary';
-import { CatalogDialogs } from '../../state/catalog-dialogs';
 import { OrganizationsStore } from '../../state/catalog-store';
 
 @Component({
@@ -33,6 +33,7 @@ import { OrganizationsStore } from '../../state/catalog-store';
     MatIconModule,
     MatInputModule,
     MatProgressBarModule,
+    OrganizationTabs,
   ],
   selector: 'app-companies-page',
   styleUrl: '../catalog-list.scss',
@@ -42,7 +43,6 @@ export class CompaniesPage implements OnInit {
   protected readonly store = inject(OrganizationsStore);
   private readonly applications = inject(ApplicationsStore);
   private readonly people = inject(PeopleStore);
-  private readonly dialogs = inject(CatalogDialogs);
   private readonly router = inject(Router);
 
   protected readonly query = signal('');
@@ -89,9 +89,5 @@ export class CompaniesPage implements OnInit {
 
   protected open(row: CatalogRow): void {
     this.router.navigate(['/companies', row.id]);
-  }
-
-  protected add(): void {
-    this.dialogs.organization(null, 'employer').subscribe();
   }
 }

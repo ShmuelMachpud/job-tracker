@@ -1,0 +1,88 @@
+<app-shell>
+  <header class="page-header">
+    <h1>פעולות</h1>
+    <p class="summary">כל מה שעשיתי או שעשו מולי: קורות חיים, הודעות, שיחות, ראיונות ועוד.</p>
+  </header>
+
+  <div class="layout">
+    <section class="surface-card add" aria-labelledby="add-title">
+      <h2 id="add-title" class="list-title">פעולה חדשה</h2>
+      <app-activity-form
+        [people]="people.people()"
+        [jobs]="applications.applications()"
+        [organizations]="organizations.all()"
+      />
+    </section>
+
+    <section class="surface-card log" aria-labelledby="log-title">
+      <h2 id="log-title" class="list-title">היומן</h2>
+
+      <div class="filters">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>סוג</mat-label>
+          <mat-select [value]="filter().type" (selectionChange)="setFilter({ type: $event.value })">
+            <mat-option value="">הכול</mat-option>
+            @for (type of types; track type) {
+              <mat-option [value]="type">{{ typeLabels[type] }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>מתאריך</mat-label>
+          <input
+            matInput
+            type="date"
+            [value]="filter().from"
+            (change)="setFilter({ from: inputValue($event) })"
+          />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>עד תאריך</mat-label>
+          <input
+            matInput
+            type="date"
+            [value]="filter().to"
+            (change)="setFilter({ to: inputValue($event) })"
+          />
+        </mat-form-field>
+
+        @if (filterActive()) {
+          <button matButton type="button" (click)="clearFilter()">נקה סינון</button>
+        }
+      </div>
+
+      @switch (store.loadState()) {
+        @case ('loading') {
+          <mat-progress-bar mode="indeterminate" />
+        }
+        @case ('error') {
+          <div class="message">
+            <p>לא הצלחנו לטעון את הפעולות.</p>
+            <button matButton="outlined" (click)="store.load()">נסה שוב</button>
+          </div>
+        }
+        @default {
+          @if (store.activities().length === 0) {
+            <p class="message">עדיין אין פעולות. הפעולה הראשונה נרשמת בטופס שכאן.</p>
+          } @else if (visible().length === 0) {
+            <p class="message">אין פעולות שמתאימות לסינון.</p>
+          } @else {
+            @if (filterActive()) {
+              <p class="count">
+                מוצגות {{ visible().length }} מתוך {{ store.activities().length }}
+              </p>
+            }
+            <app-activity-timeline
+              [activities]="visible()"
+              [people]="people.people()"
+              [jobs]="applications.applications()"
+              [organizations]="organizations.all()"
+            />
+          }
+        }
+      }
+    </section>
+  </div>
+</app-shell>

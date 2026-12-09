@@ -1,0 +1,57 @@
+<app-shell>
+  <header class="page-header">
+    <p class="date">{{ dateLabel }}</p>
+    <h1>{{ greeting }}</h1>
+    @if (store.loadState() === 'loaded') {
+      <p class="summary">{{ summary() }}</p>
+    }
+  </header>
+
+  @switch (store.loadState()) {
+    @case ('loading') {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    @case ('error') {
+      <div class="surface-card message">
+        <p>לא הצלחנו לטעון את המשרות. ודא שהשרת רץ.</p>
+        <button matButton="outlined" (click)="store.load()">נסה שוב</button>
+      </div>
+    }
+    @default {
+      <div class="layout">
+        <aside class="sidebar">
+          <app-application-metrics [metrics]="store.metrics()" />
+        </aside>
+
+        <div class="main">
+          <app-follow-up-list
+            [items]="followUps()"
+            [people]="people.byId()"
+            (selected)="openJob($event)"
+            (personSelected)="openPerson($event)"
+          />
+
+          <section class="surface-card recent" aria-labelledby="recent-title">
+            <div class="recent-header">
+              <h2 id="recent-title" class="list-title">פעולות אחרונות</h2>
+              <a matButton routerLink="/activities">לכל הפעולות</a>
+            </div>
+            @if (activities.loadState() === 'loading') {
+              <mat-progress-bar mode="indeterminate" />
+            } @else if (recentActivities().length === 0) {
+              <p class="hint">
+                עדיין אין פעולות. פעולה נרשמת מעמוד של אדם, של משרה, או ממסך הפעולות.
+              </p>
+            } @else {
+              <app-activity-timeline
+                [activities]="recentActivities()"
+                [people]="people.people()"
+                [jobs]="store.applications()"
+              />
+            }
+          </section>
+        </div>
+      </div>
+    }
+  }
+</app-shell>

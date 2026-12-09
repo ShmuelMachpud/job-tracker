@@ -1,6 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -10,11 +9,6 @@ import { Router } from '@angular/router';
 
 import { ApplicationsStore } from '../../applications/state/applications-store';
 import { AppShell } from '../../layout/app-shell/app-shell';
-import {
-  PersonFormDialog,
-  PersonFormDialogData,
-  PersonFormDialogResult,
-} from '../components/person-form-dialog/person-form-dialog';
 import { PeopleTable } from '../components/people-table/people-table';
 import {
   countJobsByPerson,
@@ -48,7 +42,6 @@ import { PeopleStore } from '../state/people-store';
 export class PeoplePage implements OnInit {
   protected readonly store = inject(PeopleStore);
   private readonly applications = inject(ApplicationsStore);
-  private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
 
   protected readonly affiliations = PERSON_AFFILIATIONS;
@@ -93,20 +86,5 @@ export class PeoplePage implements OnInit {
 
   protected openDetails(person: Person): void {
     this.router.navigate(['/people', person.id]);
-  }
-
-  protected add(): void {
-    this.dialog
-      .open<PersonFormDialog, PersonFormDialogData, PersonFormDialogResult>(PersonFormDialog, {
-        data: { person: null },
-        width: '640px',
-        maxWidth: '95vw',
-      })
-      .afterClosed()
-      .subscribe((result) => {
-        if (result?.kind === 'created') {
-          this.openDetails(result.person);
-        }
-      });
   }
 }

@@ -1,10 +1,16 @@
 import { Routes } from '@angular/router';
 
-import { ApplicationsPage } from './applications/applications-page/applications-page';
+import { HomePage } from './home/home-page/home-page';
 
 export const routes: Routes = [
-  { path: '', component: ApplicationsPage, title: 'משרות · JobTracker' },
+  { path: '', component: HomePage, title: 'ראשי · JobTracker' },
   // שאר המסכים נטענים רק כשנכנסים אליהם, כדי שהמסך הראשי ייטען מהר
+  {
+    path: 'jobs',
+    title: 'משרות · JobTracker',
+    loadComponent: () =>
+      import('./applications/applications-page/applications-page').then((m) => m.ApplicationsPage),
+  },
   {
     path: 'jobs/:id',
     title: 'משרה · JobTracker',
@@ -13,12 +19,12 @@ export const routes: Routes = [
   },
   {
     path: 'people',
-    title: 'אנשי קשר · JobTracker',
+    title: 'אנשים · JobTracker',
     loadComponent: () => import('./people/people-page/people-page').then((m) => m.PeoplePage),
   },
   {
     path: 'people/:id',
-    title: 'איש קשר · JobTracker',
+    title: 'אדם · JobTracker',
     loadComponent: () =>
       import('./people/person-details-page/person-details-page').then((m) => m.PersonDetailsPage),
   },
@@ -56,6 +62,13 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./catalogs/pages/platforms-page/platforms-page').then((m) => m.PlatformsPage),
   },
+  {
+    path: 'activities',
+    title: 'פעולות · JobTracker',
+    loadComponent: () =>
+      import('./activities/activities-page/activities-page').then((m) => m.ActivitiesPage),
+  },
+  { path: 'organizations', redirectTo: 'companies' },
   // כתובות ישנות, מלפני שאנשי הקשר נקראו "אנשים" ולפני כן "מגייסים"
   { path: 'contacts', redirectTo: 'people' },
   { path: 'contacts/:id', redirectTo: 'people/:id' },

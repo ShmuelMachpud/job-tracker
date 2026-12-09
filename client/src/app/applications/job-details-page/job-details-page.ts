@@ -198,7 +198,7 @@ export class JobDetailsPage implements OnInit {
           this.snackBar.open(`המשרה ב־${jobTitle(result.application)} נמחקה`, 'סגור', {
             duration: 4000,
           });
-          this.router.navigate(['/']);
+          this.router.navigate(['/jobs']);
         }
       });
   }

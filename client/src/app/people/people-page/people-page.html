@@ -1,11 +1,6 @@
 <app-shell>
-  <button shellActions matButton="filled" type="button" (click)="add()">
-    <mat-icon>person_add</mat-icon>
-    הוסף איש קשר
-  </button>
-
   <header class="page-header">
-    <h1>אנשי קשר</h1>
+    <h1>אנשים</h1>
     @if (store.loadState() === 'loaded') {
       <p class="summary">{{ summary() }}</p>
     }
@@ -24,7 +19,7 @@
     @default {
       <section class="surface-card list" aria-label="רשימת אנשי הקשר">
         @if (store.people().length === 0) {
-          <p class="message">עדיין אין אנשי קשר. לחץ על "הוסף איש קשר" כדי להוסיף את הראשון.</p>
+          <p class="message">עדיין אין אנשים. לחץ על "הוספה" למעלה כדי להוסיף את הראשון.</p>
         } @else {
           <div class="toolbar">
             <div class="filters">

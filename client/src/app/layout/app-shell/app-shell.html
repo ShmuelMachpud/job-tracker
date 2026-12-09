@@ -8,17 +8,25 @@
     </div>
 
     <nav class="tabs" aria-label="ניווט ראשי">
-      <a routerLink="/" [class.active]="onJobs()" [attr.aria-current]="onJobs() ? 'page' : null"
-        >משרות</a
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+        >ראשי</a
       >
-      <a routerLink="/people" routerLinkActive="active">אנשי קשר</a>
-      <a routerLink="/companies" routerLinkActive="active">חברות</a>
-      <a routerLink="/agencies" routerLinkActive="active">חברות השמה</a>
+      <a routerLink="/jobs" routerLinkActive="active">משרות</a>
+      <a routerLink="/people" routerLinkActive="active">אנשים</a>
+      <a
+        routerLink="/companies"
+        [class.active]="onOrganizations()"
+        [attr.aria-current]="onOrganizations() ? 'page' : null"
+        >ארגונים</a
+      >
       <a routerLink="/platforms" routerLinkActive="active">פלטפורמות</a>
+      <a routerLink="/activities" routerLinkActive="active">פעולות</a>
     </nav>
 
     <div class="actions">
+      <app-global-search />
       <ng-content select="[shellActions]" />
+      <app-quick-add />
       <app-user-menu />
     </div>
   </header>

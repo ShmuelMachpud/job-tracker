@@ -11,7 +11,7 @@
     }
     @case ('loaded') {
       @if (job(); as job) {
-        <a class="back" routerLink="/" [queryParams]="backQuery(job)">
+        <a class="back" routerLink="/jobs" [queryParams]="backQuery(job)">
           <mat-icon aria-hidden="true">arrow_forward</mat-icon>
           {{ backLabel(job) }}
         </a>
@@ -206,7 +206,7 @@
       } @else {
         <div class="surface-card message">
           <p>המשרה לא נמצאה. ייתכן שנמחקה.</p>
-          <a matButton="outlined" routerLink="/">לכל המשרות</a>
+          <a matButton="outlined" routerLink="/jobs">לכל המשרות</a>
         </div>
       }
     }

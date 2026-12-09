@@ -6,6 +6,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { companyLabel } from '../../../applications/logic/job-labels';
 import { JobApplication } from '../../../applications/models/job-application';
+import { Organization } from '../../../catalogs/models/catalog';
+import { OrganizationsStore } from '../../../catalogs/state/catalog-store';
 import { Person } from '../../../people/models/person';
 import { PeopleStore } from '../../../people/state/people-store';
 import {
@@ -35,6 +37,7 @@ export class ActivityTimeline {
   /** המשרות, כדי להציג את שם המשרה של כל פעולה (ולבחור משרה בעריכה). */
   readonly jobs = input<JobApplication[]>([]);
   readonly fixedJob = input<JobApplication | null>(null);
+  readonly organizations = input<Organization[]>([]);
   /** בדף של אדם אין טעם להציג שוב את שמו בכל פעולה. */
   readonly showPerson = input(true);
   /** בדף של משרה אחת אין טעם להציג שוב את שם המשרה בכל פעולה. */
@@ -42,6 +45,7 @@ export class ActivityTimeline {
 
   private readonly store = inject(ActivitiesStore);
   private readonly peopleStore = inject(PeopleStore);
+  private readonly organizationsStore = inject(OrganizationsStore);
   private readonly snackBar = inject(MatSnackBar);
 
   protected readonly typeLabels = ACTIVITY_TYPE_LABELS;
@@ -59,6 +63,10 @@ export class ActivityTimeline {
       return null;
     }
     return this.peopleStore.byId().get(activity.personId)?.name ?? null;
+  }
+
+  protected organizationName(activity: Activity): string | null {
+    return this.organizationsStore.nameOf(activity.organizationId);
   }
 
   protected jobLabel(activity: Activity): string | null {

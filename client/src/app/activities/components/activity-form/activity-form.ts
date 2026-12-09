@@ -25,6 +25,7 @@ import { Observable } from 'rxjs';
 import { todayIsoDate } from '../../../applications/logic/iso-date';
 import { companyLabel } from '../../../applications/logic/job-labels';
 import { JobApplication } from '../../../applications/models/job-application';
+import { Organization } from '../../../catalogs/models/catalog';
 import { Person } from '../../../people/models/person';
 import { PeopleStore } from '../../../people/state/people-store';
 import {
@@ -76,6 +77,8 @@ export class ActivityForm implements OnInit {
   readonly jobs = input<JobApplication[]>([]);
   /** בדף של משרה אחת, כל פעולה עוסקת במשרה הזו, ולכן אין בחירה. */
   readonly fixedJob = input<JobApplication | null>(null);
+  /** הארגונים לבחירה. בלי רשימה, אין בחירה, ובעריכה הארגון נשמר כמו שהיה. */
+  readonly organizations = input<Organization[]>([]);
   /** פעולה לעריכה. בלי פעולה, הטופס מוסיף פעולה חדשה. */
   readonly existing = input<Activity | null>(null);
 
@@ -98,6 +101,7 @@ export class ActivityForm implements OnInit {
       channel: ['' as ActivityChannel | ''],
       personId: [''],
       applicationId: [''],
+      organizationId: [''],
       summary: [''],
       updateNextAction: [false],
       nextAction: [''],
@@ -139,6 +143,7 @@ export class ActivityForm implements OnInit {
         channel: existing.channel ?? '',
         personId: existing.personId ?? '',
         applicationId: existing.applicationId ?? '',
+        organizationId: existing.organizationId ?? '',
         summary: existing.summary ?? '',
       });
     } else {
@@ -176,8 +181,10 @@ export class ActivityForm implements OnInit {
       summary: value.summary.trim() || null,
       personId,
       applicationId: this.fixedJob()?.id ?? (value.applicationId || null),
-      // הקישור לארגון עוד לא נבחר בטופס הזה. בעריכה הוא נשמר כמו שהיה
-      organizationId: existing?.organizationId ?? null,
+      organizationId:
+        this.organizations().length > 0
+          ? value.organizationId || null
+          : (existing?.organizationId ?? null),
       nextAction:
         personId && value.updateNextAction
           ? { action: value.nextAction.trim() || null, at: value.nextActionAt || null }
@@ -216,6 +223,7 @@ export class ActivityForm implements OnInit {
       channel,
       personId,
       applicationId: '',
+      organizationId: '',
       summary: '',
       updateNextAction: false,
       nextAction: '',
