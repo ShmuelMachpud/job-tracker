@@ -1,10 +1,16 @@
 import { IsoDate } from '../../applications/models/job-application';
 import { Activity, ActivityType } from '../models/activity';
 
-/** החדשה ביותר למעלה. באותו יום, מה שנרשם אחרון למעלה. */
+/**
+ * החדשה ביותר למעלה. באותו יום, לפי השעה (פעולה בלי שעה אחרי אלה שיש להן),
+ * ובאותה שעה, מה שנרשם אחרון למעלה.
+ */
 export function sortActivities(activities: readonly Activity[]): Activity[] {
   return [...activities].sort(
-    (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
+    (a, b) =>
+      b.date.localeCompare(a.date) ||
+      (b.time ?? '').localeCompare(a.time ?? '') ||
+      b.createdAt.localeCompare(a.createdAt),
   );
 }
 

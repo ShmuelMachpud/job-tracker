@@ -22,6 +22,14 @@
             <h1>{{ company.name }}</h1>
             <p class="subtitle">{{ company.industry ?? 'חברה' }}</p>
           </div>
+          <a
+            matButton="outlined"
+            routerLink="/activities"
+            [queryParams]="{ organizationId: company.id }"
+          >
+            <mat-icon>event_note</mat-icon>
+            רישום פעולה
+          </a>
           <button matButton="outlined" type="button" (click)="edit(company)">
             <mat-icon>edit</mat-icon>
             עריכה

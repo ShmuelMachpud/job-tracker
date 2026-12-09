@@ -7,6 +7,7 @@ export function activity(overrides: Partial<Activity> = {}): Activity {
     id: 'a1',
     type: 'phoneCall',
     date: '2026-11-10',
+    time: null,
     channel: 'phone',
     summary: 'שיחה',
     personId: 'r1',

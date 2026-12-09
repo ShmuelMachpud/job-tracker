@@ -119,6 +119,7 @@ public class ActivityService : IActivityService
         {
             Type = request.Type!.Value,
             Date = request.Date ?? AppTimeZone.Today(_time),
+            Time = request.Time,
             Channel = request.Channel,
             Summary = Clean(request.Summary),
             PersonId = request.PersonId,

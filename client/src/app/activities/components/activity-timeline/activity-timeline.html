@@ -22,6 +22,9 @@
             <span class="type">{{ typeLabels[item.type] }}</span>
             <span>·</span>
             <span>{{ item.date | date: 'dd/MM/yyyy' }}</span>
+            @if (item.time) {
+              <span>{{ item.time.slice(0, 5) }}</span>
+            }
             @if (item.channel) {
               <span>·</span>
               <span>{{ channelLabels[item.channel] }}</span>

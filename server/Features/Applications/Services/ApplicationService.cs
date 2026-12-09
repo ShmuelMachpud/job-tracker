@@ -109,6 +109,7 @@ public class ApplicationService : IApplicationService
             new ActivityRequest(
                 ActivityType.ReceivedMessage,
                 application.AppliedAt,
+                application.AppliedTime,
                 ActivityChannel.LinkedIn,
                 summary,
                 personId,

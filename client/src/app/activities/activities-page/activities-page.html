@@ -7,11 +7,16 @@
   <div class="layout">
     <section class="surface-card add" aria-labelledby="add-title">
       <h2 id="add-title" class="list-title">פעולה חדשה</h2>
-      <app-activity-form
-        [people]="people.people()"
-        [jobs]="applications.applications()"
-        [organizations]="organizations.all()"
-      />
+      @if (formReady()) {
+        <app-activity-form
+          [people]="people.people()"
+          [jobs]="applications.applications()"
+          [organizations]="organizations.all()"
+          [prefill]="prefill()"
+        />
+      } @else {
+        <mat-progress-bar mode="indeterminate" />
+      }
     </section>
 
     <section class="surface-card log" aria-labelledby="log-title">

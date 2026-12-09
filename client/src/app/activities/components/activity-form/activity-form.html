@@ -10,12 +10,6 @@
     </mat-form-field>
 
     <mat-form-field appearance="outline">
-      <mat-label>תאריך</mat-label>
-      <input matInput type="date" formControlName="date" required />
-      <mat-error>חובה לבחור תאריך</mat-error>
-    </mat-form-field>
-
-    <mat-form-field appearance="outline">
       <mat-label>ערוץ</mat-label>
       <mat-select formControlName="channel">
         <mat-option value="">לא צוין</mat-option>
@@ -25,13 +19,37 @@
       </mat-select>
     </mat-form-field>
 
+    <mat-form-field appearance="outline">
+      <mat-label>תאריך</mat-label>
+      <input matInput type="date" formControlName="date" required />
+      <mat-error>חובה לבחור תאריך</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>שעה</mat-label>
+      <input matInput type="time" formControlName="time" />
+    </mat-form-field>
+
     @if (!person() && personChoices().length > 0) {
       <mat-form-field appearance="outline">
         <mat-label>מול מי</mat-label>
-        <mat-select formControlName="personId" (selectionChange)="fillNextAction()">
+        <mat-select formControlName="personId" (selectionChange)="fillFromPerson()">
           <mat-option value="">אף אחד מסוים</mat-option>
-          @for (choice of personChoices(); track choice.id) {
-            <mat-option [value]="choice.id">{{ choice.name }}</mat-option>
+          @if (peopleByJob(); as groups) {
+            <mat-optgroup label="במשרה">
+              @for (choice of groups.inJob; track choice.id) {
+                <mat-option [value]="choice.id">{{ choice.name }}</mat-option>
+              }
+            </mat-optgroup>
+            <mat-optgroup label="אחרים">
+              @for (choice of groups.others; track choice.id) {
+                <mat-option [value]="choice.id">{{ choice.name }}</mat-option>
+              }
+            </mat-optgroup>
+          } @else {
+            @for (choice of personChoices(); track choice.id) {
+              <mat-option [value]="choice.id">{{ choice.name }}</mat-option>
+            }
           }
         </mat-select>
       </mat-form-field>
@@ -40,7 +58,7 @@
     @if (jobs().length > 0 && !fixedJob()) {
       <mat-form-field appearance="outline">
         <mat-label>על איזו משרה</mat-label>
-        <mat-select formControlName="applicationId">
+        <mat-select formControlName="applicationId" (selectionChange)="fillFromJob()">
           <mat-option value="">כללי, לא משרה מסוימת</mat-option>
           @for (job of jobs(); track job.id) {
             <mat-option [value]="job.id">{{ jobLabel(job) }}</mat-option>

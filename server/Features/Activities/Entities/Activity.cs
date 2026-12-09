@@ -11,6 +11,9 @@ public record Activity
     public ActivityType Type { get; init; }
     public DateOnly Date { get; init; }
 
+    /// <summary>השעה לפי שעון ישראל, לסדר בתוך היום. null = לא ידועה (פעולות מלפני שהשדה נוסף).</summary>
+    public TimeOnly? Time { get; init; }
+
     /// <summary>null = לא צוין.</summary>
     public ActivityChannel? Channel { get; init; }
 
