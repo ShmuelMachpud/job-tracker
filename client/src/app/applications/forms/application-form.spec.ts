@@ -11,6 +11,7 @@ import {
   fillForm,
   initialStatus,
   missingFields,
+  publisherError,
   toDetailsRequest,
   toIsoTime,
 } from './application-form';
@@ -144,7 +145,7 @@ describe('people in the request', () => {
     const form = createApplicationForm(TestBed.inject(NonNullableFormBuilder));
     form.controls.role.setValue('Backend');
 
-    expect(toDetailsRequest(form.getRawValue()).companyName).toBeNull();
+    expect(toDetailsRequest(form.getRawValue()).employerName).toBeNull();
   });
 });
 
@@ -164,7 +165,7 @@ describe('missingFields by posting kind', () => {
     expect(missingFields(value, 'applied', true)).toEqual([
       'role',
       'url',
-      'companyName',
+      'employerName',
       'applyMethod',
     ]);
   });
@@ -174,7 +175,7 @@ describe('missingFields by posting kind', () => {
       postingKind: 'listing',
       role: 'Backend',
       url: 'https://x',
-      companyName: 'Wix',
+      employerName: 'Wix',
     });
 
     expect(missingFields(value, 'notApplied', true)).toEqual([]);
@@ -233,5 +234,37 @@ describe('posting details in the request', () => {
     expect(initialStatus('outreach')).toBe('recruiterOutreach');
     expect(initialStatus('listing')).toBe('applied');
     expect(initialStatus('')).toBe('applied');
+  });
+});
+
+describe('publisherError', () => {
+  function formWith(values: Parameters<ReturnType<typeof createApplicationForm>['patchValue']>[0]) {
+    const form = createApplicationForm(TestBed.inject(NonNullableFormBuilder));
+    form.patchValue(values);
+    return form.getRawValue();
+  }
+
+  it('accepts an unknown publisher when nobody has the publisher role', () => {
+    expect(publisherError(formWith({ publisher: '' }))).toBeNull();
+  });
+
+  it('requires "person" when someone in the job is the publisher, and the other way round', () => {
+    const withPublisher = { mainPersonId: 'p1', mainPersonRole: 'publisher' as const };
+
+    expect(publisherError(formWith({ ...withPublisher, publisher: 'employer' }))).not.toBeNull();
+    expect(publisherError(formWith({ ...withPublisher, publisher: 'person' }))).toBeNull();
+    expect(publisherError(formWith({ publisher: 'person' }))).not.toBeNull();
+  });
+
+  it('requires the company or the agency that published it', () => {
+    expect(publisherError(formWith({ publisher: 'employer' }))).not.toBeNull();
+    expect(publisherError(formWith({ publisher: 'employer', employerName: 'Wix' }))).toBeNull();
+    expect(publisherError(formWith({ publisher: 'agency' }))).not.toBeNull();
+    expect(publisherError(formWith({ publisher: 'agency', agencyName: 'Nisha' }))).toBeNull();
+  });
+
+  it('is sent as null when unknown', () => {
+    expect(toDetailsRequest(formWith({ publisher: '' })).publisher).toBeNull();
+    expect(toDetailsRequest(formWith({ publisher: 'agency' })).publisher).toBe('agency');
   });
 });

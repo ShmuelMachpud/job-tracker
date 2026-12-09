@@ -52,7 +52,7 @@ export class CompanyDetailsPage implements OnInit {
   protected readonly company = computed(() => this.store.byId().get(this.id()) ?? null);
 
   protected readonly jobs = computed(() =>
-    this.applications.applications().filter((job) => job.companyId === this.id()),
+    this.applications.applications().filter((job) => job.employerId === this.id()),
   );
 
   protected readonly contacts = computed(() =>
@@ -75,11 +75,11 @@ export class CompanyDetailsPage implements OnInit {
       if (result === 'saved') {
         const updated = this.store.byId().get(company.id);
         if (updated) {
-          this.applications.renameCompany(company.id, updated.name);
+          this.applications.renameEmployer(company.id, updated.name);
         }
         this.snackBar.open('השינויים נשמרו', 'סגור', { duration: 4000 });
       } else if (result === 'deleted') {
-        this.applications.detach('companyId', company.id);
+        this.applications.detach('employerId', company.id);
         this.people.detachOrganization(company.id);
         this.snackBar.open(`${company.name} נמחקה`, 'סגור', { duration: 4000 });
         this.router.navigate(['/companies']);

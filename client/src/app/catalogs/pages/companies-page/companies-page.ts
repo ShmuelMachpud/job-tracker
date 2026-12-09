@@ -53,7 +53,7 @@ export class CompaniesPage implements OnInit {
   ];
 
   protected readonly rows = computed<CatalogRow[]>(() => {
-    const jobs = countJobsBy(this.applications.applications(), 'companyId');
+    const jobs = countJobsBy(this.applications.applications(), 'employerId');
     const contacts = countPeopleByOrganization(this.people.people());
     return this.store
       .employers()

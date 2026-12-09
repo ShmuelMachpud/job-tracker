@@ -58,7 +58,7 @@
       </mat-form-field>
 
       <app-name-field
-        [control]="form.controls.companyName"
+        [control]="form.controls.employerName"
         label="חברה"
         [items]="organizations.employers()"
         [placeholder]="kind() === 'listing' ? '' : 'ריק = חברה לא ידועה'"
@@ -99,6 +99,19 @@
         placeholder="אם המשרה דרך חברת השמה"
         newHint="חברת השמה חדשה: תיווסף לרשימה בשמירה"
       />
+
+      <mat-form-field appearance="outline">
+        <mat-label>מי פרסם</mat-label>
+        <mat-select formControlName="publisher">
+          <mat-option value="">לא ידוע</mat-option>
+          @for (publisher of publishers; track publisher) {
+            <mat-option [value]="publisher">{{ publisherLabels[publisher] }}</mat-option>
+          }
+        </mat-select>
+        @if (publisherMessage(); as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
 
       @if (isNewOutreach()) {
         <mat-form-field appearance="outline" class="full">

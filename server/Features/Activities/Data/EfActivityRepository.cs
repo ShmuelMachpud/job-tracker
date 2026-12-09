@@ -77,6 +77,6 @@ public class EfActivityRepository : IActivityRepository
     {
         _db.People.UpdateRange(people);
         if (application is not null)
-            _db.Applications.Update(application with { CompanyName = null, People = [] });
+            _db.Applications.Update(application with { EmployerName = null, People = [] });
     }
 }

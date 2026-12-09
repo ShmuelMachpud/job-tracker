@@ -4,7 +4,7 @@ import { emptyToNull } from '../../catalogs/logic/catalog-names';
 import { nowTimeOfDay, todayIsoDate } from '../logic/iso-date';
 import { ApplicationDetailsRequest } from '../models/application-details-request';
 import { ApplicationStatus } from '../models/application-status';
-import { JobApplication, JobPerson, JobRole } from '../models/job-application';
+import { JobApplication, JobPerson, JobPublisher, JobRole } from '../models/job-application';
 import { ApplyMethod, isMessageMethod, PostingKind, WorkMode } from '../models/posting';
 import { isBeforeApplying } from '../logic/status-groups';
 import { NOT_SPECIFIED } from '../logic/job-labels';
@@ -15,7 +15,7 @@ export function createApplicationForm(fb: NonNullableFormBuilder) {
     /** מודעה, פוסט או פנייה. ריק בפלטפורמה שאין לה סוגים. */
     postingKind: ['' as PostingKind | ''],
     // ריק = חברה לא ידועה. שם שלא קיים ברשימה נוסף אליה בשמירה
-    companyName: [''],
+    employerName: [''],
     // חובה בכל סוג חוץ מפנייה. הבדיקה לפי הסוג נעשית ב־missingFields
     role: [''],
     appliedAt: [todayIsoDate()],
@@ -32,6 +32,8 @@ export function createApplicationForm(fb: NonNullableFormBuilder) {
     /** בפנייה חדשה: סיכום ההודעה של המגייסת, שנרשם כפעולה "קיבלתי הודעה" מולה. */
     outreachSummary: [''],
     agencyName: [''],
+    /** מי פרסם. "אדם" הולך יחד עם אדם בתפקיד "מפרסם" (ראו publisherError). ריק = לא ידוע. */
+    publisher: ['' as JobPublisher | ''],
     /** האדם הראשי במשרה: מפרסם הפוסט, או המגייסת מהמודעה או מהפנייה. */
     mainPersonId: [''],
     /** התפקיד של האדם הראשי. נקבע לפי הסוג, ואפשר לשנות. */
@@ -93,7 +95,7 @@ export function fillForm(
 
   form.patchValue({
     postingKind: application.postingKind ?? '',
-    companyName: application.companyName ?? '',
+    employerName: application.employerName ?? '',
     // "לא צוין" נשמר כשהתפקיד לא ידוע. בטופס הוא שדה ריק
     role: application.role.trim() === NOT_SPECIFIED ? '' : application.role,
     appliedAt: application.appliedAt,
@@ -108,6 +110,7 @@ export function fillForm(
     workMode: application.workMode ?? '',
     description: application.description ?? '',
     agencyName: agencyName ?? '',
+    publisher: application.publisher ?? '',
     mainPersonId: main?.personId ?? '',
     mainPersonRole: main?.role ?? mainRole,
     salary: application.salary ?? '',
@@ -119,7 +122,7 @@ export function fillForm(
 
 /** השדות שהצעה מקישור יכולה למלא, עם השם שלהם להודעה למשתמש. */
 const SUGGESTION_FIELDS = [
-  ['company', 'companyName', 'חברה'],
+  ['company', 'employerName', 'חברה'],
   ['role', 'role', 'תפקיד'],
   ['salary', 'salary', 'שכר'],
   ['notes', 'notes', 'הערות'],
@@ -160,14 +163,15 @@ export function toDetailsRequest(value: ApplicationFormValue): ApplicationDetail
   const kind = value.postingKind === '' ? null : value.postingKind;
   const applyMethod = value.applyMethod === '' ? null : value.applyMethod;
   return {
-    companyId: null,
-    companyName: emptyToNull(value.companyName),
+    employerId: null,
+    employerName: emptyToNull(value.employerName),
     role: value.role.trim(),
     appliedAt: emptyToNull(value.appliedAt),
     appliedTime: toIsoTime(value.appliedTime),
     platformId: emptyToNull(value.platformId),
     agencyId: null,
     agencyName: emptyToNull(value.agencyName),
+    publisher: value.publisher === '' ? null : value.publisher,
     url: emptyToNull(value.url),
     postingKind: kind,
     applyMethod,
@@ -236,7 +240,7 @@ export function missingFields(
 
   if (kind === 'listing') {
     require('url');
-    require('companyName');
+    require('employerName');
   } else if (kind === 'post') {
     require('url');
     require('mainPersonId');
@@ -249,7 +253,36 @@ export function missingFields(
     require('applyMethod');
   }
 
+  if (publisherError(value) !== null) {
+    missing.push('publisher');
+  }
+
   return missing;
+}
+
+/**
+ * המפרסם צריך להתאים לשאר הטופס, כמו בשרת: "אדם" אם ורק אם יש אדם בתפקיד "מפרסם",
+ * והחברה או חברת ההשמה רק כשהן מולאו. מחזיר את ההודעה, או null כשהכול תקין.
+ */
+export function publisherError(value: ApplicationFormValue): string | null {
+  const hasPublisherPerson = [
+    { personId: value.mainPersonId, role: value.mainPersonRole },
+    ...value.otherPeople,
+  ].some((person) => person.personId !== '' && person.role === 'publisher');
+
+  if (hasPublisherPerson && value.publisher !== 'person') {
+    return 'יש במשרה אדם בתפקיד מפרסם, ולכן המפרסם הוא אדם';
+  }
+  if (value.publisher === 'person' && !hasPublisherPerson) {
+    return 'בחר מי מהאנשים במשרה פרסם אותה, בתפקיד מפרסם';
+  }
+  if (value.publisher === 'employer' && value.employerName.trim() === '') {
+    return 'המפרסם הוא החברה, אבל לא נבחרה חברה';
+  }
+  if (value.publisher === 'agency' && value.agencyName.trim() === '') {
+    return 'המפרסם הוא חברת ההשמה, אבל לא נבחרה חברת השמה';
+  }
+  return null;
 }
 
 /** הסטטוס שבו משרה חדשה מתחילה, לפי הסוג. */

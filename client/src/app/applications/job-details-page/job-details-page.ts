@@ -23,7 +23,7 @@ import { StatusHistory } from '../components/status-history/status-history';
 import { isArchived } from '../logic/archive';
 import { jobLink, jobSubtitle, jobTitle } from '../logic/job-labels';
 import { APPLICATION_STATUSES, ApplicationStatus } from '../models/application-status';
-import { JOB_ROLE_LABELS, JobApplication } from '../models/job-application';
+import { JOB_PUBLISHER_LABELS, JOB_ROLE_LABELS, JobApplication } from '../models/job-application';
 import { ApplicationsStore } from '../state/applications-store';
 import { AppShell } from '../../layout/app-shell/app-shell';
 import { PeopleStore } from '../../people/state/people-store';
@@ -62,6 +62,7 @@ export class JobDetailsPage implements OnInit {
   protected readonly organizations = inject(OrganizationsStore);
   protected readonly platforms = inject(PlatformsStore);
   protected readonly roleLabels = JOB_ROLE_LABELS;
+  protected readonly publisherLabels = JOB_PUBLISHER_LABELS;
   protected readonly postingKindLabels = POSTING_KIND_LABELS;
   protected readonly applyMethodLabels = APPLY_METHOD_LABELS;
   protected readonly workModeLabels = WORK_MODE_LABELS;
@@ -81,6 +82,23 @@ export class JobDetailsPage implements OnInit {
       return '-';
     }
     return job.postingKind ? `${this.postingKindLabels[job.postingKind]} ב־${platform}` : platform;
+  }
+
+  /** מי פרסם: שם החברה, חברת ההשמה או האדם. null כשלא ידוע. */
+  protected publisherLabel(job: JobApplication): string | null {
+    switch (job.publisher) {
+      case 'employer':
+        return job.employerName ?? this.publisherLabels.employer;
+      case 'agency':
+        return this.organizations.nameOf(job.agencyId) ?? this.publisherLabels.agency;
+      case 'person':
+        return (
+          this.jobPeople().find(({ role }) => role === 'publisher')?.person.name ??
+          this.publisherLabels.person
+        );
+      default:
+        return null;
+    }
   }
 
   /** "מהמשרד · תל אביב" */

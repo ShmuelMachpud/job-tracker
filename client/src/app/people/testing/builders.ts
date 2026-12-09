@@ -26,13 +26,14 @@ export function person(overrides: Partial<Person> = {}): Person {
 export function job(overrides: Partial<JobApplication> = {}): JobApplication {
   return {
     id: 'j1',
-    companyId: 'c1',
-    companyName: 'Acme',
+    employerId: 'c1',
+    employerName: 'Acme',
     role: 'Backend',
     appliedAt: '2026-11-01',
     appliedTime: null,
     platformId: null,
     agencyId: null,
+    publisher: null,
     url: null,
     postingKind: null,
     applyMethod: null,

@@ -14,7 +14,7 @@ export function isNotSpecified(value: string): boolean {
  */
 export function jobTitle(application: JobApplication, personName: string | null = null): string {
   if (isKnownCompany(application)) {
-    return application.companyName!;
+    return application.employerName!;
   }
   const role = isNotSpecified(application.role) ? 'משרה בלי פרטים' : application.role;
   return personName ? `${role} · דרך ${personName}` : role;
@@ -27,11 +27,11 @@ export function jobSubtitle(application: JobApplication): string {
 
 /** שם החברה לתצוגה, או "חברה לא ידועה". */
 export function companyLabel(application: JobApplication): string {
-  return isKnownCompany(application) ? application.companyName! : 'חברה לא ידועה';
+  return isKnownCompany(application) ? application.employerName! : 'חברה לא ידועה';
 }
 
 function isKnownCompany(application: JobApplication): boolean {
-  const name = application.companyName;
+  const name = application.employerName;
   return name !== null && name.trim() !== '' && !isNotSpecified(name);
 }
 

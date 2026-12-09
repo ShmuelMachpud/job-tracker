@@ -18,7 +18,7 @@ public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplicati
         builder.ToTable("Applications");
         builder.HasKey(a => a.Id);
 
-        builder.Ignore(a => a.CompanyName);
+        builder.Ignore(a => a.EmployerName);
         builder.Property(a => a.Role).IsRequired().HasMaxLength(JobApplication.MaxNameLength);
 
         // מחיקת ארגון או פלטפורמה לא מוחקת משרות, רק מנתקת אותן.
@@ -26,7 +26,7 @@ public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplicati
         builder
             .HasOne<Organization>()
             .WithMany()
-            .HasForeignKey(a => a.CompanyId)
+            .HasForeignKey(a => a.EmployerId)
             .OnDelete(DeleteBehavior.SetNull);
         builder
             .HasOne<Organization>()
@@ -48,6 +48,7 @@ public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplicati
 
         // הסטטוס נשמר כטקסט ("Interview") ולא כמספר, כדי שהוספת סטטוס לא תשבש נתונים קיימים
         builder.Property(a => a.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(a => a.Publisher).HasConversion<string>().HasMaxLength(20);
         builder.Property(a => a.PostingKind).HasConversion<string>().HasMaxLength(20);
         builder.Property(a => a.ApplyMethod).HasConversion<string>().HasMaxLength(20);
         builder.Property(a => a.WorkMode).HasConversion<string>().HasMaxLength(20);

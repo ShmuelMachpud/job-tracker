@@ -67,8 +67,8 @@
 
                 <dt>חברה</dt>
                 <dd>
-                  @if (job.companyId && job.companyName) {
-                    <a [routerLink]="['/companies', job.companyId]">{{ job.companyName }}</a>
+                  @if (job.employerId && job.employerName) {
+                    <a [routerLink]="['/companies', job.employerId]">{{ job.employerName }}</a>
                   } @else {
                     חברה לא ידועה
                   }
@@ -114,6 +114,11 @@
                   <dd>
                     <a [routerLink]="['/agencies', job.agencyId]">{{ agency }}</a>
                   </dd>
+                }
+
+                @if (publisherLabel(job); as publisher) {
+                  <dt>מפרסם</dt>
+                  <dd>{{ publisher }}</dd>
                 }
 
                 <dt>אנשי קשר</dt>

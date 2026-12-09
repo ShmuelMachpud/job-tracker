@@ -29,7 +29,7 @@ function matchesQuery(application: JobApplication, query: string): boolean {
     return true;
   }
 
-  const searchable = [application.companyName, application.role, application.notes];
+  const searchable = [application.employerName, application.role, application.notes];
 
   return searchable.some((value) => value !== null && normalize(value).includes(query));
 }
