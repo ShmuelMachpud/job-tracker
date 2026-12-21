@@ -1,4 +1,4 @@
-# שלב 1: בניית האתר (Angular)
+# שלב 1: בניית האתר (React)
 FROM node:24-slim AS client
 WORKDIR /src/client
 COPY client/package.json client/package-lock.json ./
@@ -6,18 +6,21 @@ RUN npm ci
 COPY client/ ./
 RUN npm run build
 
-# שלב 2: בניית השרת (.NET), עם האתר הבנוי מהשלב הקודם
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS server
+# שלב 2: בניית השרת (TypeScript ל-JavaScript)
+FROM node:24-slim AS server
 WORKDIR /src/server
-COPY server/Server.csproj ./
-RUN dotnet restore
+COPY server/package.json server/package-lock.json ./
+RUN npm ci
 COPY server/ ./
-COPY --from=client /src/client/dist /src/client/dist
-RUN dotnet publish -c Release -o /app --no-restore -p:SkipClientBuild=true
+RUN npm run build && npm prune --omit=dev
 
 # שלב 3: הרצה. רק מה שצריך כדי להריץ, בלי כלי הבנייה
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
-WORKDIR /app
-COPY --from=server /app ./
-# Render קובע את הפורט במשתנה PORT. בלעדיו משתמשים ב־8080
-ENTRYPOINT ["sh", "-c", "ASPNETCORE_HTTP_PORTS=${PORT:-8080} exec dotnet Server.dll"]
+FROM node:24-slim
+ENV NODE_ENV=production
+WORKDIR /app/server
+COPY --from=server /src/server/package.json ./
+COPY --from=server /src/server/node_modules ./node_modules
+COPY --from=server /src/server/dist ./dist
+COPY --from=client /src/client/dist /app/client/dist
+# Render קובע את הפורט במשתנה PORT
+CMD ["node", "dist/index.js"]

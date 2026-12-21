@@ -1,7 +1,4 @@
-**/bin
-**/obj
 **/node_modules
-**/.angular
-client/dist
-server/storage
+**/dist
+**/.env
 .git
